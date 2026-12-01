@@ -1,15 +1,17 @@
 import type { MediaItem } from '../models/media.model';
 
 /**
- * Forgiving search for mock media: matches the subject tags, the localised media type,
- * and the localised date, so searching "video", "photo" or "beach" behaves sensibly in
- * every language without translating the sample files themselves.
+ * Forgiving search: matches subject tags, the localised media type and the file name.
+ * Comparisons are case-insensitive because status file names are usually upper case
+ * (`IMG-20240101-WA0001.jpg`) while people type lower case.
  */
 export function matchesQuery(item: MediaItem, query: string, typeLabel: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
 
-  const haystack = [item.kind, typeLabel.toLowerCase(), ...item.tags].join(' ');
+  const haystack = [item.kind, typeLabel, item.fileName ?? '', ...item.tags]
+    .join(' ')
+    .toLowerCase();
   return needle
     .split(/\s+/)
     .filter(Boolean)

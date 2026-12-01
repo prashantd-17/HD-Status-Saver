@@ -84,7 +84,7 @@
           <hds-media-tile
             [item]="item"
             [saved]="true"
-            [favourite]="media.isFavourite(item.id)"
+            [favourite]="media.isFavourite(item.nativeId ?? item.id)"
             (open)="openRecent(item)"
           />
         }
@@ -157,5 +157,5 @@
     <span>{{ i18n.t('home.privacyNote') }}</span>
   </p>
 
-  <p class="home__demo">{{ i18n.t('common.demoBuild') }} · {{ i18n.t('common.phaseOne') }}</p>
+  <p class="home__demo">{{ i18n.t('common.demoBuild') }} · {{ i18n.t('common.phase') }}</p>
 </div>

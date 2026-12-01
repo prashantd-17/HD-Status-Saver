@@ -88,6 +88,10 @@ export class LibraryPage {
   protected readonly vaultOpen = signal(false);
   protected readonly newCollectionOpen = signal(false);
   protected readonly deleteOpen = signal(false);
+  protected readonly deleteSheetOpen = signal(false);
+  protected readonly historyDeleteOpen = signal(false);
+  protected readonly fileDeleteOpen = signal(false);
+  protected readonly removing = signal(false);
   protected readonly newCollectionName = signal('');
 
   protected readonly tabOptions = computed<readonly SegmentOption[]>(() => {
@@ -230,7 +234,7 @@ export class LibraryPage {
   }
 
   protected toggleFavourite(item: MediaItem): void {
-    const now = this.media.toggleFavourite(item.id);
+    const now = this.media.toggleFavourite(item.nativeId ?? item.id);
     this.toast.show(now ? 'toast.favoriteAdded' : 'toast.favoriteRemoved');
   }
 
@@ -262,9 +266,51 @@ export class LibraryPage {
     this.toast.show('toast.deleted');
   }
 
+  /**
+   * Deletion is offered as two distinct choices on Android: forget the item here, or
+   * delete the saved file from the gallery. The wording makes the consequence explicit
+   * before anything happens.
+   */
   protected requestDelete(): void {
     if (!this.view.selectedCount()) return;
+    if (this.media.isNative) {
+      this.deleteSheetOpen.set(true);
+      return;
+    }
     this.deleteOpen.set(true);
+  }
+
+  protected async removeSelectedFromHistory(): Promise<void> {
+    const items = this.selectedItems();
+    if (!items.length) return;
+    this.historyDeleteOpen.set(false);
+    this.removing.set(true);
+    try {
+      const result = await this.media.removeDownloads(items, false);
+      this.view.clearSelection();
+      this.toast.show('toast.removedFromHistory', { params: { count: result.removed } });
+    } finally {
+      this.removing.set(false);
+    }
+  }
+
+  protected async deleteSelectedFiles(): Promise<void> {
+    const items = this.selectedItems();
+    if (!items.length) return;
+    this.fileDeleteOpen.set(false);
+    this.removing.set(true);
+    try {
+      const result = await this.media.removeDownloads(items, true);
+      this.view.clearSelection();
+      this.toast.show('toast.filesDeleted', { params: { count: result.deletedFiles } });
+    } finally {
+      this.removing.set(false);
+    }
+  }
+
+  private selectedItems(): readonly MediaItem[] {
+    const ids = this.view.selection();
+    return this.media.libraryItems().filter((item) => ids.has(item.id));
   }
 
   /* ── Collections ────────────────────────────────────────────────────── */

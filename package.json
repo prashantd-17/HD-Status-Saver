@@ -1,17 +1,18 @@
 {
   "name": "hd-status-saver",
-  "version": "1.0.0-phase1",
-  "description": "HD Status Saver — save, create and share media from user-accessible WhatsApp statuses. Phase 1: design system, multilingual shell and UI foundation.",
+  "version": "2.0.0-phase2",
+  "description": "HD Status Saver — save, create and share media from user-accessible WhatsApp statuses. Phase 2: native Android status scanner, download engine, SQLite history and sharing.",
   "private": true,
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "verify": "node scripts/verify.mjs",
+    "verify": "node scripts/verify.mjs && node scripts/test.mjs",
     "verify:i18n": "node scripts/verify.mjs --only=i18n",
     "cap:sync": "cap sync android",
-    "cap:android": "cap open android"
+    "cap:android": "cap open android",
+    "test": "node scripts/test.mjs"
   },
   "prettier": {
     "printWidth": 100,
@@ -52,7 +53,7 @@
   "devDependencies": {
     "@angular/build": "^20.3.43",
     "@angular/cli": "^20.3.43",
-    "@angular/compiler-cli": "^20.3.43",
+    "@angular/compiler-cli": "^20.3.0",
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
     "typescript": "~5.9.2"

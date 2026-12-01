@@ -2,6 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 
 import { APP_BRAND, APP_BRAND_SHORT, APP_PHASE, APP_VERSION } from '../../core/constants';
+import { MEDIA_ENGINE } from '../../core/engine/media-engine';
+import { toEngineError } from '../../core/engine/engine-error';
+import { errorKeyFor } from '../../core/native/error-keys';
+import type { StorageUsage } from '../../core/native/status-saver.types';
+import { FolderAccessService } from '../../core/services/folder-access.service';
 import { MediaStore } from '../../core/services/media-store';
 import { PreferencesService, type DownloadQuality } from '../../core/services/preferences.service';
 import { ThemeService, type TextScale, type ThemeMode } from '../../core/services/theme.service';
@@ -9,6 +14,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../i18n/translation.service';
 import { AppIcon } from '../../shared/ui/icon/app-icon';
 import { Button } from '../../shared/ui/button/button';
+import { Dialog } from '../../shared/ui/dialog/dialog';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { Segmented, type SegmentOption } from '../../shared/ui/segmented/segmented';
 import { SettingRow } from '../../shared/ui/setting-row/setting-row';
@@ -26,7 +32,7 @@ type SheetKind = 'feedback' | 'whatsNew' | 'licenses' | 'storage' | 'about' | nu
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppIcon, Button, PageHeader, Segmented, SettingRow, Sheet, Toggle],
+  imports: [AppIcon, Button, Dialog, PageHeader, Segmented, SettingRow, Sheet, Toggle],
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
 })
@@ -35,6 +41,8 @@ export class SettingsPage {
   protected readonly theme = inject(ThemeService);
   protected readonly prefs = inject(PreferencesService);
   protected readonly media = inject(MediaStore);
+  protected readonly folder = inject(FolderAccessService);
+  private readonly engine = inject(MEDIA_ENGINE);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
@@ -45,6 +53,40 @@ export class SettingsPage {
 
   protected readonly sheet = signal<SheetKind>(null);
   protected readonly feedbackText = signal('');
+  protected readonly revokeOpen = signal(false);
+  protected readonly storageUsage = signal<StorageUsage | null>(null);
+
+  protected readonly folderLine = computed(() => {
+    if (!this.folder.isNative) return this.i18n.t('settings.folderDemo');
+    switch (this.folder.state()) {
+      case 'granted':
+        return this.folder.access().folderType === 'business'
+          ? this.i18n.t('statuses.folder.business')
+          : this.i18n.t('statuses.folder.whatsapp');
+      case 'lost':
+        return this.i18n.t('statuses.folder.lost');
+      default:
+        return this.i18n.t('statuses.folder.none');
+    }
+  });
+
+  protected readonly folderNote = computed(() => {
+    if (!this.folder.isNative) return this.i18n.t('settings.folderDemoNote');
+    return this.folder.state() === 'granted'
+      ? this.i18n.t('settings.folderGrantedNote')
+      : this.i18n.t('settings.folderMissingNote');
+  });
+
+  protected readonly folderActionLabel = computed(() =>
+    this.folder.state() === 'granted'
+      ? this.i18n.t('statuses.folder.change')
+      : this.i18n.t('statuses.folder.choose'),
+  );
+
+  protected readonly freeSpaceLabel = computed(() => {
+    const usage = this.storageUsage();
+    return usage ? this.i18n.formatBytes(usage.freeBytes) : null;
+  });
 
   protected readonly themeOptions = computed<readonly SegmentOption[]>(() => [
     { value: 'system', label: this.i18n.t('settings.theme.system') },
@@ -104,6 +146,42 @@ export class SettingsPage {
     const total = this.media.totalBytes();
     return total ? 100 - Math.round((this.imageBytesRaw() / total) * 100) : 0;
   });
+
+  constructor() {
+    void this.loadStorage();
+  }
+
+  protected async chooseFolder(): Promise<void> {
+    const granted = await this.folder.request('whatsapp');
+    if (granted) {
+      this.toast.show('toast.permissionGranted');
+      return;
+    }
+    if (this.folder.state() === 'error') {
+      const key = errorKeyFor(this.folder.errorCode());
+      this.toast.show(key ?? 'toast.permissionDenied', { tone: 'error' });
+    }
+  }
+
+  protected async confirmRevoke(): Promise<void> {
+    this.revokeOpen.set(false);
+    try {
+      await this.folder.revoke();
+      this.toast.show('toast.folderRevoked');
+    } catch (error) {
+      const key = errorKeyFor(toEngineError(error).code);
+      this.toast.show(key ?? 'toast.saveFailed', { tone: 'error' });
+    }
+  }
+
+  private async loadStorage(): Promise<void> {
+    try {
+      const usage = await this.engine.storage();
+      this.storageUsage.set(usage);
+    } catch {
+      this.storageUsage.set(null);
+    }
+  }
 
   protected setTheme(value: string): void {
     this.theme.setMode(value as ThemeMode);

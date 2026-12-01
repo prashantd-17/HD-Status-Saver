@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 /**
- * Repository self-checks for Phase 1.
+ * Repository self-checks.
  *
  * 1. i18n integrity — every locale implements exactly the English key set, with the same
  *    `{placeholders}`, no empty values and no duplicate keys.
  * 2. No hardcoded UI copy — templates may not contain literal text or literal
  *    placeholder/aria-label/title/alt values; every `i18n.t('…')` key must exist.
  * 3. Hygiene — no stray console.log / TODO markers / dead template files.
+ * 4. Native layer (Phase 2) — the Kotlin bridge and the TypeScript plugin contract declare
+ *    the same methods, every referenced `error.*` key exists, the manifest never requests
+ *    broad storage access, and no media is moved across the bridge as base64.
  *
  * Usage: node scripts/verify.mjs [--only=i18n] [--quiet]
  */
@@ -191,6 +194,106 @@ const checkSources = async (knownKeys) => {
   }
 };
 
+/* ── Native layer (Phase 2) ──────────────────────────────────────────────── */
+
+const KOTLIN_ROOT = 'android/app/src/main/java/app/hdstatussaver/plugins/statussaver';
+
+const checkNativeLayer = async (knownKeys) => {
+  // 1. Error copy referenced from code (not through i18n.t) must exist too.
+  for (const file of await walk(join(root, 'src/app'), '.ts')) {
+    const source = await readFile(file, 'utf8');
+    for (const match of source.matchAll(/'((?:error|toast|statuses|library|preview|settings)\.[\w.]+)'/g)) {
+      if (!knownKeys.has(match[1])) {
+        fails(`${relative(root, file)}: unknown translation key "${match[1]}"`);
+      }
+    }
+  }
+
+  // 2. The manifest must stay inside the SAF model: no broad storage permissions.
+  const manifestPath = join(root, 'android/app/src/main/AndroidManifest.xml');
+  let manifest = '';
+  try {
+    manifest = await readFile(manifestPath, 'utf8');
+  } catch {
+    fails('android: AndroidManifest.xml is missing');
+  }
+  const manifestCode = manifest.replace(/<!--[\s\S]*?-->/g, '');
+  if (/MANAGE_EXTERNAL_STORAGE/.test(manifestCode)) {
+    fails('manifest: MANAGE_EXTERNAL_STORAGE is never allowed');
+  }
+  if (/READ_MEDIA_(IMAGES|VIDEO|AUDIO)/.test(manifestCode)) {
+    fails('manifest: READ_MEDIA_* is not needed — folder access is granted through SAF');
+  }
+  if (/READ_EXTERNAL_STORAGE/.test(manifestCode)) {
+    fails('manifest: READ_EXTERNAL_STORAGE is not needed — folder access is granted through SAF');
+  }
+  for (const match of manifestCode.matchAll(/<uses-permission[^>]*WRITE_EXTERNAL_STORAGE[^>]*>/g)) {
+    if (!/maxSdkVersion="28"/.test(match[0])) {
+      fails('manifest: WRITE_EXTERNAL_STORAGE must be capped with maxSdkVersion="28"');
+    }
+  }
+
+  // 3. Bridge parity in both directions.
+  const kotlinPluginPath = join(root, KOTLIN_ROOT, 'StatusSaverPlugin.kt');
+  const tsContractPath = join(root, 'src/app/core/native/status-saver.plugin.ts');
+  let kotlinMethods = [];
+  let tsMethods = [];
+  try {
+    const kotlin = await readFile(kotlinPluginPath, 'utf8');
+    kotlinMethods = [...kotlin.matchAll(/@PluginMethod\s*\n\s*fun\s+(\w+)/g)].map((m) => m[1]);
+  } catch {
+    fails('android: StatusSaverPlugin.kt is missing');
+  }
+  try {
+    const contract = await readFile(tsContractPath, 'utf8');
+    const body = contract.slice(contract.indexOf('export interface StatusSaverPlugin'));
+    tsMethods = [...body.matchAll(/^\s{2}(\w+)\s*\(/gm)].map((m) => m[1]);
+  } catch {
+    fails('web: status-saver.plugin.ts is missing');
+  }
+  if (kotlinMethods.length < 25) fails(`bridge: only ${kotlinMethods.length} @PluginMethod entries found`);
+  for (const method of kotlinMethods) {
+    if (!tsMethods.includes(method)) fails(`bridge: ${method}() is missing from the TypeScript contract`);
+  }
+  // addListener/removeAllListeners come from Capacitor's own plugin base class.
+  const CAPACITOR_BUILTINS = ['addListener', 'removeAllListeners', 'addListenerToPlugin'];
+  for (const method of tsMethods) {
+    if (CAPACITOR_BUILTINS.includes(method)) continue;
+    if (!kotlinMethods.includes(method)) fails(`bridge: ${method}() is missing from the Kotlin plugin`);
+  }
+
+  // 4. Large media never travels as base64, and Kotlin never logs file paths.
+  const kotlinFiles = [];
+  const collectKotlin = async (dir) => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) await collectKotlin(full);
+      else if (entry.name.endsWith('.kt')) kotlinFiles.push(full);
+    }
+  };
+  try {
+    await collectKotlin(join(root, KOTLIN_ROOT));
+  } catch {
+    fails('android: plugin source directory is missing');
+  }
+  for (const file of kotlinFiles) {
+    const rel = relative(root, file);
+    const source = (await readFile(file, 'utf8'))
+      .split('\n')
+      .filter((line) => {
+        const trimmed = line.trim();
+        return !(trimmed.startsWith('*') || trimmed.startsWith('//') || trimmed.startsWith('/*'));
+      })
+      .join('\n');
+    if (/base64|toDataURL|readAsDataURL/i.test(source)) {
+      fails(`${rel}: media must not be base64-encoded across the bridge`);
+    }
+    if (/Log\.[dvi]\(\s*"?.{0,40}(path|uri|file)/i.test(source)) {
+      fails(`${rel}: do not log file paths or URIs`);
+    }
+  }
+};
+
 /* ── Run ─────────────────────────────────────────────────────────────────── */
 
 const knownKeys = (await checkI18n()) ?? new Map();
@@ -198,12 +301,13 @@ const knownKeys = (await checkI18n()) ?? new Map();
 if (only !== 'i18n') {
   await checkTemplates(knownKeys);
   await checkSources(knownKeys);
+  await checkNativeLayer(knownKeys);
 }
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 if (!quiet) {
-  console.log('\nHD Status Saver — Phase 1 verification');
+  console.log('\nHD Status Saver — verification');
   console.log(`  dictionaries : ${knownKeys.size} keys`);
   console.log(`  errors       : ${errors.length}`);
   console.log(`  warnings     : ${warnings.length}`);

@@ -93,9 +93,11 @@ export class HomePage {
     };
   });
 
-  protected readonly lastScanLabel = computed(() =>
-    this.i18n.t('home.hero.lastScan', { time: this.i18n.relativeTime(this.statuses.lastScan()) }),
-  );
+  protected readonly lastScanLabel = computed(() => {
+    const scannedAt = this.statuses.lastScan();
+    if (!scannedAt) return '';
+    return this.i18n.t('home.hero.lastScan', { time: this.i18n.relativeTime(scannedAt) });
+  });
 
   protected readonly peek = computed<readonly MediaItem[]>(() =>
     this.statuses.items().slice(0, 2),
@@ -128,10 +130,10 @@ export class HomePage {
 
   protected runHeroAction(): void {
     if (this.heroState().kind === 'permission') {
-      this.statuses.grantMockPermission();
+      void this.statuses.requestAccess('whatsapp');
       return;
     }
-    this.statuses.scan();
+    void this.statuses.scan();
   }
 
   protected openStatus(item: MediaItem): void {

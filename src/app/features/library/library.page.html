@@ -90,7 +90,7 @@
           [selected]="view.selection().has(item.id)"
           [selectionMode]="view.isSelecting()"
           [saved]="true"
-          [favourite]="media.isFavourite(item.id)"
+          [favourite]="media.isFavourite(item.nativeId ?? item.id)"
           (open)="openItem(item)"
           (select)="view.toggleSelection(item.id)"
         />
@@ -117,17 +117,17 @@
           <button
             type="button"
             class="row__action"
-            [class.is-active]="media.isFavourite(item.id)"
+            [class.is-active]="media.isFavourite(item.nativeId ?? item.id)"
             [attr.aria-label]="
-              i18n.t(media.isFavourite(item.id) ? 'a11y.unfavourite' : 'a11y.favourite')
+              i18n.t(media.isFavourite(item.nativeId ?? item.id) ? 'a11y.unfavourite' : 'a11y.favourite')
             "
-            [attr.aria-pressed]="media.isFavourite(item.id)"
+            [attr.aria-pressed]="media.isFavourite(item.nativeId ?? item.id)"
             (click)="toggleFavourite(item)"
           >
             <hds-icon
               name="favorite"
               [size]="17"
-              [strokeWidth]="media.isFavourite(item.id) ? 2.4 : 1.75"
+              [strokeWidth]="media.isFavourite(item.nativeId ?? item.id) ? 2.4 : 1.75"
             />
           </button>
           <button
@@ -368,7 +368,52 @@
     </div>
   </hds-sheet>
 
-  <!-- Delete confirmation -->
+  <!-- Delete choice (Android): history vs file, both explicit -->
+  <hds-sheet
+    [(open)]="deleteSheetOpen"
+    [title]="i18n.t('library.deleteChoiceTitle')"
+    [description]="i18n.t('library.deleteChoiceBody')"
+  >
+    <div class="optionList">
+      <button
+        type="button"
+        class="optionList__item"
+        (click)="deleteSheetOpen.set(false); historyDeleteOpen.set(true)"
+      >
+        <span>{{ i18n.t('library.forgetAction') }}</span>
+        <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+      </button>
+      <button
+        type="button"
+        class="optionList__item"
+        (click)="deleteSheetOpen.set(false); fileDeleteOpen.set(true)"
+      >
+        <span>{{ i18n.t('library.deleteFileAction') }}</span>
+        <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+      </button>
+    </div>
+  </hds-sheet>
+
+  <hds-dialog
+    [(open)]="historyDeleteOpen"
+    [title]="i18n.t('library.forgetTitle')"
+    [message]="i18n.t('library.forgetBody')"
+    [confirmLabel]="i18n.t('library.forgetAction')"
+    [cancelLabel]="i18n.t('common.cancel')"
+    (confirm)="removeSelectedFromHistory()"
+  />
+
+  <hds-dialog
+    [(open)]="fileDeleteOpen"
+    tone="danger"
+    [title]="i18n.t('library.deleteFileTitle')"
+    [message]="i18n.t('library.deleteFileBody')"
+    [confirmLabel]="i18n.t('library.deleteFileAction')"
+    [cancelLabel]="i18n.t('common.cancel')"
+    (confirm)="deleteSelectedFiles()"
+  />
+
+  <!-- Delete confirmation (demo library) -->
   <hds-dialog
     [(open)]="deleteOpen"
     tone="danger"

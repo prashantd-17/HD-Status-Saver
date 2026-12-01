@@ -5,6 +5,15 @@ export type MediaKind = 'image' | 'video';
 /** Where a library item originally came from. */
 export type MediaSource = 'status' | 'download' | 'editor';
 
+/** Which app a status file came from; `import` means the user picked it by hand. */
+export type SourceApplication = 'whatsapp' | 'business' | 'import' | 'unknown';
+
+/** The kind of folder the user authorised. */
+export type FolderType = 'whatsapp' | 'business' | 'unknown';
+
+/** How a media item entered the app. */
+export type MediaOrigin = 'status' | 'import' | 'download';
+
 export interface MediaItem {
   readonly id: string;
   readonly kind: MediaKind;
@@ -23,6 +32,28 @@ export interface MediaItem {
   readonly tags: readonly string[];
   /** Demo hook: one item always fails so the error path can be reviewed. */
   readonly simulatedSaveError?: boolean;
+
+  /* ── Phase 2: real media ──────────────────────────────────────────────
+   * Optional so the demo catalogue and created media stay valid without them.
+   */
+
+  /** Full-resolution media URL (content URI streamed by Capacitor on Android). */
+  readonly previewSrc?: string;
+  /** Cached thumbnail URL when one has been generated. */
+  readonly thumbnailSrc?: string;
+  readonly fileName?: string;
+  readonly mimeType?: string;
+  /** Content URI of the original file — never a filesystem path. */
+  readonly sourceUri?: string;
+  /** Content URI of the saved gallery copy. */
+  readonly savedUri?: string;
+  /** Id the native engine assigned to this media. */
+  readonly nativeId?: string;
+  /** Row id in the local downloads database. */
+  readonly downloadRecordId?: string;
+  readonly isDownloaded?: boolean;
+  readonly origin?: MediaOrigin;
+  readonly sourceApplication?: SourceApplication;
 }
 
 export interface Collection {
