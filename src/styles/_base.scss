@@ -1,0 +1,404 @@
+/* ============================================================================
+   Base layer — resets, document defaults, overlay primitives, utilities.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Text scale is user controlled (Settings → Appearance → Text size) */
+  font-size: calc(100% * var(--text-scale));
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  height: 100%;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+figure,
+blockquote,
+dl,
+dd {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
+  letter-spacing: var(--tr-tight);
+  color: var(--c-text-strong);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+textarea {
+  min-width: 0;
+}
+
+::selection {
+  background: var(--c-selection);
+}
+
+/* -- Focus ---------------------------------------------------------------- */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--c-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--r-xs);
+}
+
+/* Containers that paint a dark or brand background expose a light focus ring. */
+.on-dark {
+  --c-focus-ring: #b6dcc2;
+}
+
+/* -- Scrollbars ----------------------------------------------------------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-border-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--c-border-strong);
+  border-radius: var(--r-pill);
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* -- Application root ----------------------------------------------------- */
+ion-app {
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+}
+
+ion-modal {
+  /* The app scrolls the document (not an ion-app container), so modal hosts are pinned
+     to the viewport instead of the document origin. */
+  position: fixed;
+  --backdrop-opacity: 1;
+  --ion-backdrop-color: var(--c-scrim-strong);
+}
+
+/* Bottom sheet */
+ion-modal.hds-modal--sheet {
+  align-items: flex-end;
+  --width: 100%;
+  --height: auto;
+  --max-height: 88vh;
+  --background: var(--c-surface);
+  --border-radius: var(--r-xl) var(--r-xl) 0 0;
+  --box-shadow: var(--shadow-sheet);
+}
+
+/* Centered dialog */
+ion-modal.hds-modal--dialog {
+  align-items: center;
+  --width: min(420px, calc(100% - 2rem));
+  --height: auto;
+  --max-height: 86vh;
+  --background: var(--c-surface);
+  --border-radius: var(--r-lg);
+  --box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 768px) {
+  ion-modal.hds-modal--sheet {
+    --width: 560px;
+    --border-radius: var(--r-xl);
+  }
+
+  ion-modal.hds-modal--sheet::part(content) {
+    margin-bottom: var(--sp-6);
+  }
+}
+
+ion-modal::part(backdrop) {
+  background: var(--c-scrim-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ion-modal.ion-animated {
+    --transition-duration: 0ms;
+  }
+}
+
+/* -- Boot placeholder (index.html) ---------------------------------------- */
+.boot {
+  display: grid;
+  gap: var(--sp-3);
+  place-items: center;
+  min-height: 100dvh;
+  padding: var(--sp-6);
+  background: var(--c-bg);
+}
+
+.boot__mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--c-primary);
+  opacity: 0.9;
+}
+
+.boot__line {
+  width: min(240px, 60vw);
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--c-border);
+}
+
+.boot__line--short {
+  width: min(160px, 40vw);
+}
+
+/* -- Utilities ------------------------------------------------------------ */
+.u-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.u-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u-clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.u-clamp-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.u-skip-link {
+  position: fixed;
+  inset-block-start: var(--sp-2);
+  inset-inline-start: var(--sp-2);
+  z-index: var(--z-toast);
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-pill);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  transform: translateY(-200%);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.u-skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* -- Motion preferences --------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* -- Shared layout used by every feature -------------------------------- */
+.page {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  padding-block-end: clamp(var(--sp-8), 8vh, var(--sp-11));
+}
+
+.page__sticky-top {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--z-sticky);
+  background: var(--c-bg);
+  padding-block-start: max(var(--sp-3), env(safe-area-inset-top));
+}
+
+@media (min-width: 768px) {
+  .page__sticky-top {
+    padding-block-start: var(--sp-5);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.section-gap {
+  margin-block-start: var(--sp-8);
+}
+
+/* -- Media layout primitives --------------------------------------------- */
+.media-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: var(--sp-2);
+  align-content: start;
+}
+
+@media (min-width: 480px) {
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: var(--sp-3);
+  }
+}
+
+@media (min-width: 1100px) {
+  .media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  }
+}
+
+.media-strip {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+  padding-block-end: var(--sp-1);
+}
+
+.media-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.media-strip > * {
+  flex: 0 0 auto;
+  inline-size: 132px;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 768px) {
+  .media-strip > * {
+    inline-size: 156px;
+  }
+}
+
+/* Directional icons (chevrons, arrows) mirror in right-to-left languages. */
+[dir='rtl'] .u-mirror {
+  transform: scaleX(-1);
+}

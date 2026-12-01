@@ -1,0 +1,62 @@
+<div class="page language">
+  <hds-page-header
+    [title]="i18n.t('language.title')"
+    [subtitle]="i18n.meta().nativeName"
+    [showBack]="true"
+    [backLabel]="i18n.t('a11y.back')"
+    (back)="back()"
+  />
+
+  <div class="language__controls">
+    <hds-search-field
+      [value]="query()"
+      (valueChange)="setQuery($event)"
+      [placeholder]="i18n.t('language.searchPlaceholder')"
+      [clearLabel]="i18n.t('common.clear')"
+    />
+    <p class="language__note">{{ i18n.t('language.note') }}</p>
+    @if (i18n.isRtl()) {
+      <p class="language__rtl">
+        <hds-icon name="languages" [size]="15" />
+        <span>{{ i18n.t('language.rtlNote') }}</span>
+      </p>
+    }
+  </div>
+
+  @if (results().length) {
+    <ul class="languageList">
+      @for (language of results(); track language.code) {
+        <li>
+          <button
+            type="button"
+            class="langRow"
+            [class.is-current]="isCurrent(language)"
+            [attr.aria-pressed]="isCurrent(language)"
+            (click)="select(language)"
+          >
+            <span class="langRow__text">
+              <span class="langRow__native" [style.font-family]="fontFor(language)">
+                {{ language.nativeName }}
+              </span>
+              <span class="langRow__meta">{{ language.englishName }} · {{ language.script }}</span>
+            </span>
+            @if (isCurrent(language)) {
+              <span class="langRow__check">
+                <hds-icon name="check" [size]="15" [strokeWidth]="2.6" />
+              </span>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <hds-state-view
+      icon="search"
+      [title]="i18n.t('language.noResults')"
+      [message]="i18n.t('common.clear')"
+      [actionLabel]="i18n.t('common.clear')"
+      actionIcon="close"
+      (action)="setQuery('')"
+    />
+  }
+</div>

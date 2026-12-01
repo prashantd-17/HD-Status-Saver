@@ -1,0 +1,80 @@
+/* Shared row anatomy for list items and settings rows (kept in one place so both
+   components stay pixel-identical). */
+
+@mixin base {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: var(--sp-3);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-text);
+  text-align: start;
+  transition: background-color var(--dur-1) var(--ease-standard);
+}
+
+@mixin interactive {
+  &:hover {
+    background: var(--c-surface-muted);
+  }
+
+  &:active {
+    background: var(--c-bg-subtle);
+  }
+}
+
+@mixin icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: var(--r-sm);
+  background: var(--c-primary-soft);
+  color: var(--c-on-primary-soft);
+}
+
+@mixin text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+@mixin title {
+  color: var(--c-text-strong);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-heading);
+  overflow-wrap: anywhere;
+}
+
+@mixin description {
+  color: var(--c-text-secondary);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+
+@mixin trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+  color: var(--c-text-tertiary);
+}
+
+@mixin badge {
+  padding-inline: var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-bg-subtle);
+  color: var(--c-text-secondary);
+  font-size: var(--fs-micro);
+  font-weight: var(--fw-semibold);
+  line-height: 20px;
+  white-space: nowrap;
+}

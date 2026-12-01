@@ -1,0 +1,37 @@
+@use '../../../../styles/row' as row;
+
+:host {
+  display: block;
+}
+
+.setting {
+  @include row.base;
+  align-items: flex-start;
+  padding-block: var(--sp-3);
+  min-block-size: 0;
+}
+
+.setting__icon {
+  @include row.icon;
+}
+
+.setting__text {
+  @include row.text;
+  gap: var(--sp-1);
+  padding-block-start: 2px;
+}
+
+.setting__title {
+  @include row.title;
+}
+
+.setting__desc {
+  @include row.description;
+}
+
+.setting__trailing {
+  @include row.trailing;
+  align-self: center;
+  color: var(--c-text-secondary);
+  font-size: var(--fs-sm);
+}

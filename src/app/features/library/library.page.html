@@ -1,0 +1,381 @@
+<div class="page library" [class.is-selecting]="view.isSelecting()">
+  <hds-page-header [title]="i18n.t('library.title')" [subtitle]="subtitle()">
+    <div headerActions class="library__headerActions">
+      <hds-icon-button
+        [icon]="view.view() === 'grid' ? 'list' : 'grid'"
+        [label]="i18n.t(view.view() === 'grid' ? 'library.view.list' : 'library.view.grid')"
+        (pressed)="toggleView()"
+      />
+      <hds-icon-button
+        icon="sort"
+        [label]="i18n.t('library.sort')"
+        (pressed)="sortOpen.set(true)"
+      />
+      <hds-icon-button
+        icon="filter"
+        [label]="i18n.t('library.filter')"
+        [badge]="activeFilterCount() || null"
+        [active]="activeFilterCount() > 0"
+        (pressed)="filterOpen.set(true)"
+      />
+    </div>
+
+    <div class="library__controls">
+      <hds-search-field
+        [value]="view.query()"
+        (valueChange)="setQuery($event)"
+        [placeholder]="i18n.t('library.searchPlaceholder')"
+        [clearLabel]="i18n.t('common.clear')"
+      />
+      <hds-segmented
+        [options]="tabOptions()"
+        [value]="view.tab()"
+        (valueChange)="setTab($event)"
+        [label]="i18n.t('library.filter.kind')"
+      />
+    </div>
+  </hds-page-header>
+
+  <!-- Shortcuts -------------------------------------------------------- -->
+  <div class="shortcuts">
+    <button type="button" class="shortcut" (click)="collectionsOpen.set(true)">
+      <span class="shortcut__icon"><hds-icon name="folderOpen" [size]="18" /></span>
+      <span class="shortcut__label">{{ i18n.t('library.shortcut.collections') }}</span>
+      <span class="shortcut__meta">{{
+        i18n.t('library.shortcut.collectionsMeta', { count: collections().length })
+      }}</span>
+    </button>
+    <button type="button" class="shortcut" (click)="deletedOpen.set(true)">
+      <span class="shortcut__icon"><hds-icon name="trash" [size]="18" /></span>
+      <span class="shortcut__label">{{ i18n.t('library.shortcut.deleted') }}</span>
+      <span class="shortcut__meta">{{
+        i18n.t('library.shortcut.deletedMeta', { count: deletedCount() })
+      }}</span>
+    </button>
+    <button type="button" class="shortcut" (click)="vaultOpen.set(true)">
+      <span class="shortcut__icon"><hds-icon name="vault" [size]="18" /></span>
+      <span class="shortcut__label">{{ i18n.t('library.shortcut.vault') }}</span>
+      <span class="shortcut__meta">{{ i18n.t('library.shortcut.vaultMeta') }}</span>
+    </button>
+  </div>
+
+  <!-- Results ---------------------------------------------------------- -->
+  <div class="library__resultsRow">
+    <p class="library__results" aria-live="polite">{{ resultsLabel() }}</p>
+    @if (sortLabel(); as label) {
+      <p class="library__sortLabel">{{ i18n.t(label) }}</p>
+    }
+  </div>
+
+  @if (!view.items().length) {
+    <hds-state-view
+      [icon]="emptyConfig().icon"
+      [title]="i18n.t(emptyConfig().title)"
+      [message]="i18n.t(emptyConfig().body)"
+      [actionLabel]="
+        view.filtersActive()
+          ? i18n.t('library.filterReset')
+          : view.query()
+            ? i18n.t('common.clear')
+            : i18n.t('nav.statuses')
+      "
+      [actionIcon]="view.filtersActive() ? 'refresh' : view.query() ? 'close' : 'statuses'"
+      (action)="handleEmptyAction()"
+    />
+  } @else if (view.view() === 'grid') {
+    <div class="media-grid">
+      @for (item of view.items(); track item.id) {
+        <hds-media-tile
+          [item]="item"
+          [selected]="view.selection().has(item.id)"
+          [selectionMode]="view.isSelecting()"
+          [saved]="true"
+          [favourite]="media.isFavourite(item.id)"
+          (open)="openItem(item)"
+          (select)="view.toggleSelection(item.id)"
+        />
+      }
+    </div>
+  } @else {
+    <div class="rows">
+      @for (item of view.items(); track item.id) {
+        <div class="row" [class.is-selected]="view.selection().has(item.id)">
+          <button type="button" class="row__open" (click)="openItem(item)">
+            <img class="row__thumb" [src]="item.src" alt="" loading="lazy" />
+            <span class="row__text">
+              <span class="row__title">
+                {{ i18n.t(item.kind === 'video' ? 'meta.video' : 'meta.image') }}
+              </span>
+              <span class="row__meta">
+                {{ relativeDate(item) }} · {{ i18n.formatBytes(item.sizeBytes) }}
+                @if (item.durationSec) {
+                  · {{ i18n.formatDuration(item.durationSec) }}
+                }
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="row__action"
+            [class.is-active]="media.isFavourite(item.id)"
+            [attr.aria-label]="
+              i18n.t(media.isFavourite(item.id) ? 'a11y.unfavourite' : 'a11y.favourite')
+            "
+            [attr.aria-pressed]="media.isFavourite(item.id)"
+            (click)="toggleFavourite(item)"
+          >
+            <hds-icon
+              name="favorite"
+              [size]="17"
+              [strokeWidth]="media.isFavourite(item.id) ? 2.4 : 1.75"
+            />
+          </button>
+          <button
+            type="button"
+            class="row__action"
+            [class.is-active]="view.selection().has(item.id)"
+            [attr.aria-label]="i18n.t('a11y.toggleSelect')"
+            [attr.aria-pressed]="view.selection().has(item.id)"
+            (click)="view.toggleSelection(item.id)"
+          >
+            <hds-icon
+              [name]="view.selection().has(item.id) ? 'select' : 'check'"
+              [size]="17"
+            />
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  @if (view.items().length && !view.isSelecting()) {
+    <p class="library__hint">{{ i18n.t('library.selectHint') }}</p>
+  }
+
+  @if (view.isSelecting()) {
+    <hds-selection-bar
+      [label]="i18n.t('library.selectedCount', { count: view.selectedCount() })"
+      [dismissLabel]="i18n.t('common.cancel')"
+      [secondaryLabel]="
+        view.allVisibleSelected() ? i18n.t('common.clear') : i18n.t('common.selectAll')
+      "
+      [primaryLabel]="i18n.t('library.bulk.collection')"
+      primaryIcon="folderPlus"
+      extraIcon="trash"
+      [extraLabel]="i18n.t('common.delete')"
+      (dismiss)="view.clearSelection()"
+      (secondary)="view.selectAllVisible()"
+      (extra)="requestDelete()"
+      (primary)="collectionsOpen.set(true)"
+    />
+  }
+
+  <!-- Sort -->
+  <hds-sheet [(open)]="sortOpen" [title]="i18n.t('library.sortTitle')">
+    <div class="optionList">
+      @for (option of sortOptions; track option.value) {
+        <button
+          type="button"
+          class="optionList__item"
+          [class.is-active]="view.sort() === option.value"
+          (click)="setSort(option.value)"
+        >
+          <span>{{ i18n.t(option.label) }}</span>
+          @if (view.sort() === option.value) {
+            <hds-icon name="check" [size]="17" />
+          }
+        </button>
+      }
+    </div>
+  </hds-sheet>
+
+  <!-- Filter -->
+  <hds-sheet [(open)]="filterOpen" [title]="i18n.t('library.filterTitle')">
+    <div class="filterGroup">
+      <h3 class="filterGroup__title">{{ i18n.t('library.filter.kind') }}</h3>
+      <div class="filterGroup__chips">
+        <button
+          type="button"
+          class="filterChip"
+          [class.is-active]="view.kindFilter() === 'all'"
+          (click)="toggleKind('all')"
+        >
+          {{ i18n.t('common.all') }}
+        </button>
+        <button
+          type="button"
+          class="filterChip"
+          [class.is-active]="view.kindFilter() === 'image'"
+          (click)="toggleKind('image')"
+        >
+          {{ i18n.t('common.images') }}
+        </button>
+        <button
+          type="button"
+          class="filterChip"
+          [class.is-active]="view.kindFilter() === 'video'"
+          (click)="toggleKind('video')"
+        >
+          {{ i18n.t('common.videos') }}
+        </button>
+      </div>
+    </div>
+
+    <div class="filterGroup">
+      <h3 class="filterGroup__title">{{ i18n.t('library.filter.source') }}</h3>
+      <div class="optionList">
+        @for (source of sources; track source.value) {
+          <button
+            type="button"
+            class="optionList__item"
+            [class.is-active]="sourceActive(source.value)"
+            (click)="toggleSource(source.value)"
+          >
+            <span>{{ i18n.t(source.label) }}</span>
+            <span class="optionList__box" [class.is-on]="sourceActive(source.value)">
+              @if (sourceActive(source.value)) {
+                <hds-icon name="check" [size]="13" [strokeWidth]="3" />
+              }
+            </span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div sheetFooter class="sheetActions">
+      <hds-button variant="secondary" (pressed)="resetFilters()">
+        {{ i18n.t('library.filterReset') }}
+      </hds-button>
+      <hds-button (pressed)="applyFilters()">{{ i18n.t('library.filterApply') }}</hds-button>
+    </div>
+  </hds-sheet>
+
+  <!-- Collections -->
+  <hds-sheet
+    [(open)]="collectionsOpen"
+    [title]="view.isSelecting() ? i18n.t('library.collections.addTitle') : i18n.t('library.collections.title')"
+  >
+    <button type="button" class="newCollection" (click)="openNewCollection()">
+      <span class="newCollection__icon"><hds-icon name="plus" [size]="18" /></span>
+      <span>{{ i18n.t('library.collections.new') }}</span>
+    </button>
+
+    @if (collections().length) {
+      <div class="collectionList">
+        @for (collection of collections(); track collection.id) {
+          <div class="collectionRow">
+            <img class="collectionRow__cover" [src]="collection.coverSrc" alt="" />
+            <span class="collectionRow__text">
+              <span class="collectionRow__name">{{ collectionName(collection) }}</span>
+              <span class="collectionRow__count">{{
+                i18n.t('meta.itemCount', { count: collection.count })
+              }}</span>
+            </span>
+            @if (view.isSelecting()) {
+              <button
+                type="button"
+                class="collectionRow__add"
+                [attr.aria-label]="i18n.t('library.collections.addTitle')"
+                (click)="addSelectedTo(collection.id)"
+              >
+                <hds-icon name="plus" [size]="17" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <hds-state-view
+        icon="folderOpen"
+        [title]="i18n.t('library.collections.empty')"
+        [message]="i18n.t('library.collections.emptyBody')"
+        [actionLabel]="i18n.t('library.collections.new')"
+        actionIcon="plus"
+        (action)="openNewCollection()"
+      />
+    }
+  </hds-sheet>
+
+  <!-- New collection -->
+  <hds-dialog
+    [(open)]="newCollectionOpen"
+    [title]="i18n.t('dialog.newCollectionTitle')"
+    [message]="i18n.t('dialog.newCollectionBody')"
+    [confirmLabel]="i18n.t('dialog.createCollection')"
+    [cancelLabel]="i18n.t('common.cancel')"
+    (confirm)="createCollection()"
+  >
+    <label class="field">
+      <span class="field__label">{{ i18n.t('library.collections.namePlaceholder') }}</span>
+      <input
+        class="field__input"
+        type="text"
+        maxlength="40"
+        autocomplete="off"
+        [value]="newCollectionName()"
+        (input)="onCollectionName($event)"
+      />
+    </label>
+  </hds-dialog>
+
+  <!-- Recently deleted -->
+  <hds-sheet
+    [(open)]="deletedOpen"
+    [title]="i18n.t('library.deleted.title')"
+    [description]="i18n.t('library.deleted.body')"
+  >
+    @if (media.deletedItems().length) {
+      <div class="collectionList">
+        @for (item of media.deletedItems(); track item.id) {
+          <div class="collectionRow">
+            <img class="collectionRow__cover" [src]="item.src" alt="" />
+            <span class="collectionRow__text">
+              <span class="collectionRow__name">{{
+                i18n.t(item.kind === 'video' ? 'meta.video' : 'meta.image')
+              }}</span>
+              <span class="collectionRow__count">{{ i18n.formatBytes(item.sizeBytes) }}</span>
+            </span>
+            <button type="button" class="collectionRow__textBtn" (click)="restore(item)">
+              {{ i18n.t('common.restore') }}
+            </button>
+          </div>
+        }
+      </div>
+    } @else {
+      <hds-state-view icon="trash" [title]="i18n.t('library.deleted.title')" />
+    }
+
+    @if (media.deletedItems().length) {
+      <div sheetFooter class="sheetActions">
+        <hds-button variant="secondary" (pressed)="deletedOpen.set(false)">
+          {{ i18n.t('common.close') }}
+        </hds-button>
+        <hds-button icon="refresh" (pressed)="restoreAll()">
+          {{ i18n.t('common.restore') }}
+        </hds-button>
+      </div>
+    }
+  </hds-sheet>
+
+  <!-- Private vault -->
+  <hds-sheet [(open)]="vaultOpen" [title]="i18n.t('library.vault.title')">
+    <div class="vault">
+      <span class="vault__icon"><hds-icon name="lock" [size]="24" /></span>
+      <p class="vault__body">{{ i18n.t('library.vault.body') }}</p>
+      <hds-button icon="check" (pressed)="vaultOpen.set(false)">
+        {{ i18n.t('common.gotIt') }}
+      </hds-button>
+    </div>
+  </hds-sheet>
+
+  <!-- Delete confirmation -->
+  <hds-dialog
+    [(open)]="deleteOpen"
+    tone="danger"
+    [title]="i18n.t('library.deleteTitle', { count: view.selectedCount() })"
+    [message]="i18n.t('library.deleteBody')"
+    [confirmLabel]="i18n.t('common.delete')"
+    [cancelLabel]="i18n.t('common.cancel')"
+    (confirm)="confirmDelete()"
+  />
+</div>

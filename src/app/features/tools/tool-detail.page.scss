@@ -1,0 +1,123 @@
+:host {
+  display: block;
+}
+
+.tool {
+  padding-block-start: var(--sp-3);
+  max-inline-size: 760px;
+}
+
+.tool__hero {
+  display: flex;
+  gap: var(--sp-4);
+  align-items: flex-start;
+  padding: var(--sp-5);
+  border-radius: var(--r-lg);
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--c-primary-soft) 70%, transparent), transparent 70%),
+    var(--c-surface);
+  border: 1px solid var(--c-border);
+}
+
+.tool__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: 56px;
+  block-size: 56px;
+  border-radius: var(--r-md);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+
+.tool__heroText {
+  min-inline-size: 0;
+}
+
+.tool__status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--c-bg-subtle);
+  color: var(--c-text-secondary);
+  font-size: 10px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tool__notTitle {
+  margin-block-start: var(--sp-2);
+  color: var(--c-text-strong);
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tr-tight);
+}
+
+.tool__desc {
+  margin-block-start: var(--sp-2);
+  color: var(--c-text-secondary);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.tool__panel {
+  margin-block-start: var(--sp-5);
+  padding: var(--sp-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.tool__panelTitle {
+  color: var(--c-text-strong);
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tr-wide);
+  text-transform: uppercase;
+}
+
+.tool__body {
+  margin-block-start: var(--sp-2);
+  color: var(--c-text-secondary);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.tool__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool__listItem {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.tool__listIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: var(--r-xs);
+  background: var(--c-primary-soft);
+  color: var(--c-on-primary-soft);
+}
+
+.tool__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-block-start: var(--sp-5);
+}

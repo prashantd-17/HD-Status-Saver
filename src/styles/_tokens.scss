@@ -1,0 +1,387 @@
+/* ============================================================================
+   HD STATUS SAVER — DESIGN TOKENS
+   Single source of truth for colour, type, space, radius, elevation and motion.
+   Consumed only through CSS custom properties; components never hardcode values.
+   See docs/DESIGN-SYSTEM.md for the rationale and usage rules.
+   ========================================================================== */
+
+/* ----------------------------------------------------------------------------
+   Raw palette (never used directly by components)
+   -------------------------------------------------------------------------- */
+:root {
+  /* Forest — the brand spine */
+  --forest-900: #0b1f1b;
+  --forest-800: #102a25;
+  --forest-700: #183b35; /* primary */
+  --forest-600: #234a41;
+  --forest-500: #416b55; /* secondary */
+  --forest-400: #6b927a;
+  --forest-300: #a9c7ad; /* accent */
+  --forest-200: #cbded0;
+  --forest-100: #e6efe6;
+  --forest-50: #f0f5ee;
+
+  /* Warm neutrals — paper, not grey */
+  --paper-50: #fbfbf7;
+  --paper-100: #f5f5f0;
+  --paper-200: #ecece4;
+  --paper-300: #dfe2d8;
+  --paper-400: #c9cec1;
+  --paper-500: #a8b0a5;
+
+  /* Ink */
+  --ink-900: #121a16;
+  --ink-800: #17211c;
+  --ink-700: #202823;
+  --ink-600: #3b4842;
+  --ink-500: #5a6a62;
+  --ink-400: #7c8a83;
+  --ink-300: #9aa79f;
+
+  /* Night surfaces */
+  --night-950: #090f0d;
+  --night-900: #0e1512;
+  --night-800: #121b17;
+  --night-700: #17211d;
+  --night-600: #1d2a24;
+  --night-500: #24332c;
+  --night-400: #2f4139;
+
+  /* Functional hues, tuned for AA on paper surfaces */
+  --green-600: #1f6b45;
+  --green-100: #e3f0e7;
+  --amber-600: #8a5a12;
+  --amber-100: #f7ebd9;
+  --red-600: #a13527;
+  --red-100: #f8e4e0;
+  --blue-600: #2a5c7e;
+  --blue-100: #e3edf4;
+}
+
+/* ----------------------------------------------------------------------------
+   Typography
+   -------------------------------------------------------------------------- */
+:root {
+  --font-latin: 'Noto Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-devanagari: 'Noto Sans Devanagari';
+  --font-bengali: 'Noto Sans Bengali';
+  --font-telugu: 'Noto Sans Telugu';
+  --font-tamil: 'Noto Sans Tamil';
+  --font-gujarati: 'Noto Sans Gujarati';
+  --font-kannada: 'Noto Sans Kannada';
+  --font-malayalam: 'Noto Sans Malayalam';
+  --font-gurmukhi: 'Noto Sans Gurmukhi';
+  --font-arabic: 'Noto Sans Arabic', 'Noto Nastaliq Urdu', 'Segoe UI', Tahoma;
+
+  /* One stack for every language: the browser resolves each character against the
+     first family that has a glyph for it, so mixed English/Indic copy always reads
+     correctly without runtime font switching. */
+  --font-ui: var(--font-latin), var(--font-devanagari), var(--font-bengali), var(--font-telugu),
+    var(--font-tamil), var(--font-gujarati), var(--font-kannada), var(--font-malayalam),
+    var(--font-gurmukhi), var(--font-arabic);
+
+  --fs-display: 1.875rem; /* 30px — page hero only */
+  --fs-h1: 1.5rem; /* 24px — page titles */
+  --fs-h2: 1.125rem; /* 18px — section titles */
+  --fs-h3: 1rem; /* 16px — card titles */
+  --fs-body: 0.9375rem; /* 15px — default body */
+  --fs-body-lg: 1rem; /* 16px — emphasis / inputs (16px avoids iOS zoom) */
+  --fs-sm: 0.8125rem; /* 13px — supporting copy */
+  --fs-xs: 0.75rem; /* 12px — metadata */
+  --fs-micro: 0.6875rem; /* 11px — labels, nav */
+
+  --lh-tight: 1.2;
+  --lh-heading: 1.32;
+  --lh-body: 1.55;
+  --lh-relaxed: 1.65;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  --tr-tight: -0.015em;
+  --tr-normal: 0;
+  --tr-wide: 0.06em;
+  --tr-widest: 0.1em;
+}
+
+/* Taller scripts need more leading: Devanagari/Bengali/Tamil/Telugu/Malayalam/Gurmukhi
+   ascenders and descenders clip at Latin line heights, and Arabic needs the most. */
+:root:lang(hi),
+:root:lang(mr),
+:root:lang(bn),
+:root:lang(te),
+:root:lang(ta),
+:root:lang(gu),
+:root:lang(kn),
+:root:lang(ml),
+:root:lang(pa) {
+  --lh-body: 1.68;
+  --lh-heading: 1.45;
+  --lh-tight: 1.32;
+}
+
+:root:lang(ur) {
+  --lh-body: 1.85;
+  --lh-heading: 1.6;
+  --lh-tight: 1.45;
+  --tr-tight: 0;
+  --tr-wide: 0;
+  --tr-widest: 0.02em;
+}
+
+/* ----------------------------------------------------------------------------
+   Space, radius, layout
+   -------------------------------------------------------------------------- */
+:root {
+  /* 4-point scale */
+  --sp-0: 0;
+  --sp-1: 0.25rem; /* 4 */
+  --sp-2: 0.5rem; /* 8 */
+  --sp-3: 0.75rem; /* 12 */
+  --sp-4: 1rem; /* 16 */
+  --sp-5: 1.25rem; /* 20 */
+  --sp-6: 1.5rem; /* 24 */
+  --sp-7: 2rem; /* 32 */
+  --sp-8: 2.5rem; /* 40 */
+  --sp-9: 3rem; /* 48 */
+  --sp-10: 4rem; /* 64 */
+  --sp-11: 5rem; /* 80 */
+
+  --r-xs: 6px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+
+  --gutter: clamp(1rem, 4vw, 1.75rem);
+  --content-max: 1240px;
+  --reading-max: 68ch;
+
+  --topbar-h: 60px;
+  --bottom-nav-h: 68px;
+  --rail-w: 88px;
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 80px;
+
+  --touch-min: 48px;
+  --control-h: 44px;
+  --control-h-sm: 36px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+
+  --z-sticky: 10;
+  --z-nav: 40;
+  --z-overlay: 100;
+  --z-modal: 110;
+  --z-toast: 200;
+
+  --text-scale: 1;
+}
+
+html[data-text-scale='small'] {
+  --text-scale: 0.9375;
+}
+html[data-text-scale='default'] {
+  --text-scale: 1;
+}
+html[data-text-scale='large'] {
+  --text-scale: 1.125;
+}
+
+/* ----------------------------------------------------------------------------
+   Semantic colour — light theme
+   -------------------------------------------------------------------------- */
+:root,
+html[data-theme='light'] {
+  color-scheme: light;
+
+  --c-bg: var(--paper-100);
+  --c-bg-subtle: var(--paper-200);
+  --c-surface: #ffffff;
+  --c-surface-raised: #ffffff;
+  --c-surface-muted: var(--paper-100);
+  --c-surface-sunken: var(--paper-200);
+  --c-inverse: var(--ink-800);
+  --c-inverse-text: var(--paper-50);
+
+  --c-text: var(--ink-700);
+  --c-text-strong: var(--ink-800);
+  --c-text-secondary: var(--ink-500);
+  /* Tertiary text is only used for micro-labels, so it is tuned to clear 4.5:1 on
+     both --c-bg and --c-bg-subtle instead of the lighter ink-400. */
+  --c-text-tertiary: #64736b;
+  --c-text-on-inverse: var(--paper-50);
+  --c-text-on-brand: #f6faf5;
+
+  --c-border: var(--paper-300);
+  --c-border-strong: var(--paper-400);
+  /* 3:1 boundary for interactive controls (inputs, switches) — decorative dividers
+     keep the softer --c-border / --c-border-strong. */
+  --c-border-control: #7f8c84;
+  --c-border-subtle: #e8e9e1;
+
+  --c-primary: var(--forest-700);
+  --c-primary-hover: var(--forest-800);
+  --c-primary-active: var(--forest-900);
+  --c-on-primary: #f6faf5;
+  --c-primary-soft: var(--forest-100);
+  --c-primary-soft-hover: #dbeada;
+  --c-on-primary-soft: var(--forest-800);
+
+  --c-accent: var(--forest-300);
+  --c-accent-soft: #edf4ec;
+  --c-on-accent: var(--forest-900);
+
+  --c-success: var(--green-600);
+  --c-success-soft: var(--green-100);
+  --c-warning: var(--amber-600);
+  --c-warning-soft: var(--amber-100);
+  --c-error: var(--red-600);
+  --c-error-soft: var(--red-100);
+  --c-info: var(--blue-600);
+  --c-info-soft: var(--blue-100);
+
+  --c-disabled-bg: var(--paper-200);
+  --c-disabled-text: var(--ink-400);
+
+  /* Hero panel (brand surface) — deliberately independent of --c-primary so the
+     dark theme keeps a deep green hero instead of flipping to sage. */
+  --c-hero-bg: var(--forest-700);
+  --c-hero-bg-soft: #21504a;
+  --c-hero-text: #f3f8f2;
+  --c-hero-muted: rgba(243, 248, 242, 0.74);
+  --c-hero-accent: var(--forest-300);
+  --c-hero-action-bg: #f5f5f0;
+  --c-hero-action-text: #14312b;
+  --c-hero-action-hover: #ffffff;
+
+  --c-media-bg: #0a0f0d;
+  --c-scrim: rgba(10, 15, 13, 0.55);
+  --c-scrim-strong: rgba(10, 15, 13, 0.82);
+  --c-media-surface: rgba(9, 14, 12, 0.55);
+  --c-media-border: rgba(245, 245, 240, 0.18);
+
+  --c-focus-ring: #2f7a5f;
+  --c-selection: rgba(169, 199, 173, 0.35);
+
+  --shadow-xs: 0 1px 2px rgba(18, 26, 22, 0.06);
+  --shadow-sm: 0 2px 8px rgba(18, 26, 22, 0.07);
+  --shadow-md: 0 8px 24px rgba(18, 26, 22, 0.09);
+  --shadow-lg: 0 20px 48px rgba(18, 26, 22, 0.14);
+  --shadow-sheet: 0 -12px 40px rgba(18, 26, 22, 0.16);
+
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --nav-border: var(--paper-300);
+  --skeleton-base: #e9ebe3;
+  --skeleton-shine: #f4f5ef;
+}
+
+/* ----------------------------------------------------------------------------
+   Semantic colour — dark theme
+   -------------------------------------------------------------------------- */
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --c-bg: var(--night-900);
+  --c-bg-subtle: var(--night-950);
+  --c-surface: var(--night-700);
+  --c-surface-raised: var(--night-600);
+  --c-surface-muted: var(--night-800);
+  --c-surface-sunken: var(--night-950);
+  --c-inverse: var(--paper-100);
+  --c-inverse-text: var(--ink-800);
+
+  --c-text: #e8eee9;
+  --c-text-strong: #f4f7f3;
+  --c-text-secondary: #a4b2aa;
+  --c-text-tertiary: #7f8f87;
+  --c-text-on-inverse: var(--ink-800);
+  --c-text-on-brand: #0d1a15;
+
+  --c-border: #26332d;
+  --c-border-strong: #35463d;
+  --c-border-control: #5b7568;
+  --c-border-subtle: #1f2a25;
+
+  --c-primary: var(--forest-300);
+  --c-primary-hover: #bdd6bf;
+  --c-primary-active: #cfe1d0;
+  --c-on-primary: #0c1a14;
+  --c-primary-soft: #1c2b24;
+  --c-primary-soft-hover: #22352c;
+  --c-on-primary-soft: #cfe1cf;
+
+  --c-accent: var(--forest-300);
+  --c-accent-soft: #1b2a22;
+  --c-on-accent: #0c1a14;
+
+  --c-success: #6fc79a;
+  --c-success-soft: #14291f;
+  --c-warning: #e3b268;
+  --c-warning-soft: #2c2314;
+  --c-error: #f0907f;
+  --c-error-soft: #2e1a16;
+  --c-info: #8cb9d4;
+  --c-info-soft: #152530;
+
+  --c-disabled-bg: #1e2a24;
+  --c-disabled-text: #6c7a73;
+
+  --c-hero-bg: #1a2b24;
+  --c-hero-bg-soft: #21362d;
+  --c-hero-text: #edf4ec;
+  --c-hero-muted: rgba(237, 244, 236, 0.72);
+  --c-hero-accent: var(--forest-300);
+  --c-hero-action-bg: #e8f0e3;
+  --c-hero-action-text: #10231b;
+  --c-hero-action-hover: #ffffff;
+
+  --c-media-bg: #050807;
+  --c-scrim: rgba(4, 8, 6, 0.6);
+  --c-scrim-strong: rgba(4, 8, 6, 0.86);
+  --c-media-surface: rgba(20, 30, 26, 0.6);
+  --c-media-border: rgba(232, 238, 233, 0.16);
+
+  --c-focus-ring: #9fd3b6;
+  --c-selection: rgba(169, 199, 173, 0.28);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, 0.6);
+  --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.55);
+
+  --nav-bg: rgba(14, 21, 18, 0.9);
+  --nav-border: #22302a;
+  --skeleton-base: #1c2822;
+  --skeleton-shine: #24332c;
+}
+
+/* ----------------------------------------------------------------------------
+   Ionic bridge — keep Ionic primitives (modals) on the same palette
+   -------------------------------------------------------------------------- */
+:root {
+  --ion-font-family: var(--font-ui);
+  --ion-background-color: var(--c-bg);
+  --ion-text-color: var(--c-text);
+  --ion-color-primary: var(--c-primary);
+  --ion-color-primary-rgb: 24, 59, 53;
+  --ion-color-primary-contrast: var(--c-on-primary);
+  --ion-color-primary-shade: var(--c-primary-hover);
+  --ion-color-primary-tint: var(--c-primary-hover);
+  --ion-backdrop-color: var(--c-scrim-strong);
+  --ion-backdrop-opacity: 1;
+  --ion-overlay-background: var(--c-surface);
+  --ion-item-background: var(--c-surface);
+  --ion-border-color: var(--c-border);
+  --ion-text-color-rgb: 32, 40, 35;
+}

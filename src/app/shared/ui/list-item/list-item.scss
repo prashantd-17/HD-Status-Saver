@@ -1,0 +1,48 @@
+@use '../../../../styles/row' as row;
+
+:host {
+  display: block;
+}
+
+.row {
+  @include row.base;
+  @include row.interactive;
+}
+
+.row:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.row__icon {
+  @include row.icon;
+}
+
+.row__text {
+  @include row.text;
+}
+
+.row__title {
+  @include row.title;
+}
+
+.row__desc {
+  @include row.description;
+}
+
+.row__trailing {
+  @include row.trailing;
+}
+
+.row__badge {
+  @include row.badge;
+}
+
+.row__badge--accent {
+  background: var(--c-primary-soft);
+  color: var(--c-on-primary-soft);
+}
+
+.row__chevron {
+  color: var(--c-text-tertiary);
+}

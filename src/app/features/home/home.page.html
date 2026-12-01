@@ -1,0 +1,161 @@
+<div class="page home">
+  <header class="home__greeting">
+    <p class="home__date">{{ todayLabel() }}</p>
+    <h1 class="home__title">{{ greeting() }}</h1>
+    <p class="home__subtitle">{{ i18n.t('home.subtitle') }}</p>
+  </header>
+
+  <!-- Status hero ------------------------------------------------------- -->
+  <section class="hero" [attr.data-state]="heroState().kind">
+    <div class="hero__content">
+      <p class="hero__eyebrow">
+        <span class="hero__pulse" aria-hidden="true"></span>
+        {{ i18n.t('nav.statuses') }}
+      </p>
+      <h2 class="hero__title">{{ heroState().title }}</h2>
+      <p class="hero__body">{{ heroState().body }}</p>
+
+      <dl class="hero__stats">
+        <div class="hero__stat">
+          <dt>{{ i18n.t('home.hero.images') }}</dt>
+          <dd>{{ i18n.formatNumber(imageCount()) }}</dd>
+        </div>
+        <div class="hero__stat">
+          <dt>{{ i18n.t('home.hero.videos') }}</dt>
+          <dd>{{ i18n.formatNumber(videoCount()) }}</dd>
+        </div>
+      </dl>
+
+      <div class="hero__actions">
+        <button
+          type="button"
+          class="hero__primary"
+          [disabled]="statuses.isScanning()"
+          (click)="runHeroAction()"
+        >
+          <hds-icon [name]="statuses.isScanning() ? 'loading' : 'scan'" [size]="17" [class.hero__spin]="statuses.isScanning()" />
+          <span>{{ heroState().action }}</span>
+        </button>
+        <a class="hero__link" routerLink="/statuses">{{ i18n.t('common.viewAll') }}</a>
+      </div>
+
+      <p class="hero__meta">{{ lastScanLabel() }}</p>
+    </div>
+
+    @if (peek().length) {
+      <div class="hero__peek" aria-hidden="true">
+        <img class="hero__peekMain" [src]="peek()[0].src" alt="" />
+        @if (peek().length > 1) {
+          <img class="hero__peekSmall" [src]="peek()[1].src" alt="" />
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Quick utilities --------------------------------------------------- -->
+  <section class="home__section">
+    <hds-section-head
+      [title]="i18n.t('home.section.utilities')"
+      [actionLabel]="i18n.t('home.quickTools')"
+      (action)="openTools()"
+    />
+    <div class="utilities">
+      @for (entry of quickUtilities(); track entry.tool.id) {
+        <a class="utility" [routerLink]="['/tools', entry.tool.id]">
+          <span class="utility__icon">
+            <hds-icon [name]="entry.tool.icon" [size]="19" />
+          </span>
+          <span class="utility__label">{{ i18n.t(entry.labelKey) }}</span>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- Recently saved ---------------------------------------------------- -->
+  <section class="home__section">
+    <hds-section-head
+      [title]="i18n.t('home.section.recent')"
+      [actionLabel]="i18n.t('common.seeAll')"
+      (action)="openLibrary()"
+    />
+    @if (recent().length) {
+      <div class="media-strip">
+        @for (item of recent(); track item.id) {
+          <hds-media-tile
+            [item]="item"
+            [saved]="true"
+            [favourite]="media.isFavourite(item.id)"
+            (open)="openRecent(item)"
+          />
+        }
+      </div>
+    } @else {
+      <div class="inline-empty">
+        <p class="inline-empty__title">{{ i18n.t('home.section.recentEmpty') }}</p>
+        <p class="inline-empty__body">{{ i18n.t('home.section.recentEmptyBody') }}</p>
+        <a class="inline-empty__action" routerLink="/statuses">{{ i18n.t('nav.statuses') }}</a>
+      </div>
+    }
+  </section>
+
+  <!-- Create ------------------------------------------------------------ -->
+  <section class="home__section">
+    <div class="create-panel">
+      <div class="create-panel__head">
+        <h2 class="create-panel__title">{{ i18n.t('home.section.create') }}</h2>
+        <p class="create-panel__body">{{ i18n.t('home.section.createBody') }}</p>
+      </div>
+
+      <div class="create-panel__cats">
+        @for (category of categories; track category.id) {
+          <a class="cat" routerLink="/create">
+            <hds-icon [name]="category.icon" [size]="18" />
+            <span>{{ i18n.t(category.labelKey) }}</span>
+          </a>
+        }
+      </div>
+
+      <div class="create-panel__list">
+        @for (tool of featured(); track tool.id) {
+          <hds-list-item
+            [icon]="tool.icon"
+            [title]="i18n.t(tool.nameKey)"
+            [description]="
+              tool.id === 'statusmaker'
+                ? i18n.t('home.featured.statusMakerBody')
+                : i18n.t('home.featured.collageBody')
+            "
+            [badge]="i18n.t('studio.toolSoon')"
+            [trailing]="'chevron'"
+            (pressed)="openTool(tool.id)"
+          />
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Collections ------------------------------------------------------- -->
+  <section class="home__section">
+    <hds-section-head
+      [title]="i18n.t('home.section.collections')"
+      [actionLabel]="i18n.t('common.seeAll')"
+      (action)="openLibrary()"
+    />
+    <div class="media-strip media-strip--collections">
+      @for (collection of collections(); track collection.id) {
+        <hds-collection-card
+          [collection]="collection"
+          [items]="media.libraryItems()"
+          (pressed)="openLibrary()"
+        />
+      }
+    </div>
+  </section>
+
+  <p class="home__privacy">
+    <hds-icon name="lock" [size]="15" />
+    <span>{{ i18n.t('home.privacyNote') }}</span>
+  </p>
+
+  <p class="home__demo">{{ i18n.t('common.demoBuild') }} · {{ i18n.t('common.phaseOne') }}</p>
+</div>

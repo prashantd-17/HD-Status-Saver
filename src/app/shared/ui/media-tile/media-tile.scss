@@ -1,0 +1,189 @@
+:host {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 3 / 4;
+}
+
+.tile {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--c-surface-sunken);
+  isolation: isolate;
+  transition: outline-color var(--dur-1) var(--ease-standard);
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+
+.tile.is-selected {
+  outline-color: var(--c-primary);
+}
+
+.tile__open {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.tile__open:focus-visible {
+  outline-offset: -3px;
+  outline-color: var(--c-focus-ring);
+  border-radius: var(--r-md);
+}
+
+.tile__img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-3) var(--ease-standard);
+}
+
+.tile__open:hover .tile__img {
+  transform: scale(1.035);
+}
+
+.tile.is-selected .tile__img {
+  opacity: 0.72;
+}
+
+.tile__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(8, 14, 11, 0.55) 0%,
+    rgba(8, 14, 11, 0.08) 34%,
+    rgba(8, 14, 11, 0) 60%
+  );
+  pointer-events: none;
+}
+
+.tile__duration {
+  position: absolute;
+  inset-block-end: 7px;
+  inset-inline-start: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px 2px 4px;
+  border-radius: var(--r-xs);
+  background: rgba(8, 14, 11, 0.62);
+  backdrop-filter: blur(4px);
+  color: #f4f8f3;
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile__favourite {
+  position: absolute;
+  inset-block-end: 7px;
+  inset-inline-end: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: var(--r-pill);
+  background: rgba(8, 14, 11, 0.55);
+  color: #ffd9d2;
+}
+
+.tile__favourite hds-icon {
+  color: #ffd9d2;
+}
+
+.tile__saved {
+  position: absolute;
+  inset-block-start: 7px;
+  inset-inline-start: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: var(--r-pill);
+  background: rgba(244, 248, 243, 0.92);
+  color: var(--c-primary);
+}
+
+.tile__progress {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  background: rgba(244, 248, 243, 0.35);
+}
+
+.tile__progress-bar {
+  display: block;
+  block-size: 100%;
+  background: var(--c-accent);
+  transition: inline-size 120ms linear;
+}
+
+/* 44px transparent hit area so the select affordance is comfortably tappable while the
+   visible circle stays quiet on the photo. */
+.tile__select {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+}
+
+.tile__selectDot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid rgba(245, 248, 242, 0.8);
+  background: rgba(10, 16, 13, 0.3);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  transition:
+    background-color var(--dur-1) var(--ease-standard),
+    border-color var(--dur-1) var(--ease-standard);
+}
+
+.tile__select:hover .tile__selectDot {
+  border-color: #ffffff;
+}
+
+.tile__select:focus-visible .tile__selectDot {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+.tile__selectDot.is-on {
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+  color: var(--c-on-primary);
+}
+
+:host-context([data-theme='dark']) .tile__selectDot.is-on {
+  background: var(--forest-300);
+  border-color: var(--forest-300);
+  color: #0c1a14;
+}
+
+:host(.tile--square) {
+  aspect-ratio: 1 / 1;
+}

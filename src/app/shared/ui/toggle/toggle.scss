@@ -1,0 +1,50 @@
+:host {
+  display: inline-flex;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--touch-min);
+  block-size: var(--touch-min);
+  margin-inline-end: calc(-1 * var(--sp-2));
+}
+
+.toggle__track {
+  position: relative;
+  display: block;
+  inline-size: 44px;
+  block-size: 26px;
+  border-radius: var(--r-pill);
+  background: var(--c-border-control);
+  transition: background-color var(--dur-2) var(--ease-standard);
+}
+
+.toggle__thumb {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: var(--shadow-xs);
+  transition: inset-inline-start var(--dur-2) var(--ease-out);
+}
+
+.toggle.is-on .toggle__track {
+  background: var(--c-primary);
+}
+
+.toggle.is-on .toggle__thumb {
+  inset-inline-start: 21px;
+}
+
+[dir='rtl'] .toggle__thumb {
+  transition: inset-inline-start var(--dur-2) var(--ease-out);
+}
+
+.toggle:disabled .toggle__track {
+  background: var(--c-disabled-bg);
+}
