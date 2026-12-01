@@ -2,16 +2,23 @@
   <hds-page-header [title]="i18n.t('statuses.title')" [subtitle]="subtitle()">
     <div headerActions class="statuses__headerActions">
       <hds-icon-button
+        icon="folderOpen"
+        variant="surface"
+        [label]="i18n.t(folderHealthy() ? 'statuses.folder.change' : 'statuses.folder.choose')"
+        [disabled]="folder.busy()"
+        (pressed)="requestAccess()"
+      />
+      <hds-icon-button
         icon="scan"
         [label]="i18n.t('a11y.scan')"
-        [disabled]="statuses.isScanning()"
+        [disabled]="statuses.isScanning() || folder.busy()"
         (pressed)="statuses.scan()"
       />
       <hds-icon-button
-        icon="grid"
+        icon="info"
         variant="surface"
-        [label]="i18n.t('statuses.stateDemo')"
-        (pressed)="demoOpen.set(true)"
+        [label]="i18n.t('statuses.instructions.title')"
+        (pressed)="instructionsOpen.set(true)"
       />
     </div>
 
@@ -29,6 +36,11 @@
         [label]="i18n.t('common.select')"
       />
     </div>
+
+    <p class="statuses__folder" [class.is-warning]="!folderHealthy()">
+      <hds-icon [name]="folderHealthy() ? 'shield' : 'alert'" [size]="14" />
+      <span>{{ i18n.t(folderLine()) }}</span>
+    </p>
   </hds-page-header>
 
   @if (statuses.state() === 'loading') {
@@ -52,39 +64,72 @@
       [title]="i18n.t('statuses.permission.title')"
       [message]="i18n.t('statuses.permission.body')"
       [actionLabel]="i18n.t('statuses.permission.action')"
-      actionIcon="shield"
-      (action)="grantAccess()"
-    />
+      actionIcon="folderOpen"
+      (action)="requestAccess()"
+    >
+      <div class="statuses__extras">
+        <hds-button variant="ghost" (pressed)="importFiles()">
+          {{ i18n.t('statuses.actions.import') }}
+        </hds-button>
+        <hds-button variant="ghost" (pressed)="instructionsOpen.set(true)">
+          {{ i18n.t('statuses.actions.instructions') }}
+        </hds-button>
+      </div>
+    </hds-state-view>
   } @else if (statuses.state() === 'error') {
     <hds-state-view
       icon="alert"
       tone="error"
       [title]="i18n.t('statuses.error.title')"
-      [message]="i18n.t('statuses.error.body')"
+      [message]="errorMessage()"
       [actionLabel]="i18n.t('common.retry')"
       actionIcon="refresh"
       (action)="statuses.scan()"
-    />
+    >
+      <div class="statuses__extras">
+        <hds-button variant="ghost" (pressed)="requestAccess()">
+          {{ i18n.t('statuses.folder.choose') }}
+        </hds-button>
+      </div>
+    </hds-state-view>
   } @else if (!statuses.visibleItems().length) {
     <hds-state-view
       [icon]="emptyConfig().icon"
       [title]="i18n.t(emptyConfig().title)"
       [message]="i18n.t(emptyConfig().body)"
       [actionLabel]="i18n.t(emptyConfig().action)"
-      actionIcon="refresh"
+      [actionIcon]="emptyConfig().actionIcon"
       (action)="runEmptyAction()"
-    />
+    >
+      @if (emptyConfig().actionKind === 'whatsapp') {
+        <div class="statuses__extras">
+          <hds-button variant="ghost" (pressed)="importFiles()">
+            {{ i18n.t('statuses.actions.import') }}
+          </hds-button>
+          <hds-button variant="ghost" (pressed)="statuses.scan()">
+            {{ i18n.t('common.refresh') }}
+          </hds-button>
+        </div>
+      }
+    </hds-state-view>
   } @else {
     <div class="statuses__grid">
+      @if (scanNotes().length) {
+        <ul class="statuses__notes">
+          @for (note of scanNotes(); track note.key) {
+            <li class="statuses__note">{{ i18n.t(note.key, { count: note.count }) }}</li>
+          }
+        </ul>
+      }
       <div class="media-grid">
         @for (item of statuses.visibleItems(); track item.id) {
           <hds-media-tile
             [item]="item"
             [selected]="statuses.selection().has(item.id)"
             [selectionMode]="statuses.isSelecting()"
-            [saved]="media.isSaved(item.id)"
-            [favourite]="media.isFavourite(item.id)"
-            [progress]="save.progressFor(item.id)"
+            [saved]="media.isSavedMedia(item)"
+            [favourite]="media.isFavourite(item.nativeId ?? item.id)"
+            [progress]="save.progressFor(item.nativeId ?? item.id)"
             (open)="openItem(item)"
             (select)="statuses.toggleSelection(item.id)"
           />
@@ -112,25 +157,35 @@
     />
   }
 
-  <!-- Demo states sheet -->
+  <!-- Folder instructions and manual import -->
   <hds-sheet
-    [(open)]="demoOpen"
-    [title]="i18n.t('statuses.stateDemo')"
-    [description]="i18n.t('statuses.stateDemoHint')"
+    [(open)]="instructionsOpen"
+    [title]="i18n.t('statuses.instructions.title')"
+    [description]="i18n.t('statuses.instructions.intro')"
   >
-    <div class="state-list">
-      @for (entry of demoStates; track entry.state) {
-        <button
-          type="button"
-          class="state-list__item"
-          [class.is-active]="statuses.state() === entry.state"
-          (click)="chooseDemoState(entry.state)"
-        >
-          <span class="state-list__label">{{ i18n.t(entry.key) }}</span>
-          @if (statuses.state() === entry.state) {
-            <hds-icon name="check" [size]="17" />
-          }
-        </button>
+    <ol class="steps">
+      <li class="steps__item">{{ i18n.t('statuses.instructions.step1') }}</li>
+      <li class="steps__item">{{ i18n.t('statuses.instructions.step2') }}</li>
+      <li class="steps__item">{{ i18n.t('statuses.instructions.step3') }}</li>
+      <li class="steps__item">{{ i18n.t('statuses.instructions.step4') }}</li>
+    </ol>
+    <p class="steps__note">{{ i18n.t('statuses.instructions.note') }}</p>
+    <div class="steps__actions">
+      <hds-button variant="primary" (pressed)="requestAccess()">
+        {{ i18n.t('statuses.instructions.pick') }}
+      </hds-button>
+      @if (folder.businessInstalled()) {
+        <hds-button variant="secondary" (pressed)="requestBusinessAccess()">
+          {{ i18n.t('statuses.instructions.pickBusiness') }}
+        </hds-button>
+      }
+      <hds-button variant="secondary" (pressed)="importFiles()">
+        {{ i18n.t('statuses.instructions.import') }}
+      </hds-button>
+      @if (folder.whatsappInstalled()) {
+        <hds-button variant="ghost" (pressed)="openWhatsApp()">
+          {{ i18n.t('statuses.empty.openWhatsApp') }}
+        </hds-button>
       }
     </div>
   </hds-sheet>

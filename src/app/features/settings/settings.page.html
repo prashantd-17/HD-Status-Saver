@@ -79,9 +79,29 @@
       />
     </div>
 
-    <hds-setting-row icon="folderOpen" [title]="i18n.t('settings.folder')">
-      <span class="valueText">{{ i18n.t('settings.folderValue') }}</span>
-    </hds-setting-row>
+    <div class="folderCard">
+      <div class="folderCard__head">
+        <span class="folderCard__icon"><hds-icon name="folderOpen" [size]="19" /></span>
+        <div class="folderCard__text">
+          <span class="folderCard__title">{{ i18n.t('settings.folder') }}</span>
+          <span class="folderCard__state">{{ folderLine() }}</span>
+        </div>
+      </div>
+      <p class="folderCard__note">{{ folderNote() }}</p>
+      @if (freeSpaceLabel(); as free) {
+        <p class="folderCard__free">{{ i18n.t('settings.storageFree', { size: free }) }}</p>
+      }
+      <div class="folderCard__actions">
+        <hds-button variant="secondary" (pressed)="chooseFolder()">
+          {{ folderActionLabel() }}
+        </hds-button>
+        @if (folder.state() === 'granted') {
+          <hds-button variant="ghost" (pressed)="revokeOpen.set(true)">
+            {{ i18n.t('settings.folderRevoke') }}
+          </hds-button>
+        }
+      </div>
+    </div>
   </section>
 
   <!-- Storage ---------------------------------------------------------- -->
@@ -118,7 +138,7 @@
       [title]="i18n.t('settings.localOnly')"
       [description]="i18n.t('settings.localOnlyDesc')"
     >
-      <span class="pill"><hds-icon name="check" [size]="13" />{{ i18n.t('common.phaseOne') }}</span>
+      <span class="pill"><hds-icon name="check" [size]="13" />{{ i18n.t('common.phase') }}</span>
     </hds-setting-row>
 
     <hds-setting-row
@@ -243,6 +263,17 @@
       <hds-button (pressed)="closeSheet()">{{ i18n.t('common.gotIt') }}</hds-button>
     </div>
   </hds-sheet>
+
+  <!-- Revoke folder access ---------------------------------------------- -->
+  <hds-dialog
+    [(open)]="revokeOpen"
+    tone="danger"
+    [title]="i18n.t('settings.folderRevokeTitle')"
+    [message]="i18n.t('settings.folderRevokeBody')"
+    [confirmLabel]="i18n.t('settings.folderRevoke')"
+    [cancelLabel]="i18n.t('common.cancel')"
+    (confirm)="confirmRevoke()"
+  />
 
   <!-- Licences --------------------------------------------------------- -->
   <hds-sheet [open]="isSheetOpen('licenses')" (openChange)="sheet.set($event ? 'licenses' : null)" (dismissed)="closeSheet()" [title]="i18n.t('dialog.licensesTitle')">

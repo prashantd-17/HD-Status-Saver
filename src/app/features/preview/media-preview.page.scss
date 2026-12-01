@@ -121,17 +121,40 @@
   min-block-size: 0;
 }
 
-.pv-media__img {
+.pv-media__img,
+.pv-video {
   display: block;
-  max-inline-size: 100%;
+  max-inline-size: min(100%, 980px);
   max-block-size: min(70dvh, 780px);
   border-radius: var(--r-md);
+}
+
+.pv-media__img {
   object-fit: contain;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
-.preview--video .pv-media__img {
-  filter: saturate(0.95);
+/* The video element keeps the native controls; it only needs to fill the stage width. */
+.pv-video {
+  inline-size: 100%;
+  background: #000;
+}
+
+.pv-video__fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  text-align: center;
+}
+
+.pv-video__message {
+  max-inline-size: 34ch;
+  font-size: var(--fs-sm);
+  color: var(--c-text-secondary);
 }
 
 .pv-media__scrim {

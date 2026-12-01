@@ -1,0 +1,872 @@
+package app.hdstatussaver.plugins.statussaver
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
+import android.provider.OpenableColumns
+import androidx.activity.result.ActivityResult
+import app.hdstatussaver.plugins.statussaver.db.DownloadRecord
+import app.hdstatussaver.plugins.statussaver.db.FavoriteRecord
+import app.hdstatussaver.plugins.statussaver.db.ImportRecord
+import app.hdstatussaver.plugins.statussaver.db.StatusSaverDb
+import com.getcapacitor.JSArray
+import com.getcapacitor.JSObject
+import com.getcapacitor.PermissionState
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
+import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+
+/**
+ * StatusSaver — the native half of the status engine.
+ *
+ * Design notes
+ * ------------
+ * • **Authority is the user's.** Nothing is read until a Storage Access Framework tree is
+ *   granted, and only that tree is ever enumerated. No MANAGE_EXTERNAL_STORAGE, no
+ *   WhatsApp databases, no message or contact access.
+ * • **Codes, not copy.** Every rejection carries a stable [ErrorCode]; the Angular layer
+ *   owns the translated text, so all eleven languages stay in one place.
+ * • **No base64 media.** Thumbnails are small JPEGs in the app cache, full media stays in
+ *   storage and is streamed by the WebView through Capacitor's content/file handlers.
+ * • **Nothing is claimed before it is verified.** Downloads resolve only after the written
+ *   file has been read back and its size checked.
+ */
+@CapacitorPlugin(
+    name = "StatusSaver",
+    permissions = [
+        Permission(
+            alias = StatusSaverPlugin.LEGACY_STORAGE_ALIAS,
+            strings = [Manifest.permission.WRITE_EXTERNAL_STORAGE],
+        ),
+    ],
+)
+class StatusSaverPlugin : Plugin() {
+
+    private lateinit var db: StatusSaverDb
+    private lateinit var grants: FolderGrants
+    private lateinit var enumerator: TreeEnumerator
+    private lateinit var scanner: StatusScanner
+    private lateinit var thumbnails: ThumbnailCache
+    private lateinit var downloads: DownloadEngine
+    private lateinit var sharing: ShareHelper
+    private lateinit var probe: FolderProbe
+    private lateinit var apps: AppProbe
+    private lateinit var storage: StorageStats
+    private lateinit var mediaInfo: MediaInfoReader
+
+    private val io = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "hds-status-io").apply { isDaemon = true }
+    }
+    private val activeProgress = ConcurrentHashMap<String, Int>()
+
+    /** Retained only for the duration of a permission round-trip (main thread only). */
+    private var pendingAfterPermission: (() -> Unit)? = null
+
+    override fun load() {
+        val resolver = context.contentResolver
+        db = StatusSaverDb(context)
+        grants = FolderGrants(resolver)
+        enumerator = TreeEnumerator(resolver)
+        scanner = StatusScanner(resolver, enumerator)
+        thumbnails = ThumbnailCache(context, resolver)
+        downloads = DownloadEngine(context, db) { id, percent -> publishProgress(id, percent) }
+        sharing = ShareHelper(context)
+        probe = FolderProbe(context, resolver, grants)
+        apps = AppProbe(context)
+        storage = StorageStats(context)
+        mediaInfo = MediaInfoReader(context)
+    }
+
+    override fun handleOnDestroy() {
+        io.shutdownNow()
+        super.handleOnDestroy()
+    }
+
+    /* ── Engine information ─────────────────────────────────────────────── */
+
+    @PluginMethod
+    fun getEngineInfo(call: PluginCall) {
+        val installed = apps.installed()
+        val result = JSObject()
+            .put("androidSdk", Build.VERSION.SDK_INT)
+            .put("manufacturer", Build.MANUFACTURER)
+            .put("model", Build.MODEL)
+            .put("databaseVersion", StatusSaverDb.DATABASE_VERSION)
+            .put("whatsappInstalled", installed.whatsapp)
+            .put("businessInstalled", installed.business)
+            .put("supportedImageExtensions", JSArray(MediaClassifier.IMAGE_EXTENSIONS.toList()))
+            .put("supportedVideoExtensions", JSArray(MediaClassifier.VIDEO_EXTENSIONS.toList()))
+            .put("downloadFolderImages", DownloadEngine.relativeFolder(MediaType.IMAGE))
+            .put("downloadFolderVideos", DownloadEngine.relativeFolder(MediaType.VIDEO))
+            .put("legacyStoragePermission", Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
+        call.resolve(result)
+    }
+
+    @PluginMethod
+    fun probeStatusFolders(call: PluginCall) {
+        call.guard {
+            val installed = apps.installed()
+            val candidates = JSArray()
+            for (candidate in probe.probe()) {
+                candidates.put(
+                    JSObject()
+                        .put("key", candidate.key)
+                        .put("sourceApplication", candidate.sourceApplication)
+                        .put("treeUri", candidate.treeUri)
+                        .put("initialDocumentUri", candidate.initialDocumentUri)
+                        .put("coveredByGrant", candidate.coveredByGrant)
+                        .put("readable", candidate.readable),
+                )
+            }
+            val volumes = JSArray()
+            for (volume in probe.volumes()) {
+                volumes.put(
+                    JSObject()
+                        .put("key", volume.key)
+                        .put("path", volume.path)
+                        .put("removable", volume.removable)
+                        .put("available", volume.available),
+                )
+            }
+            call.resolve(
+                JSObject()
+                    .put("whatsappInstalled", installed.whatsapp)
+                    .put("businessInstalled", installed.business)
+                    .put("candidates", candidates)
+                    .put("volumes", volumes),
+            )
+        }
+    }
+
+    @PluginMethod
+    fun openWhatsApp(call: PluginCall) {
+        val requested = call.getString("sourceApplication") ?: "whatsapp"
+        val target = if (requested == "business") AppProbe.BUSINESS_PACKAGE else AppProbe.WHATSAPP_PACKAGE
+        if (!apps.launch(target)) {
+            call.rejectWith(PluginFailure(ErrorCode.WHATSAPP_NOT_INSTALLED, "No launch intent for $target"))
+            return
+        }
+        call.resolve(JSObject().put("opened", true))
+    }
+
+    /* ── Folder access (Storage Access Framework) ──────────────────────── */
+
+    @PluginMethod
+    fun getSelectedFolder(call: PluginCall) {
+        call.guard { call.resolve(folderAccessPayload().toJsObject()) }
+    }
+
+    @PluginMethod
+    fun requestStatusFolderAccess(call: PluginCall) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+            addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
+        }
+        val initial = call.getString("initialDocumentUri")
+            ?: preferredInitialUri(call.getString("preferredFolder") ?: "whatsapp")
+        if (!initial.isNullOrBlank()) {
+            // Public API since Android 8; pickers that do not support it ignore the extra.
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(initial))
+        }
+        startActivityForResult(call, intent, "folderAccessResult")
+    }
+
+    @ActivityCallback
+    private fun folderAccessResult(call: PluginCall, result: ActivityResult) {
+        if (result.resultCode != Activity.RESULT_OK) {
+            call.rejectWith(PluginFailure(ErrorCode.PICKER_CANCELLED, "Folder picker dismissed"))
+            return
+        }
+        val uri = result.data?.data
+        if (uri == null) {
+            call.rejectWith(PluginFailure(ErrorCode.PICKER_UNAVAILABLE, "Picker returned no folder"))
+            return
+        }
+        call.guard {
+            val persisted = grants.persistRead(uri)
+            val readable = grants.canEnumerate(uri)
+            if (readable) {
+                db.saveStorageSetting(uri.toString(), folderTypeFor(uri.toString()))
+            }
+            call.resolve(folderAccessPayload(overrideUri = uri, persistedOverride = persisted, readableOverride = readable).toJsObject())
+        }
+    }
+
+    @PluginMethod
+    fun verifyFolderAccess(call: PluginCall) {
+        call.guard {
+            val setting = db.storageSetting()
+                ?: throw PluginFailure(ErrorCode.NO_FOLDER_SELECTED, "No folder selected yet")
+            val uri = Uri.parse(setting.folderUri)
+            val persisted = grants.hasPersistedRead(uri)
+            val readable = persisted && grants.canEnumerate(uri)
+            if (!readable) {
+                call.rejectWith(
+                    PluginFailure(
+                        ErrorCode.FOLDER_PERMISSION_LOST,
+                        "Grant for ${setting.folderUri} is no longer valid (persisted=$persisted)",
+                    ),
+                )
+                return@guard
+            }
+            call.resolve(folderAccessPayload(overrideUri = uri, persistedOverride = true, readableOverride = true).toJsObject())
+        }
+    }
+
+    @PluginMethod
+    fun revokeFolderAccess(call: PluginCall) {
+        call.guard {
+            db.storageSetting()?.let { setting ->
+                val uri = Uri.parse(setting.folderUri)
+                grants.release(uri)
+            }
+            db.clearStorageSetting()
+            call.resolve(JSObject().put("revoked", true))
+        }
+    }
+
+    /* ── Manual import (fallback when the folder cannot be picked) ─────── */
+
+    @PluginMethod
+    fun selectMediaFiles(call: PluginCall) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(call, intent, "mediaFilesResult")
+    }
+
+    @ActivityCallback
+    private fun mediaFilesResult(call: PluginCall, result: ActivityResult) {
+        if (result.resultCode != Activity.RESULT_OK) {
+            call.rejectWith(PluginFailure(ErrorCode.PICKER_CANCELLED, "File picker dismissed"))
+            return
+        }
+        val data = result.data ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.PICKER_UNAVAILABLE, "Picker returned no data"))
+            return
+        }
+        val uris = mutableListOf<Uri>()
+        data.clipData?.let { clip ->
+            for (index in 0 until clip.itemCount) {
+                clip.getItemAt(index)?.uri?.let { uris.add(it) }
+            }
+        }
+        data.data?.let { uris.add(it) }
+
+        call.guard {
+            var skipped = 0
+            val items = JSArray()
+            for (uri in uris.distinct()) {
+                val meta = importMetadata(uri)
+                val mediaType = MediaClassifier.mediaTypeOf(meta.first, meta.third)
+                if (mediaType == null) {
+                    skipped++
+                    continue
+                }
+                val id = MediaIds.forUri(uri.toString() + "#import")
+                db.saveImport(
+                    ImportRecord(
+                        id = id,
+                        uri = uri.toString(),
+                        displayName = meta.first,
+                        mimeType = meta.second,
+                        fileSize = meta.fourth,
+                        addedAt = System.currentTimeMillis(),
+                    ),
+                )
+                items.put(importedMedia(ImportRecord(id, uri.toString(), meta.first, meta.second, meta.fourth, System.currentTimeMillis())).toJsObject())
+            }
+            call.resolve(JSObject().put("items", items).put("skipped", skipped))
+        }
+    }
+
+    @PluginMethod
+    fun listImports(call: PluginCall) {
+        call.guard {
+            val items = JSArray()
+            for (record in db.listImports()) {
+                items.put(importedMedia(record).toJsObject())
+            }
+            call.resolve(JSObject().put("items", items))
+        }
+    }
+
+    @PluginMethod
+    fun removeImport(call: PluginCall) {
+        call.guard {
+            val id = call.requireString("id")
+            db.removeImport(id)
+            call.resolve(JSObject().put("removed", true))
+        }
+    }
+
+    /* ── Scanning ──────────────────────────────────────────────────────── */
+
+    @PluginMethod
+    fun scanStatuses(call: PluginCall) {
+        scanInternal(call)
+    }
+
+    @PluginMethod
+    fun refreshStatuses(call: PluginCall) {
+        scanInternal(call)
+    }
+
+    private fun scanInternal(call: PluginCall) {
+        val setting = db.storageSetting()
+        if (setting == null) {
+            call.rejectWith(PluginFailure(ErrorCode.NO_FOLDER_SELECTED, "No folder authorised"))
+            return
+        }
+        val treeUri = Uri.parse(setting.folderUri)
+        if (!grants.hasPersistedRead(treeUri)) {
+            call.rejectWith(PluginFailure(ErrorCode.FOLDER_PERMISSION_LOST, "Persisted grant missing"))
+            return
+        }
+        io.execute {
+            try {
+                val result = scanner.scan(treeUri)
+                val items = JSArray()
+                for (media in result.media) items.put(media.toJsObject())
+                for (record in db.listImports()) items.put(importedMedia(record).toJsObject())
+                call.resolve(
+                    JSObject()
+                        .put("folderUri", result.folderUri)
+                        .put("folderType", setting.folderType)
+                        .put("scannedFolderLabel", result.scannedFolderLabel)
+                        .put("scannedAt", System.currentTimeMillis())
+                        .put("media", items)
+                        .put("skippedFiles", result.skippedFiles)
+                        .put("unreadableFiles", result.unreadableFiles),
+                )
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.SCAN_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun getMediaFileInformation(call: PluginCall) {
+        val uri = call.getString("uri")?.let(Uri::parse)
+        if (uri == null) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uri\""))
+            return
+        }
+        val withDuration = call.getBoolean("withDuration", false) ?: false
+        io.execute {
+            try {
+                val info = mediaInfo.read(uri, call.getString("mimeType"), withDuration)
+                call.resolve(
+                    JSObject()
+                        .put("exists", info.exists)
+                        .put("sizeBytes", info.sizeBytes)
+                        .put("displayName", info.displayName)
+                        .put("mimeType", info.mimeType)
+                        .put("lastModified", info.lastModified)
+                        .put("durationMs", info.durationMs),
+                )
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.READ_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun getMediaThumbnail(call: PluginCall) {
+        val uri = call.getString("uri")?.let(Uri::parse)
+        if (uri == null) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uri\""))
+            return
+        }
+        val mediaType = parseMediaType(call.getString("mediaType")) ?: MediaType.IMAGE
+        val version = call.getLong("version") ?: 0L
+        io.execute {
+            val thumb = try {
+                thumbnails.thumbnailFor(uri, mediaType, version)
+            } catch (error: Exception) {
+                null
+            }
+            // A missing thumbnail is a normal, recoverable state — the grid shows a glyph.
+            call.resolve(JSObject().put("thumbnailUri", thumb))
+        }
+    }
+
+    @PluginMethod
+    fun clearThumbnailCache(call: PluginCall) {
+        io.execute {
+            thumbnails.clear()
+            call.resolve(JSObject().put("cleared", true))
+        }
+    }
+
+    /* ── Downloads ─────────────────────────────────────────────────────── */
+
+    @PluginMethod
+    fun downloadStatus(call: PluginCall) {
+        val request = runCatching { downloadRequest(call) }.getOrElse { failure ->
+            call.rejectWith(if (failure is PluginFailure) failure else PluginFailure(ErrorCode.INVALID_ARGUMENT, failure.message))
+            return
+        }
+        runWithLegacyStoragePermission(call) {
+            io.execute {
+                try {
+                    val outcome = downloads.save(request)
+                    call.resolve(outcome.toJsObject())
+                } catch (failure: PluginFailure) {
+                    call.rejectWith(failure)
+                } catch (error: Exception) {
+                    call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+                }
+            }
+        }
+    }
+
+    @PluginMethod
+    fun downloadMultipleStatuses(call: PluginCall) {
+        val array = call.getArray("items") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"items\""))
+            return
+        }
+        val requests = ArrayList<DownloadEngine.Request>()
+        for (index in 0 until array.length()) {
+            val entry = array.getJSONObject(index) ?: continue
+            requests.add(
+                DownloadEngine.Request(
+                    id = entry.optString("id", UUID.randomUUID().toString()),
+                    sourceUri = entry.optString("sourceUri", ""),
+                    fileName = entry.optString("fileName", "status"),
+                    mimeType = entry.optString("mimeType", "").ifBlank { null },
+                    mediaType = parseMediaType(entry.optString("mediaType", "image")) ?: MediaType.IMAGE,
+                    sourceApplication = entry.optString("sourceApplication", "unknown"),
+                    fileSizeHint = entry.optLong("fileSize", 0L),
+                ),
+            )
+        }
+        runWithLegacyStoragePermission(call) {
+            io.execute {
+                val saved = JSArray()
+                val duplicates = JSArray()
+                val failed = JSArray()
+                for (request in requests) {
+                    try {
+                        val outcome = downloads.save(request)
+                        if (outcome.duplicate) duplicates.put(outcome.toJsObject()) else saved.put(outcome.toJsObject())
+                    } catch (failure: PluginFailure) {
+                        failed.put(
+                            JSObject()
+                                .put("id", request.id)
+                                .put("code", failure.errorCode.code)
+                                .put("detail", failure.message),
+                        )
+                    } catch (error: Exception) {
+                        failed.put(
+                            JSObject()
+                                .put("id", request.id)
+                                .put("code", ErrorCode.WRITE_FAILED.code)
+                                .put("detail", error.message),
+                        )
+                    }
+                }
+                call.resolve(
+                    JSObject()
+                        .put("saved", saved)
+                        .put("duplicates", duplicates)
+                        .put("failed", failed)
+                        .put("savedCount", saved.length())
+                        .put("duplicateCount", duplicates.length())
+                        .put("failedCount", failed.length()),
+                )
+            }
+        }
+    }
+
+    @PluginMethod
+    fun getDownloadProgress(call: PluginCall) {
+        val active = JSObject()
+        for ((id, percent) in activeProgress) active.put(id, percent)
+        call.resolve(JSObject().put("active", active))
+    }
+
+    @PluginMethod
+    fun listDownloads(call: PluginCall) {
+        io.execute {
+            try {
+                val items = JSArray()
+                for (record in db.listDownloads()) items.put(record.toJsObject())
+                call.resolve(JSObject().put("items", items))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun verifyDownloads(call: PluginCall) {
+        val prune = call.getBoolean("prune", false) ?: false
+        io.execute {
+            try {
+                val stale = JSArray()
+                for (record in db.listDownloads()) {
+                    if (!downloads.storedFileExists(record)) {
+                        stale.put(record.id)
+                        if (prune) db.deleteDownload(record.id)
+                    }
+                }
+                call.resolve(JSObject().put("staleIds", stale).put("pruned", prune))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun deleteDownload(call: PluginCall) {
+        val id = call.getString("id") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"id\""))
+            return
+        }
+        val deleteFile = call.getBoolean("deleteFile", false) ?: false
+        io.execute {
+            try {
+                val record = db.findDownload(id)
+                    ?: throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "Unknown download $id")
+                val fileDeleted = if (deleteFile) downloads.deleteStoredFile(record) else false
+                val removed = db.deleteDownload(id)
+                call.resolve(
+                    JSObject()
+                        .put("removed", removed)
+                        .put("fileDeleted", fileDeleted),
+                )
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    /* ── Sharing ───────────────────────────────────────────────────────── */
+
+    @PluginMethod
+    fun shareMedia(call: PluginCall) {
+        val uris = mediaUris(call)
+        if (uris.isEmpty()) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "No media to share"))
+            return
+        }
+        call.guard {
+            sharing.share(uris.map { Uri.parse(it.first) }, uris.map { it.second })
+            call.resolve(JSObject().put("shared", true))
+        }
+    }
+
+    @PluginMethod
+    fun shareMultipleMedia(call: PluginCall) {
+        shareMedia(call)
+    }
+
+    @PluginMethod
+    fun openInPlayer(call: PluginCall) {
+        val uri = call.getString("uri") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uri\""))
+            return
+        }
+        call.guard {
+            sharing.openInPlayer(Uri.parse(uri), call.getString("mimeType") ?: "video/mp4")
+            call.resolve(JSObject().put("opened", true))
+        }
+    }
+
+    /* ── Storage information ───────────────────────────────────────────── */
+
+    @PluginMethod
+    fun getAvailableStorage(call: PluginCall) {
+        io.execute {
+            try {
+                val usage = storage.usage()
+                call.resolve(
+                    JSObject()
+                        .put("freeBytes", usage.freeBytes)
+                        .put("totalBytes", usage.totalBytes)
+                        .put("cacheBytes", usage.cacheBytes)
+                        .put("thumbnailCacheBytes", thumbnails.sizeBytes())
+                        .put("downloadFolder", usage.downloadFolder),
+                )
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.STORAGE_UNAVAILABLE, error.message))
+            }
+        }
+    }
+
+    /* ── Favourites ────────────────────────────────────────────────────── */
+
+    @PluginMethod
+    fun toggleFavorite(call: PluginCall) {
+        val mediaId = call.getString("mediaId") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"mediaId\""))
+            return
+        }
+        io.execute {
+            try {
+                val nowFavorite = if (db.isFavorite(mediaId)) {
+                    db.removeFavorite(mediaId)
+                    false
+                } else {
+                    db.addFavorite(mediaId, UUID.randomUUID().toString(), System.currentTimeMillis())
+                    true
+                }
+                call.resolve(JSObject().put("favorite", nowFavorite))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun listFavorites(call: PluginCall) {
+        io.execute {
+            try {
+                val ids = JSArray()
+                for (record in db.listFavorites()) ids.put(record.mediaId)
+                call.resolve(JSObject().put("ids", ids))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    /* ── Legacy storage permission (Android 9 and below only) ──────────── */
+
+    private fun runWithLegacyStoragePermission(call: PluginCall, action: () -> Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+            getPermissionState(LEGACY_STORAGE_ALIAS) == PermissionState.GRANTED
+        ) {
+            action()
+            return
+        }
+        pendingAfterPermission = action
+        requestPermissionForAlias(LEGACY_STORAGE_ALIAS, call, "legacyStoragePermissionCallback")
+    }
+
+    @PermissionCallback
+    private fun legacyStoragePermissionCallback(call: PluginCall) {
+        val action = pendingAfterPermission
+        pendingAfterPermission = null
+        if (getPermissionState(LEGACY_STORAGE_ALIAS) != PermissionState.GRANTED) {
+            call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, "Legacy storage permission denied"))
+            return
+        }
+        action?.invoke() ?: call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, "No pending download"))
+    }
+
+    /* ── Helpers ───────────────────────────────────────────────────────── */
+
+    private fun folderAccessPayload(
+        overrideUri: Uri? = null,
+        persistedOverride: Boolean? = null,
+        readableOverride: Boolean? = null,
+    ): FolderAccess {
+        val setting = db.storageSetting()
+        val uri = overrideUri ?: setting?.folderUri?.let(Uri::parse)
+        val persisted = persistedOverride ?: (uri != null && grants.hasPersistedRead(uri))
+        val readable = readableOverride ?: (persisted && uri != null && grants.canEnumerate(uri))
+        return FolderAccess(
+            uri = uri?.toString(),
+            folderType = setting?.folderType ?: uri?.let { folderTypeFor(it.toString()) } ?: "unknown",
+            granted = readable,
+            persisted = persisted,
+            readable = readable,
+            selectedAt = setting?.updatedAt,
+            needsRegrant = uri != null && !readable,
+        )
+    }
+
+    private fun preferredInitialUri(preferredFolder: String): String? = try {
+        val target = probe.probe().firstOrNull { it.sourceApplication == preferredFolder }
+        target?.initialDocumentUri
+    } catch (error: Exception) {
+        null
+    }
+
+    private fun folderTypeFor(uri: String): String {
+        val lowered = uri.lowercase()
+        return when {
+            lowered.contains("com.whatsapp.w4b") || lowered.contains("whatsapp%20business") -> "business"
+            lowered.contains("com.whatsapp") || lowered.contains("whatsapp") -> "whatsapp"
+            else -> "unknown"
+        }
+    }
+
+    private fun parseMediaType(raw: String?): MediaType? = when (raw?.lowercase()) {
+        "image" -> MediaType.IMAGE
+        "video" -> MediaType.VIDEO
+        else -> null
+    }
+
+    private fun downloadRequest(call: PluginCall): DownloadEngine.Request {
+        val sourceUri = call.requireString("sourceUri")
+        val mediaType = parseMediaType(call.getString("mediaType")) ?: MediaType.IMAGE
+        return DownloadEngine.Request(
+            id = call.getString("id") ?: UUID.randomUUID().toString(),
+            sourceUri = sourceUri,
+            fileName = call.getString("fileName") ?: "status",
+            mimeType = call.getString("mimeType"),
+            mediaType = mediaType,
+            sourceApplication = call.getString("sourceApplication") ?: "unknown",
+            fileSizeHint = call.getLong("fileSize") ?: 0L,
+        )
+    }
+
+    private fun mediaUris(call: PluginCall): List<Pair<String, String>> {
+        val single = call.getString("uri")
+        if (!single.isNullOrBlank()) {
+            return listOf(single to (call.getString("mimeType") ?: "*/*"))
+        }
+        val array = call.getArray("items") ?: call.getArray("uris") ?: return emptyList()
+        val result = ArrayList<Pair<String, String>>()
+        for (index in 0 until array.length()) {
+            when (val entry = array.opt(index)) {
+                is String -> result.add(entry to "*/*")
+                is JSObject -> {
+                    val uri = entry.optString("uri", "")
+                    if (uri.isNotBlank()) result.add(uri to entry.optString("mimeType", "*/*"))
+                }
+                else -> Unit
+            }
+        }
+        return result
+    }
+
+    /** name | mime | mediaType-name | size, read from the provider without opening the file. */
+    private fun importMetadata(uri: Uri): Quadruple {
+        var name = uri.lastPathSegment ?: "imported"
+        var size = 0L
+        var mime = context.contentResolver.getType(uri)
+        try {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        if (!cursor.isNull(0)) name = cursor.getString(0)
+                        if (!cursor.isNull(1)) size = cursor.getLong(1)
+                    }
+                }
+        } catch (error: Exception) {
+            // Keep the fallbacks; the file is still usable if it opens.
+        }
+        mime = MediaClassifier.mimeTypeOf(name, mime)
+        return Quadruple(name, mime, mime, size)
+    }
+
+    private fun importedMedia(record: ImportRecord): StatusMedia {
+        val uri = Uri.parse(record.uri)
+        return StatusMedia(
+            id = record.id,
+            fileName = record.displayName,
+            mimeType = record.mimeType,
+            mediaType = (parseMediaTypeFromName(record.displayName, record.mimeType) ?: MediaType.IMAGE).value,
+            sourceUri = record.uri,
+            fileSize = record.fileSize,
+            lastModified = record.addedAt,
+            sourceApplication = "import",
+            previewUri = record.uri,
+            thumbnailUri = null,
+            origin = "import",
+        )
+    }
+
+    private fun parseMediaTypeFromName(name: String, mime: String?): MediaType? =
+        MediaClassifier.mediaTypeOf(name, mime) ?: when {
+            mime?.startsWith("video/") == true -> MediaType.VIDEO
+            mime?.startsWith("image/") == true -> MediaType.IMAGE
+            else -> null
+        }
+
+    private fun publishProgress(id: String, percent: Int) {
+        if (percent >= 100) activeProgress[id] = 100 else activeProgress[id] = percent
+        notifyListeners(
+            "downloadProgress",
+            JSObject().put("id", id).put("percent", percent),
+        )
+        if (percent >= 100) activeProgress.remove(id)
+    }
+
+    private fun PluginCall.requireString(key: String): String =
+        getString(key) ?: throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"$key\"")
+
+    private data class Quadruple(val first: String, val second: String, val third: String, val fourth: Long)
+
+    private data class FolderAccess(
+        val uri: String?,
+        val folderType: String,
+        val granted: Boolean,
+        val persisted: Boolean,
+        val readable: Boolean,
+        val selectedAt: Long?,
+        val needsRegrant: Boolean,
+    ) {
+        fun toJsObject(): JSObject = JSObject()
+            .put("uri", uri)
+            .put("folderType", folderType)
+            .put("granted", granted)
+            .put("persisted", persisted)
+            .put("readable", readable)
+            .put("selectedAt", selectedAt)
+            .put("needsRegrant", needsRegrant)
+    }
+
+    private fun StatusMedia.toJsObject(): JSObject = JSObject()
+        .put("id", id)
+        .put("fileName", fileName)
+        .put("mimeType", mimeType)
+        .put("mediaType", mediaType)
+        .put("sourceUri", sourceUri)
+        .put("previewUri", previewUri)
+        .put("thumbnailUri", thumbnailUri)
+        .put("fileSize", fileSize)
+        .put("lastModified", lastModified)
+        .put("sourceApplication", sourceApplication)
+        .put("origin", origin)
+
+    private fun DownloadRecord.toJsObject(): JSObject = JSObject()
+        .put("id", id)
+        .put("originalFileName", originalFileName)
+        .put("savedFileName", savedFileName)
+        .put("savedUri", savedUri)
+        .put("mimeType", mimeType)
+        .put("mediaType", mediaType)
+        .put("fileSize", fileSize)
+        .put("downloadedAt", downloadedAt)
+        .put("sourceApplication", sourceApplication)
+        .put("contentHash", contentHash)
+
+    private fun DownloadEngine.Outcome.toJsObject(): JSObject = JSObject()
+        .put("record", record.toJsObject())
+        .put("duplicate", duplicate)
+        .put("bytesCopied", bytesCopied)
+
+    private fun FavoriteRecord.toJsObject(): JSObject = JSObject()
+        .put("id", id)
+        .put("mediaId", mediaId)
+        .put("createdAt", createdAt)
+
+    companion object {
+        const val LEGACY_STORAGE_ALIAS = "storageLegacy"
+    }
+}

@@ -22,15 +22,21 @@ import { AppIcon } from '../icon/app-icon';
         [attr.aria-label]="openLabel()"
         (click)="open.emit()"
       >
-        <img
-          class="tile__img"
-          [src]="item().src"
-          alt=""
-          loading="lazy"
-          decoding="async"
-          [attr.width]="item().width"
-          [attr.height]="item().height"
-        />
+        @if (item().src) {
+          <img
+            class="tile__img"
+            [src]="item().src"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            [attr.width]="item().width || null"
+            [attr.height]="item().height || null"
+          />
+        } @else {
+          <span class="tile__placeholder">
+            <hds-icon [name]="item().kind === 'video' ? 'video' : 'image'" [size]="22" />
+          </span>
+        }
         <span class="tile__shade" aria-hidden="true"></span>
 
         @if (item().kind === 'video') {
@@ -84,7 +90,7 @@ export class MediaTile {
   readonly selectionMode = input(false);
   readonly saved = input(false);
   readonly favourite = input(false);
-  /** 0–100 while a simulated save is running. */
+  /** 0–100 while a save is running. */
   readonly progress = input(0);
 
   readonly open = output<void>();

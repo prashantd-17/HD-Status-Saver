@@ -2,6 +2,7 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChang
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 
+import { MEDIA_ENGINE_PROVIDER } from './core/engine/media-engine';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -17,5 +18,8 @@ export const appConfig: ApplicationConfig = {
     // bottom sheets and dialogs). Material mode is forced so Android, iOS and the web
     // all share the exact same interaction model — a single, predictable product.
     provideIonicAngular({ mode: 'md', animated: true, rippleEffect: false }),
+    // Native status engine on Android, demo engine in a browser. Everything above this
+    // provider is platform-agnostic.
+    MEDIA_ENGINE_PROVIDER,
   ],
 };

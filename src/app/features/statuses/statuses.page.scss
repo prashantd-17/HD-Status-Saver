@@ -73,34 +73,80 @@
   text-align: center;
 }
 
-/* Demo state chooser */
-.state-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.state-list__item {
-  display: flex;
+/* Authorised-folder status line */
+.statuses__folder {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-3);
-  min-block-size: 50px;
-  padding-inline: var(--sp-3);
-  border-radius: var(--r-sm);
-  color: var(--c-text);
-  font-size: var(--fs-body);
-  text-align: start;
-}
-
-.state-list__item:hover {
-  background: var(--c-surface-muted);
-}
-
-.state-list__item.is-active {
+  gap: var(--sp-1);
+  margin-block-start: var(--sp-2);
+  padding: 5px var(--sp-2);
+  border-radius: var(--r-pill);
   background: var(--c-primary-soft);
   color: var(--c-on-primary-soft);
-  font-weight: var(--fw-semibold);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+
+.statuses__folder.is-warning {
+  background: var(--c-surface-muted);
+  color: var(--c-text-secondary);
+}
+
+/* Scan transparency: what was skipped and why */
+.statuses__notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-block-end: var(--sp-3);
+  list-style: none;
+}
+
+.statuses__note {
+  padding: 5px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-muted);
+  color: var(--c-text-secondary);
+  font-size: var(--fs-xs);
+}
+
+.statuses__extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: center;
+  margin-block-start: var(--sp-2);
+}
+
+/* Instructions sheet */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding-inline-start: var(--sp-4);
+  list-style: decimal;
+}
+
+.steps__item {
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+}
+
+.steps__note {
+  margin-block-end: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-muted);
+  color: var(--c-text-secondary);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-relaxed);
+}
+
+.steps__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
 }
 
 @media (prefers-reduced-motion: reduce) {

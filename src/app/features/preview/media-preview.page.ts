@@ -13,7 +13,10 @@ import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { APP_BRAND } from '../../core/constants';
+import { MEDIA_ENGINE } from '../../core/engine/media-engine';
+import { toEngineError } from '../../core/engine/engine-error';
 import type { CollectionWithCount, MediaItem } from '../../core/models/media.model';
+import { errorKeyFor } from '../../core/native/error-keys';
 import { MediaStore } from '../../core/services/media-store';
 import { SaveService } from '../../core/services/save.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -29,13 +32,14 @@ interface DetailRow {
 }
 
 /**
- * Immersive media preview — the one screen with no navigation chrome.
+ * Immersive media preview.
  *
- * - The id list the user was browsing travels in router state, so prev/next stays
- *   inside the current tab/filter and the counter is truthful.
- * - Video playback is simulated (no native player in Phase 1): play/pause, a scrubbing
- *   progress bar and elapsed time are wired, and the UI says so.
- * - Keyboard: ← → to move, Escape to leave.
+ * - Images and videos are streamed from their original content URI: the file is not
+ *   re-encoded, re-compressed or copied into memory.
+ * - Video plays in the WebView's own player. If the device cannot decode the file, the
+ *   preview says so and offers the system player instead of failing silently.
+ * - Deleting distinguishes "forget this in the app" from "delete the saved file". The
+ *   original WhatsApp status is never touched by either.
  */
 @Component({
   selector: 'app-media-preview-page',
@@ -51,6 +55,7 @@ export class MediaPreviewPage {
   protected readonly i18n = inject(TranslationService);
   protected readonly media = inject(MediaStore);
   protected readonly save = inject(SaveService);
+  protected readonly engine = inject(MEDIA_ENGINE);
   private readonly toast = inject(ToastService);
   private readonly location = inject(Location);
   private readonly router = inject(Router);
@@ -63,9 +68,13 @@ export class MediaPreviewPage {
   protected readonly optionsOpen = signal(false);
   protected readonly collectionsOpen = signal(false);
   protected readonly deleteOpen = signal(false);
+  protected readonly historyDeleteOpen = signal(false);
+  protected readonly fileDeleteOpen = signal(false);
   protected readonly playing = signal(false);
   protected readonly elapsed = signal(0);
   protected readonly shared = signal(false);
+  protected readonly videoError = signal(false);
+  protected readonly videoDuration = signal<number | null>(null);
 
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -74,13 +83,22 @@ export class MediaPreviewPage {
 
   protected readonly item = computed<MediaItem | undefined>(() => this.media.item(this.itemId()));
   protected readonly isVideo = computed(() => this.item()?.kind === 'video');
-  protected readonly isFavourite = computed(() => {
+  protected readonly isNative = this.engine.isNative;
+  protected readonly isDownloaded = computed(() => !!this.item()?.downloadRecordId);
+  protected readonly previewSource = computed(() => {
     const item = this.item();
-    return item ? this.media.isFavourite(item.id) : false;
+    return item?.previewSrc ?? item?.src ?? '';
   });
+  private readonly favouriteKey = computed(() => {
+    const item = this.item();
+    return item?.nativeId ?? item?.id ?? '';
+  });
+  protected readonly isFavourite = computed(() =>
+    this.media.isFavourite(this.favouriteKey()),
+  );
   protected readonly isSaved = computed(() => {
     const item = this.item();
-    return item ? this.media.isSaved(item.id) : false;
+    return item ? this.media.isSavedMedia(item) : false;
   });
 
   protected readonly playlist = computed<readonly string[]>(() => {
@@ -101,7 +119,7 @@ export class MediaPreviewPage {
     () => this.position() >= 0 && this.position() < this.playlist().length - 1,
   );
 
-  protected readonly savedOnLabel = computed(() => {
+  protected readonly availableLabel = computed(() => {
     const item = this.item();
     return item ? this.i18n.formatDate(new Date(item.availableAt)) : '';
   });
@@ -115,30 +133,38 @@ export class MediaPreviewPage {
     return item ? this.i18n.formatBytes(item.sizeBytes) : '';
   });
 
+  protected readonly durationSeconds = computed(
+    () => this.videoDuration() ?? this.item()?.durationSec ?? 0,
+  );
+
   protected readonly progress = computed(() => {
-    const total = this.item()?.durationSec ?? 0;
+    const total = this.durationSeconds();
     return total ? Math.min(100, (this.elapsed() / total) * 100) : 0;
   });
 
-  protected readonly elapsedLabel = computed(() =>
-    this.i18n.formatDuration(Math.floor(this.elapsed())),
-  );
+  protected readonly elapsedLabel = computed(() => this.i18n.formatDuration(Math.floor(this.elapsed())));
 
   protected readonly totalLabel = computed(() =>
-    this.i18n.formatDuration(this.item()?.durationSec ?? 0),
+    this.i18n.formatDuration(Math.floor(this.durationSeconds())),
   );
 
   protected readonly detailRows = computed<readonly DetailRow[]>(() => {
     const item = this.item();
     if (!item) return [];
-    const rows: DetailRow[] = [
-      { label: 'preview.resolution', value: `${item.width} × ${item.height}` },
-      { label: 'preview.size', value: this.sizeLabel() },
-    ];
-    if (item.durationSec) {
+    const rows: DetailRow[] = [];
+    if (item.fileName) rows.push({ label: 'preview.fileName', value: item.fileName });
+    if (item.width > 0 && item.height > 0) {
+      rows.push({ label: 'preview.resolution', value: `${item.width} × ${item.height}` });
+    }
+    rows.push({ label: 'preview.size', value: this.sizeLabel() });
+    if (item.mimeType) rows.push({ label: 'preview.fileType', value: item.mimeType });
+    if (this.isVideo() && this.durationSeconds()) {
       rows.push({ label: 'preview.duration', value: this.totalLabel() });
     }
-    rows.push({ label: 'preview.savedOn', value: this.savedOnLabel() });
+    rows.push({
+      label: this.isDownloaded() ? 'preview.savedOn' : 'preview.foundOn',
+      value: this.availableLabel(),
+    });
     rows.push({ label: 'preview.source', value: this.i18n.t(this.sourceKey(item)) });
     return rows;
   });
@@ -149,7 +175,7 @@ export class MediaPreviewPage {
 
   protected readonly saveProgress = computed(() => {
     const item = this.item();
-    return item ? this.save.progressFor(item.id) : 0;
+    return item ? this.save.progressFor(item.nativeId ?? item.id) : 0;
   });
 
   constructor() {
@@ -161,6 +187,8 @@ export class MediaPreviewPage {
         this.pause();
         this.elapsed.set(0);
         this.shared.set(false);
+        this.videoError.set(false);
+        this.videoDuration.set(null);
         void id;
       });
     });
@@ -198,10 +226,18 @@ export class MediaPreviewPage {
         this.next();
         break;
       case 'Escape':
-        if (this.detailsOpen() || this.optionsOpen() || this.collectionsOpen()) {
+        if (
+          this.detailsOpen() ||
+          this.optionsOpen() ||
+          this.collectionsOpen() ||
+          this.historyDeleteOpen() ||
+          this.fileDeleteOpen()
+        ) {
           this.detailsOpen.set(false);
           this.optionsOpen.set(false);
           this.collectionsOpen.set(false);
+          this.historyDeleteOpen.set(false);
+          this.fileDeleteOpen.set(false);
           return;
         }
         this.close();
@@ -232,21 +268,42 @@ export class MediaPreviewPage {
     else this.previous();
   }
 
-  /* ── Video (simulated) ──────────────────────────────────────────────── */
+  /* ── Video ──────────────────────────────────────────────────────────── */
+  protected onVideoMetadata(event: Event): void {
+    const element = event.target as HTMLVideoElement | null;
+    const duration = element?.duration ?? 0;
+    if (Number.isFinite(duration) && duration > 0) {
+      this.videoDuration.set(Math.round(duration));
+    }
+  }
+
+  protected onVideoError(): void {
+    this.videoError.set(true);
+  }
+
+  protected openInPlayer(): void {
+    const item = this.item();
+    if (!item?.sourceUri) return;
+    void this.engine
+      .openInPlayer(item.sourceUri, item.mimeType ?? 'video/mp4')
+      .catch(() => this.toast.show('error.playerUnavailable', { tone: 'error' }));
+  }
+
+  /** Demo-only simulated playback (the browser has no native engine). */
   protected togglePlayback(): void {
-    if (!this.isVideo()) return;
+    if (!this.isVideo() || this.isNative) return;
     if (this.playing()) {
       this.pause();
       return;
     }
-    const total = this.item()?.durationSec ?? 0;
+    const total = this.durationSeconds();
     if (this.elapsed() >= total) this.elapsed.set(0);
     this.playing.set(true);
     this.timer = setInterval(() => this.tick(), 200);
   }
 
   private tick(): void {
-    const total = this.item()?.durationSec ?? 0;
+    const total = this.durationSeconds();
     const value = this.elapsed() + 0.2;
     if (value >= total) {
       this.elapsed.set(total);
@@ -274,13 +331,27 @@ export class MediaPreviewPage {
   protected toggleFavourite(): void {
     const item = this.item();
     if (!item) return;
-    const nowFavourite = this.media.toggleFavourite(item.id);
+    const nowFavourite = this.media.toggleFavourite(this.favouriteKey());
     this.toast.show(nowFavourite ? 'toast.favoriteAdded' : 'toast.favoriteRemoved');
   }
 
   protected async share(): Promise<void> {
     const item = this.item();
     if (!item) return;
+
+    if (this.engine.isNative && item.sourceUri) {
+      try {
+        await this.engine.share([
+          { uri: item.sourceUri, mimeType: item.mimeType ?? 'image/jpeg' },
+        ]);
+        this.shared.set(true);
+      } catch (error) {
+        const key = errorKeyFor(toEngineError(error).code);
+        this.toast.show(key ?? 'toast.shareFailed', { tone: 'error' });
+      }
+      return;
+    }
+
     const url = new URL(item.src, location.origin).href;
     if (typeof navigator.share === 'function') {
       try {
@@ -288,7 +359,7 @@ export class MediaPreviewPage {
         this.shared.set(true);
         return;
       } catch {
-        return; // user dismissed the sheet — nothing to report
+        return; // dismissed
       }
     }
     this.toast.show('toast.shareNote', { tone: 'info' });
@@ -315,23 +386,47 @@ export class MediaPreviewPage {
     return collection.nameKey ? this.i18n.t(collection.nameKey) : (collection.name ?? '');
   }
 
-  protected confirmDelete(): void {
-    this.deleteOpen.set(false);
+  /** "Remove from history": the file stays on the device. */
+  protected async removeFromHistory(): Promise<void> {
     const item = this.item();
     if (!item) return;
-    const ids = this.playlist();
-    this.media.moveToDeleted([item.id]);
-    this.toast.show('toast.deleted');
-    const remaining = ids.filter((id) => id !== item.id);
-    const nextId = remaining[Math.min(this.position(), remaining.length - 1)];
-    if (nextId) {
-      this.goTo(nextId, ids.length ? remaining : undefined);
-      return;
-    }
-    this.close();
+    this.historyDeleteOpen.set(false);
+    await this.advanceAfterRemoval(async () => {
+      if (this.isDownloaded()) {
+        await this.media.removeDownloads([item], false);
+        this.toast.show('toast.removedFromHistory');
+        return;
+      }
+      this.media.moveToDeleted([item.id]);
+      this.toast.show('toast.deleted');
+    });
+  }
+
+  /** "Delete file": removes the saved copy from the gallery. */
+  protected async deleteFile(): Promise<void> {
+    const item = this.item();
+    if (!item) return;
+    this.fileDeleteOpen.set(false);
+    await this.advanceAfterRemoval(async () => {
+      if (this.isDownloaded()) {
+        const result = await this.media.removeDownloads([item], true);
+        this.toast.show(result.deletedFiles > 0 ? 'toast.fileDeleted' : 'toast.fileGone');
+        return;
+      }
+      this.media.moveToDeleted([item.id]);
+      this.toast.show('toast.deleted');
+    });
   }
 
   protected sourceKey(item: MediaItem): TranslationKey {
+    switch (item.sourceApplication) {
+      case 'business':
+        return 'preview.sourceBusiness';
+      case 'import':
+        return 'preview.sourceImport';
+      default:
+        break;
+    }
     switch (item.source) {
       case 'download':
         return 'preview.sourceDownload';
@@ -340,6 +435,19 @@ export class MediaPreviewPage {
       default:
         return 'preview.sourceStatus';
     }
+  }
+
+  private async advanceAfterRemoval(action: () => Promise<void>): Promise<void> {
+    const ids = this.playlist();
+    const index = this.position();
+    await action();
+    const remaining = ids.filter((id) => this.media.item(id) !== undefined);
+    const nextId = remaining[Math.min(Math.max(index, 0), remaining.length - 1)];
+    if (nextId) {
+      this.goTo(nextId, remaining);
+      return;
+    }
+    this.close();
   }
 
   private goTo(id: string, ids?: readonly string[]): void {

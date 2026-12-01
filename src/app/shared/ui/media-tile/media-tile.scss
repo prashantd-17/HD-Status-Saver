@@ -39,6 +39,15 @@
   border-radius: var(--r-md);
 }
 
+.tile__placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--c-text-tertiary);
+  background: var(--c-surface-muted);
+}
+
 .tile__img {
   inline-size: 100%;
   block-size: 100%;

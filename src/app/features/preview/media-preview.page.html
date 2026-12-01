@@ -49,44 +49,70 @@
       </button>
 
       <figure class="pv-media">
-        <img class="pv-media__img" [src]="media.src" [alt]="kindLabel()" />
-
-        @if (isVideo()) {
-          <div class="pv-media__scrim" aria-hidden="true"></div>
-          <button
-            type="button"
-            class="pv-play"
-            [class.is-playing]="playing()"
-            [attr.aria-label]="i18n.t(playing() ? 'a11y.pauseVideo' : 'a11y.playVideo')"
-            (click)="togglePlayback()"
-          >
-            <hds-icon [name]="playing() ? 'pause' : 'play'" [size]="30" [strokeWidth]="1.6" />
-          </button>
-
-          <div class="pv-controls">
-            <div class="pv-controls__row">
-              <button
-                type="button"
-                class="pv-icon pv-icon--small"
-                [attr.aria-label]="i18n.t(playing() ? 'a11y.pauseVideo' : 'a11y.playVideo')"
-                (click)="togglePlayback()"
-              >
-                <hds-icon [name]="playing() ? 'pause' : 'play'" [size]="16" />
+        @if (isVideo() && isNative) {
+          @if (!videoError()) {
+            <video
+              class="pv-video"
+              [src]="previewSource()"
+              controls
+              playsinline
+              preload="metadata"
+              [attr.aria-label]="kindLabel()"
+              (loadedmetadata)="onVideoMetadata($event)"
+              (error)="onVideoError()"
+            ></video>
+          } @else {
+            <div class="pv-video__fallback">
+              <hds-icon name="warning" [size]="26" />
+              <p class="pv-video__message">{{ i18n.t('preview.playbackFailed') }}</p>
+              <button type="button" class="pv-secondary" (click)="openInPlayer()">
+                <hds-icon name="play" [size]="17" />
+                <span>{{ i18n.t('preview.openInPlayer') }}</span>
               </button>
-              <span class="pv-controls__time">{{ elapsedLabel() }} / {{ totalLabel() }}</span>
-              <span class="pv-controls__badge">{{ i18n.t('preview.simulatedPlayback') }}</span>
             </div>
-            <div
-              class="pv-progress"
-              role="progressbar"
-              [attr.aria-valuenow]="progress()"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-label]="i18n.t('meta.duration')"
+          }
+        } @else {
+          <img class="pv-media__img" [src]="previewSource()" [alt]="kindLabel()" />
+
+          @if (isVideo()) {
+            <div class="pv-media__scrim" aria-hidden="true"></div>
+            <button
+              type="button"
+              class="pv-play"
+              [class.is-playing]="playing()"
+              [attr.aria-label]="i18n.t(playing() ? 'a11y.pauseVideo' : 'a11y.playVideo')"
+              (click)="togglePlayback()"
             >
-              <span class="pv-progress__bar" [style.inline-size.%]="progress()"></span>
+              <hds-icon [name]="playing() ? 'pause' : 'play'" [size]="30" [strokeWidth]="1.6" />
+            </button>
+
+            <div class="pv-controls">
+              <div class="pv-controls__row">
+                <button
+                  type="button"
+                  class="pv-icon pv-icon--small"
+                  [attr.aria-label]="i18n.t(playing() ? 'a11y.pauseVideo' : 'a11y.playVideo')"
+                  (click)="togglePlayback()"
+                >
+                  <hds-icon [name]="playing() ? 'pause' : 'play'" [size]="16" />
+                </button>
+                <span class="pv-controls__time">{{ elapsedLabel() }} / {{ totalLabel() }}</span>
+                @if (!isNative) {
+                  <span class="pv-controls__badge">{{ i18n.t('preview.simulatedPlayback') }}</span>
+                }
+              </div>
+              <div
+                class="pv-progress"
+                role="progressbar"
+                [attr.aria-valuenow]="progress()"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-label]="i18n.t('meta.duration')"
+              >
+                <span class="pv-progress__bar" [style.inline-size.%]="progress()"></span>
+              </div>
             </div>
-          </div>
+          }
         }
       </figure>
 
@@ -105,8 +131,8 @@
       <p class="pv-bottom__meta">
         <span>{{ sizeLabel() }}</span>
         <span class="pv-bottom__dot" aria-hidden="true">·</span>
-        <span>{{ savedOnLabel() }}</span>
-        @if (isVideo()) {
+        <span>{{ availableLabel() }}</span>
+        @if (isVideo() && durationSeconds()) {
           <span class="pv-bottom__dot" aria-hidden="true">·</span>
           <span>{{ totalLabel() }}</span>
         }
@@ -162,24 +188,37 @@
           <span class="pv-option__label">{{ i18n.t('preview.option.vault') }}</span>
           <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
         </button>
-        <button
-          type="button"
-          class="pv-option"
-          (click)="optionsOpen.set(false); collectionsOpen.set(true)"
-        >
-          <span class="pv-option__icon"><hds-icon name="folderPlus" [size]="19" /></span>
-          <span class="pv-option__label">{{ i18n.t('preview.option.collection') }}</span>
-          <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
-        </button>
-        <button
-          type="button"
-          class="pv-option pv-option--danger"
-          (click)="optionsOpen.set(false); deleteOpen.set(true)"
-        >
-          <span class="pv-option__icon"><hds-icon name="trash" [size]="19" /></span>
-          <span class="pv-option__label">{{ i18n.t('preview.option.delete') }}</span>
-          <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
-        </button>
+        @if (!isNative) {
+          <button
+            type="button"
+            class="pv-option"
+            (click)="optionsOpen.set(false); collectionsOpen.set(true)"
+          >
+            <span class="pv-option__icon"><hds-icon name="folderPlus" [size]="19" /></span>
+            <span class="pv-option__label">{{ i18n.t('preview.option.collection') }}</span>
+            <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+          </button>
+        }
+        @if (isDownloaded()) {
+          <button
+            type="button"
+            class="pv-option"
+            (click)="optionsOpen.set(false); historyDeleteOpen.set(true)"
+          >
+            <span class="pv-option__icon"><hds-icon name="trash" [size]="19" /></span>
+            <span class="pv-option__label">{{ i18n.t('preview.option.forget') }}</span>
+            <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+          </button>
+          <button
+            type="button"
+            class="pv-option pv-option--danger"
+            (click)="optionsOpen.set(false); fileDeleteOpen.set(true)"
+          >
+            <span class="pv-option__icon"><hds-icon name="trash" [size]="19" /></span>
+            <span class="pv-option__label">{{ i18n.t('preview.option.deleteFile') }}</span>
+            <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+          </button>
+        }
       </div>
     </hds-sheet>
 
@@ -205,15 +244,25 @@
       </div>
     </hds-sheet>
 
-    <!-- Delete confirmation -->
+    <!-- Remove from history (file stays on the device) -->
     <hds-dialog
-      [(open)]="deleteOpen"
-      tone="danger"
-      [title]="i18n.t('library.deleteTitle', { count: 1 })"
-      [message]="i18n.t('library.deleteBody')"
-      [confirmLabel]="i18n.t('common.delete')"
+      [(open)]="historyDeleteOpen"
+      [title]="i18n.t('library.forgetTitle')"
+      [message]="i18n.t('library.forgetBody')"
+      [confirmLabel]="i18n.t('library.forgetAction')"
       [cancelLabel]="i18n.t('common.cancel')"
-      (confirm)="confirmDelete()"
+      (confirm)="removeFromHistory()"
+    />
+
+    <!-- Delete the saved file permanently -->
+    <hds-dialog
+      [(open)]="fileDeleteOpen"
+      tone="danger"
+      [title]="i18n.t('library.deleteFileTitle')"
+      [message]="i18n.t('library.deleteFileBody')"
+      [confirmLabel]="i18n.t('library.deleteFileAction')"
+      [cancelLabel]="i18n.t('common.cancel')"
+      (confirm)="deleteFile()"
     />
   </div>
 } @else {

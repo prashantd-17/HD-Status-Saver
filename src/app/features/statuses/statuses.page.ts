@@ -1,14 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
+import { toEngineError } from '../../core/engine/engine-error';
 import type { MediaItem } from '../../core/models/media.model';
-import { PreviewService } from '../../core/services/preview.service';
+import { errorKeyFor } from '../../core/native/error-keys';
+import { FolderAccessService } from '../../core/services/folder-access.service';
 import { MediaStore } from '../../core/services/media-store';
+import { PreviewService } from '../../core/services/preview.service';
 import { SaveService } from '../../core/services/save.service';
-import { StatusStore, type StatusState, type StatusTab } from '../../core/services/status-store';
+import { StatusStore, type StatusTab } from '../../core/services/status-store';
+import { ToastService } from '../../core/services/toast.service';
+import type { TranslationKey } from '../../i18n/translations/en';
 import { TranslationService } from '../../i18n/translation.service';
 import type { IconName } from '../../shared/icons';
-import type { TranslationKey } from '../../i18n/translations/en';
 import { AppIcon } from '../../shared/ui/icon/app-icon';
+import { Button } from '../../shared/ui/button/button';
 import { IconButton } from '../../shared/ui/icon-button/icon-button';
 import { MediaTile } from '../../shared/ui/media-tile/media-tile';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
@@ -24,27 +29,24 @@ interface EmptyConfig {
   readonly title: TranslationKey;
   readonly body: TranslationKey;
   readonly action: TranslationKey;
-  readonly actionKind: 'scan' | 'grant' | 'clearSearch' | 'switchImages' | 'switchVideos';
+  readonly actionIcon: IconName;
+  readonly actionKind: 'scan' | 'request' | 'import' | 'whatsapp' | 'clearSearch' | 'switchImages' | 'switchVideos';
 }
 
-const DEMO_STATES: readonly { state: StatusState; key: TranslationKey }[] = [
-  { state: 'ready', key: 'statuses.state.ready' },
-  { state: 'loading', key: 'statuses.state.loading' },
-  { state: 'empty', key: 'statuses.state.empty' },
-  { state: 'permission', key: 'statuses.state.permission' },
-  { state: 'error', key: 'statuses.state.error' },
-];
-
 /**
- * Statuses — the core browsing surface. Every state the real scanner will produce is
- * designed and reviewable here (ready, loading, empty, permission, error) via the
- * "Preview UI states" sheet, and selection/bulk-save works exactly as it will ship.
+ * Statuses — the real gallery.
+ *
+ * Every item listed here is a file the user authorised the app to read. The screen has
+ * one job: make the current authority obvious (chosen folder, revoked access, unsupported
+ * files) and give the one action that fixes it. Nothing is shown that the app cannot
+ * actually open.
  */
 @Component({
   selector: 'app-statuses-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AppIcon,
+    Button,
     IconButton,
     MediaTile,
     PageHeader,
@@ -63,17 +65,37 @@ export class StatusesPage {
   protected readonly statuses = inject(StatusStore);
   protected readonly save = inject(SaveService);
   protected readonly media = inject(MediaStore);
+  protected readonly folder = inject(FolderAccessService);
   private readonly preview = inject(PreviewService);
+  private readonly toast = inject(ToastService);
 
-  protected readonly demoOpen = signal(false);
-  protected readonly demoStates = DEMO_STATES;
+  protected readonly instructionsOpen = signal(false);
   protected readonly saving = computed(() => this.save.activeCount() > 0);
+  protected readonly isNative = this.folder.isNative;
 
-  protected readonly subtitle = computed(() =>
-    this.statuses.state() === 'ready'
-      ? this.i18n.t('statuses.subtitle', { count: this.statuses.items().length })
-      : this.i18n.t('statuses.subtitleEmpty'),
-  );
+  protected readonly subtitle = computed(() => {
+    const state = this.statuses.state();
+    if (state === 'ready') {
+      return this.i18n.t('statuses.subtitle', { count: this.statuses.items().length });
+    }
+    if (state === 'permission') return this.i18n.t('statuses.folder.none');
+    return this.i18n.t('statuses.subtitleEmpty');
+  });
+
+  protected readonly folderLine = computed<TranslationKey>(() => {
+    if (!this.isNative) return 'statuses.folder.demo';
+    const access = this.statuses.folderAccess();
+    if (this.folder.state() === 'granted') {
+      if (access.folderType === 'business') return 'statuses.folder.business';
+      return this.statuses.importedCount() > 0 && !access.uri
+        ? 'statuses.folder.import'
+        : 'statuses.folder.whatsapp';
+    }
+    if (this.folder.state() === 'lost') return 'statuses.folder.lost';
+    return 'statuses.folder.none';
+  });
+
+  protected readonly folderHealthy = computed(() => this.folder.state() === 'granted' || !this.isNative);
 
   protected readonly tabOptions = computed<readonly SegmentOption[]>(() => [
     { value: 'all', label: this.i18n.t('statuses.tab.all'), count: this.statuses.items().length },
@@ -83,6 +105,26 @@ export class StatusesPage {
 
   protected readonly skeletons = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
+  /** Codes are translated, never shown raw. */
+  protected readonly errorMessage = computed(() => {
+    const key = errorKeyFor(this.statuses.errorCode() ?? this.folder.errorCode());
+    return key ? this.i18n.t(key) : this.i18n.t('statuses.error.body');
+  });
+
+  protected readonly scanNotes = computed<readonly { key: TranslationKey; count: number }[]>(() => {
+    const notes: { key: TranslationKey; count: number }[] = [];
+    if (this.statuses.skippedFiles() > 0) {
+      notes.push({ key: 'statuses.skipped', count: this.statuses.skippedFiles() });
+    }
+    if (this.statuses.unreadableFiles() > 0) {
+      notes.push({ key: 'statuses.unreadable', count: this.statuses.unreadableFiles() });
+    }
+    if (this.statuses.importedCount() > 0) {
+      notes.push({ key: 'statuses.imported', count: this.statuses.importedCount() });
+    }
+    return notes;
+  });
+
   protected readonly emptyConfig = computed<EmptyConfig>(() => {
     if (this.statuses.query().trim()) {
       return {
@@ -90,6 +132,7 @@ export class StatusesPage {
         title: 'library.empty.searchTitle',
         body: 'library.empty.searchBody',
         action: 'common.clear',
+        actionIcon: 'close',
         actionKind: 'clearSearch',
       };
     }
@@ -99,6 +142,7 @@ export class StatusesPage {
         title: 'statuses.empty.imagesTitle',
         body: 'statuses.empty.imagesBody',
         action: 'statuses.tab.videos',
+        actionIcon: 'video',
         actionKind: 'switchVideos',
       };
     }
@@ -108,6 +152,7 @@ export class StatusesPage {
         title: 'statuses.empty.videosTitle',
         body: 'statuses.empty.videosBody',
         action: 'statuses.tab.images',
+        actionIcon: 'image',
         actionKind: 'switchImages',
       };
     }
@@ -115,8 +160,9 @@ export class StatusesPage {
       icon: 'statuses',
       title: 'statuses.empty.title',
       body: 'statuses.empty.body',
-      action: 'common.refresh',
-      actionKind: 'scan',
+      action: 'statuses.empty.openWhatsApp',
+      actionIcon: 'forward',
+      actionKind: 'whatsapp',
     };
   });
 
@@ -136,14 +182,16 @@ export class StatusesPage {
     this.preview.open(item, this.statuses.visibleItems().map((entry) => entry.id));
   }
 
-  protected runEmptyAction(): void {
-    const config = this.emptyConfig();
-    switch (config.actionKind) {
+  protected async runEmptyAction(): Promise<void> {
+    switch (this.emptyConfig().actionKind) {
       case 'clearSearch':
         this.statuses.setQuery('');
         return;
-      case 'grant':
-        this.statuses.grantMockPermission();
+      case 'request':
+        await this.requestAccess();
+        return;
+      case 'import':
+        await this.importFiles();
         return;
       case 'switchImages':
         this.statuses.setTab('images');
@@ -152,25 +200,46 @@ export class StatusesPage {
         this.statuses.setTab('videos');
         return;
       default:
-        this.statuses.scan();
+        await this.openWhatsApp();
     }
   }
 
-  protected chooseDemoState(state: StatusState): void {
-    this.statuses.setDemoState(state);
-    this.demoOpen.set(false);
+  protected async requestAccess(): Promise<void> {
+    await this.statuses.requestAccess('whatsapp');
+    if (this.folder.state() === 'granted') {
+      this.toast.show('toast.permissionGranted');
+      return;
+    }
+    if (this.folder.state() === 'error') {
+      const key = errorKeyFor(this.folder.errorCode());
+      this.toast.show(key ?? 'toast.permissionDenied', { tone: 'error' });
+    }
+  }
+
+  protected async requestBusinessAccess(): Promise<void> {
+    await this.statuses.requestAccess('business');
+    if (this.folder.state() === 'granted') this.toast.show('toast.permissionGranted');
+  }
+
+  protected async importFiles(): Promise<void> {
+    const count = await this.statuses.importFiles();
+    this.instructionsOpen.set(false);
+    if (count > 0) this.toast.show('toast.imported', { params: { count } });
+  }
+
+  protected async openWhatsApp(): Promise<void> {
+    await this.statuses.openWhatsApp('whatsapp');
   }
 
   protected async saveSelected(): Promise<void> {
-    const selected = this.statuses
-      .items()
-      .filter((item) => this.statuses.selection().has(item.id));
+    const selected = this.statuses.items().filter((item) => this.statuses.selection().has(item.id));
     if (!selected.length) return;
     await this.save.save(selected);
     this.statuses.clearSelection();
   }
 
-  protected grantAccess(): void {
-    this.statuses.grantMockPermission();
+  protected handleFailure(error: unknown): void {
+    const key = errorKeyFor(toEngineError(error).code);
+    this.toast.show(key ?? 'toast.saveFailed', { tone: 'error' });
   }
 }
