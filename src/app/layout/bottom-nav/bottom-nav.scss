@@ -1,0 +1,29 @@
+:host {
+  display: block;
+}
+
+.bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: var(--z-nav);
+  border-block-start: 1px solid var(--c-border);
+  background: var(--c-surface);
+  padding-block-end: env(safe-area-inset-bottom);
+}
+
+.bottom-nav__inner {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  max-inline-size: 560px;
+  margin-inline: auto;
+  padding-inline: 6px;
+  block-size: var(--bottom-nav-h);
+}
+
+@media (min-width: 768px) {
+  .bottom-nav {
+    display: none;
+  }
+}

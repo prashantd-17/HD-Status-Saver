@@ -1,0 +1,59 @@
+@if (tool(); as tool) {
+  <div class="page tool">
+    <hds-page-header
+      [title]="i18n.t(tool.nameKey)"
+      [subtitle]="sectionLabel()"
+      [showBack]="true"
+      [backLabel]="i18n.t('a11y.back')"
+      (back)="back()"
+    />
+
+    <section class="tool__hero">
+      <span class="tool__icon"><hds-icon [name]="tool.icon" [size]="26" /></span>
+      <div class="tool__heroText">
+        <p class="tool__status">{{ i18n.t('studio.toolSoon') }}</p>
+        <h2 class="tool__notTitle">{{ i18n.t('studio.notAvailableTitle') }}</h2>
+        <p class="tool__desc">{{ i18n.t(tool.descKey) }}</p>
+      </div>
+    </section>
+
+    <section class="tool__panel">
+      <h3 class="tool__panelTitle">{{ i18n.t('studio.whatItDoes') }}</h3>
+      <p class="tool__body">{{ i18n.t('studio.notAvailableBody') }}</p>
+      <ul class="tool__list">
+        @for (principle of principles; track principle.key) {
+          <li class="tool__listItem">
+            <span class="tool__listIcon"><hds-icon [name]="principle.icon" [size]="16" /></span>
+            <span>{{ i18n.t(principle.key) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <div class="tool__actions">
+      <hds-button variant="primary" icon="create" (pressed)="openStudio()">
+        {{ i18n.t('studio.backToStudio') }}
+      </hds-button>
+      <hds-button variant="secondary" icon="tools" (pressed)="exploreTools()">
+        {{ i18n.t('studio.exploreMore') }}
+      </hds-button>
+    </div>
+  </div>
+} @else {
+  <div class="page tool">
+    <hds-page-header
+      [title]="i18n.t('tools.title')"
+      [showBack]="true"
+      [backLabel]="i18n.t('a11y.back')"
+      (back)="back()"
+    />
+    <hds-state-view
+      icon="search"
+      [title]="i18n.t('tools.noResultsTitle')"
+      [message]="i18n.t('tools.noResultsBody')"
+      [actionLabel]="i18n.t('studio.exploreMore')"
+      actionIcon="tools"
+      (action)="exploreTools()"
+    />
+  </div>
+}

@@ -1,0 +1,137 @@
+<div class="page statuses" [class.is-selecting]="statuses.isSelecting()">
+  <hds-page-header [title]="i18n.t('statuses.title')" [subtitle]="subtitle()">
+    <div headerActions class="statuses__headerActions">
+      <hds-icon-button
+        icon="scan"
+        [label]="i18n.t('a11y.scan')"
+        [disabled]="statuses.isScanning()"
+        (pressed)="statuses.scan()"
+      />
+      <hds-icon-button
+        icon="grid"
+        variant="surface"
+        [label]="i18n.t('statuses.stateDemo')"
+        (pressed)="demoOpen.set(true)"
+      />
+    </div>
+
+    <div class="statuses__controls">
+      <hds-search-field
+        [value]="statuses.query()"
+        (valueChange)="onSearch($event)"
+        [placeholder]="i18n.t('statuses.searchPlaceholder')"
+        [clearLabel]="i18n.t('common.clear')"
+      />
+      <hds-segmented
+        [options]="tabOptions()"
+        [value]="statuses.tab()"
+        (valueChange)="onTab($event)"
+        [label]="i18n.t('common.select')"
+      />
+    </div>
+  </hds-page-header>
+
+  @if (statuses.state() === 'loading') {
+    <div class="statuses__loading">
+      <p class="statuses__loadingLabel">
+        <span class="statuses__spinner" aria-hidden="true"></span>
+        {{ i18n.t('statuses.loadingLabel') }}
+      </p>
+      <div class="media-grid">
+        @for (row of skeletons; track row) {
+          <div class="statuses__skel">
+            <hds-skeleton height="100%" radius="var(--r-md)" />
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (statuses.state() === 'permission') {
+    <hds-state-view
+      icon="lock"
+      tone="permission"
+      [title]="i18n.t('statuses.permission.title')"
+      [message]="i18n.t('statuses.permission.body')"
+      [actionLabel]="i18n.t('statuses.permission.action')"
+      actionIcon="shield"
+      (action)="grantAccess()"
+    />
+  } @else if (statuses.state() === 'error') {
+    <hds-state-view
+      icon="alert"
+      tone="error"
+      [title]="i18n.t('statuses.error.title')"
+      [message]="i18n.t('statuses.error.body')"
+      [actionLabel]="i18n.t('common.retry')"
+      actionIcon="refresh"
+      (action)="statuses.scan()"
+    />
+  } @else if (!statuses.visibleItems().length) {
+    <hds-state-view
+      [icon]="emptyConfig().icon"
+      [title]="i18n.t(emptyConfig().title)"
+      [message]="i18n.t(emptyConfig().body)"
+      [actionLabel]="i18n.t(emptyConfig().action)"
+      actionIcon="refresh"
+      (action)="runEmptyAction()"
+    />
+  } @else {
+    <div class="statuses__grid">
+      <div class="media-grid">
+        @for (item of statuses.visibleItems(); track item.id) {
+          <hds-media-tile
+            [item]="item"
+            [selected]="statuses.selection().has(item.id)"
+            [selectionMode]="statuses.isSelecting()"
+            [saved]="media.isSaved(item.id)"
+            [favourite]="media.isFavourite(item.id)"
+            [progress]="save.progressFor(item.id)"
+            (open)="openItem(item)"
+            (select)="statuses.toggleSelection(item.id)"
+          />
+        }
+      </div>
+      @if (!statuses.isSelecting()) {
+        <p class="statuses__hint">{{ i18n.t('statuses.selectionHint') }}</p>
+      }
+    </div>
+  }
+
+  @if (statuses.isSelecting()) {
+    <hds-selection-bar
+      [label]="i18n.t('statuses.selectedCount', { count: statuses.selectedCount() })"
+      [dismissLabel]="i18n.t('common.cancel')"
+      [secondaryLabel]="
+        statuses.allVisibleSelected() ? i18n.t('common.clear') : i18n.t('common.selectAll')
+      "
+      [primaryLabel]="i18n.t('statuses.downloadSelected', { count: statuses.selectedCount() })"
+      primaryIcon="download"
+      [primaryLoading]="saving()"
+      (dismiss)="statuses.clearSelection()"
+      (secondary)="statuses.selectAllVisible()"
+      (primary)="saveSelected()"
+    />
+  }
+
+  <!-- Demo states sheet -->
+  <hds-sheet
+    [(open)]="demoOpen"
+    [title]="i18n.t('statuses.stateDemo')"
+    [description]="i18n.t('statuses.stateDemoHint')"
+  >
+    <div class="state-list">
+      @for (entry of demoStates; track entry.state) {
+        <button
+          type="button"
+          class="state-list__item"
+          [class.is-active]="statuses.state() === entry.state"
+          (click)="chooseDemoState(entry.state)"
+        >
+          <span class="state-list__label">{{ i18n.t(entry.key) }}</span>
+          @if (statuses.state() === entry.state) {
+            <hds-icon name="check" [size]="17" />
+          }
+        </button>
+      }
+    </div>
+  </hds-sheet>
+</div>

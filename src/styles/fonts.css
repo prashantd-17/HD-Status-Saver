@@ -1,0 +1,67 @@
+/*
+ * HD Status Saver typography loading.
+ *
+ * Latin       — Noto Sans (matches Material 3 default; reliable on every Android device)
+ * Devanagari  — Noto Sans Devanagari   (Hindi, Marathi)
+ * Bengali     — Noto Sans Bengali      (Bengali)
+ * Telugu      — Noto Sans Telugu
+ * Tamil       — Noto Sans Tamil
+ * Gujarati    — Noto Sans Gujarati
+ * Kannada     — Noto Sans Kannada
+ * Malayalam   — Noto Sans Malayalam
+ * Gurmukhi    — Noto Sans Gurmukhi     (Punjabi)
+ * Arabic      — Noto Sans Arabic       (Urdu, RTL)
+ *
+ * Only the Unicode ranges actually used by the active language are downloaded by the
+ * browser, so shipping all scripts costs nothing at runtime for a single-language user.
+ */
+
+@import '@fontsource/noto-sans/latin-400.css';
+@import '@fontsource/noto-sans/latin-500.css';
+@import '@fontsource/noto-sans/latin-600.css';
+@import '@fontsource/noto-sans/latin-700.css';
+
+@import '@fontsource/noto-sans-devanagari/devanagari-400.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-500.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-600.css';
+@import '@fontsource/noto-sans-devanagari/devanagari-700.css';
+
+@import '@fontsource/noto-sans-bengali/bengali-400.css';
+@import '@fontsource/noto-sans-bengali/bengali-500.css';
+@import '@fontsource/noto-sans-bengali/bengali-600.css';
+@import '@fontsource/noto-sans-bengali/bengali-700.css';
+
+@import '@fontsource/noto-sans-telugu/telugu-400.css';
+@import '@fontsource/noto-sans-telugu/telugu-500.css';
+@import '@fontsource/noto-sans-telugu/telugu-600.css';
+@import '@fontsource/noto-sans-telugu/telugu-700.css';
+
+@import '@fontsource/noto-sans-tamil/tamil-400.css';
+@import '@fontsource/noto-sans-tamil/tamil-500.css';
+@import '@fontsource/noto-sans-tamil/tamil-600.css';
+@import '@fontsource/noto-sans-tamil/tamil-700.css';
+
+@import '@fontsource/noto-sans-gujarati/gujarati-400.css';
+@import '@fontsource/noto-sans-gujarati/gujarati-500.css';
+@import '@fontsource/noto-sans-gujarati/gujarati-600.css';
+@import '@fontsource/noto-sans-gujarati/gujarati-700.css';
+
+@import '@fontsource/noto-sans-kannada/kannada-400.css';
+@import '@fontsource/noto-sans-kannada/kannada-500.css';
+@import '@fontsource/noto-sans-kannada/kannada-600.css';
+@import '@fontsource/noto-sans-kannada/kannada-700.css';
+
+@import '@fontsource/noto-sans-malayalam/malayalam-400.css';
+@import '@fontsource/noto-sans-malayalam/malayalam-500.css';
+@import '@fontsource/noto-sans-malayalam/malayalam-600.css';
+@import '@fontsource/noto-sans-malayalam/malayalam-700.css';
+
+@import '@fontsource/noto-sans-gurmukhi/gurmukhi-400.css';
+@import '@fontsource/noto-sans-gurmukhi/gurmukhi-500.css';
+@import '@fontsource/noto-sans-gurmukhi/gurmukhi-600.css';
+@import '@fontsource/noto-sans-gurmukhi/gurmukhi-700.css';
+
+@import '@fontsource/noto-sans-arabic/arabic-400.css';
+@import '@fontsource/noto-sans-arabic/arabic-500.css';
+@import '@fontsource/noto-sans-arabic/arabic-600.css';
+@import '@fontsource/noto-sans-arabic/arabic-700.css';

@@ -1,0 +1,45 @@
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  background: var(--c-surface);
+  color: var(--c-text);
+}
+
+.dialog__title {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-semibold);
+}
+
+.dialog__message {
+  color: var(--c-text-secondary);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-body);
+}
+
+.dialog__content:empty {
+  display: none;
+}
+
+.dialog__actions {
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: flex-end;
+  margin-block-start: var(--sp-1);
+}
+
+.dialog__actions > * {
+  flex: 1 1 0;
+}
+
+@media (min-width: 480px) {
+  .dialog__actions {
+    justify-content: flex-end;
+  }
+
+  .dialog__actions > * {
+    flex: 0 0 auto;
+    min-inline-size: 104px;
+  }
+}

@@ -1,0 +1,226 @@
+@if (item(); as media) {
+  <div class="preview" [class.preview--video]="isVideo()">
+    <header class="pv-top">
+      <div class="pv-top__start">
+        <button type="button" class="pv-icon" [attr.aria-label]="i18n.t('a11y.back')" (click)="close()">
+          <hds-icon class="u-mirror" name="back" [size]="20" />
+        </button>
+        <div class="pv-top__meta">
+          <span class="pv-top__kind">{{ kindLabel() }}</span>
+          <span class="pv-top__counter">{{ counterLabel() }}</span>
+        </div>
+      </div>
+
+      <div class="pv-top__end">
+        <button
+          type="button"
+          class="pv-icon"
+          [class.is-active]="isFavourite()"
+          [attr.aria-label]="i18n.t(isFavourite() ? 'a11y.unfavourite' : 'a11y.favourite')"
+          [attr.aria-pressed]="isFavourite()"
+          (click)="toggleFavourite()"
+        >
+          <hds-icon name="favorite" [size]="20" [strokeWidth]="isFavourite() ? 2.4 : 1.75" />
+        </button>
+        <button
+          type="button"
+          class="pv-icon"
+          [attr.aria-label]="i18n.t('a11y.moreOptions')"
+          (click)="optionsOpen.set(true)"
+        >
+          <hds-icon name="more" [size]="20" />
+        </button>
+      </div>
+    </header>
+
+    <main
+      class="pv-stage"
+      (touchstart)="onTouchStart($event)"
+      (touchend)="onTouchEnd($event)"
+    >
+      <button
+        type="button"
+        class="pv-nav pv-nav--prev"
+        [disabled]="!canPrev()"
+        [attr.aria-label]="i18n.t('a11y.previous')"
+        (click)="previous()"
+      >
+        <hds-icon class="u-mirror" name="chevronLeft" [size]="24" />
+      </button>
+
+      <figure class="pv-media">
+        <img class="pv-media__img" [src]="media.src" [alt]="kindLabel()" />
+
+        @if (isVideo()) {
+          <div class="pv-media__scrim" aria-hidden="true"></div>
+          <button
+            type="button"
+            class="pv-play"
+            [class.is-playing]="playing()"
+            [attr.aria-label]="i18n.t(playing() ? 'a11y.pauseVideo' : 'a11y.playVideo')"
+            (click)="togglePlayback()"
+          >
+            <hds-icon [name]="playing() ? 'pause' : 'play'" [size]="30" [strokeWidth]="1.6" />
+          </button>
+
+          <div class="pv-controls">
+            <div class="pv-controls__row">
+              <button
+                type="button"
+                class="pv-icon pv-icon--small"
+                [attr.aria-label]="i18n.t(playing() ? 'a11y.pauseVideo' : 'a11y.playVideo')"
+                (click)="togglePlayback()"
+              >
+                <hds-icon [name]="playing() ? 'pause' : 'play'" [size]="16" />
+              </button>
+              <span class="pv-controls__time">{{ elapsedLabel() }} / {{ totalLabel() }}</span>
+              <span class="pv-controls__badge">{{ i18n.t('preview.simulatedPlayback') }}</span>
+            </div>
+            <div
+              class="pv-progress"
+              role="progressbar"
+              [attr.aria-valuenow]="progress()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-label]="i18n.t('meta.duration')"
+            >
+              <span class="pv-progress__bar" [style.inline-size.%]="progress()"></span>
+            </div>
+          </div>
+        }
+      </figure>
+
+      <button
+        type="button"
+        class="pv-nav pv-nav--next"
+        [disabled]="!canNext()"
+        [attr.aria-label]="i18n.t('a11y.next')"
+        (click)="next()"
+      >
+        <hds-icon class="u-mirror" name="chevronRight" [size]="24" />
+      </button>
+    </main>
+
+    <footer class="pv-bottom">
+      <p class="pv-bottom__meta">
+        <span>{{ sizeLabel() }}</span>
+        <span class="pv-bottom__dot" aria-hidden="true">·</span>
+        <span>{{ savedOnLabel() }}</span>
+        @if (isVideo()) {
+          <span class="pv-bottom__dot" aria-hidden="true">·</span>
+          <span>{{ totalLabel() }}</span>
+        }
+      </p>
+
+      <div class="pv-actions">
+        <button
+          type="button"
+          class="pv-save"
+          [class.is-saved]="isSaved()"
+          [disabled]="saveProgress() > 0"
+          (click)="saveItem()"
+        >
+          @if (saveProgress() > 0) {
+            <span class="pv-save__spinner" aria-hidden="true"></span>
+          } @else {
+            <hds-icon [name]="isSaved() ? 'check' : 'download'" [size]="18" />
+          }
+          <span>{{ i18n.t(isSaved() ? 'preview.saved' : 'preview.save') }}</span>
+        </button>
+
+        <button type="button" class="pv-secondary" (click)="share()">
+          <hds-icon name="share" [size]="18" />
+          <span>{{ i18n.t('preview.share') }}</span>
+        </button>
+
+        <button type="button" class="pv-secondary" (click)="detailsOpen.set(true)">
+          <hds-icon name="info" [size]="18" />
+          <span>{{ i18n.t('preview.details') }}</span>
+        </button>
+      </div>
+
+      <p class="pv-hint">{{ i18n.t('preview.swipeHint') }}</p>
+    </footer>
+
+    <!-- Details -->
+    <hds-sheet [(open)]="detailsOpen" [title]="i18n.t('preview.metaTitle')">
+      <dl class="pv-details">
+        @for (row of detailRows(); track row.label) {
+          <div class="pv-details__row">
+            <dt>{{ i18n.t(row.label) }}</dt>
+            <dd>{{ row.value }}</dd>
+          </div>
+        }
+      </dl>
+    </hds-sheet>
+
+    <!-- Options -->
+    <hds-sheet [(open)]="optionsOpen" [title]="i18n.t('preview.optionsTitle')">
+      <div class="pv-options">
+        <button type="button" class="pv-option" (click)="openVault()">
+          <span class="pv-option__icon"><hds-icon name="vault" [size]="19" /></span>
+          <span class="pv-option__label">{{ i18n.t('preview.option.vault') }}</span>
+          <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+        </button>
+        <button
+          type="button"
+          class="pv-option"
+          (click)="optionsOpen.set(false); collectionsOpen.set(true)"
+        >
+          <span class="pv-option__icon"><hds-icon name="folderPlus" [size]="19" /></span>
+          <span class="pv-option__label">{{ i18n.t('preview.option.collection') }}</span>
+          <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+        </button>
+        <button
+          type="button"
+          class="pv-option pv-option--danger"
+          (click)="optionsOpen.set(false); deleteOpen.set(true)"
+        >
+          <span class="pv-option__icon"><hds-icon name="trash" [size]="19" /></span>
+          <span class="pv-option__label">{{ i18n.t('preview.option.delete') }}</span>
+          <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+        </button>
+      </div>
+    </hds-sheet>
+
+    <!-- Collections -->
+    <hds-sheet
+      [(open)]="collectionsOpen"
+      [title]="i18n.t('library.collections.addTitle')"
+      [description]="i18n.t('library.collections.emptyBody')"
+    >
+      <div class="pv-collections">
+        @for (collection of collections(); track collection.id) {
+          <button type="button" class="pv-collection" (click)="addToCollection(collection.id)">
+            <img class="pv-collection__cover" [src]="collection.coverSrc" alt="" />
+            <span class="pv-collection__text">
+              <span class="pv-collection__name">{{ collectionName(collection) }}</span>
+              <span class="pv-collection__count">{{
+                i18n.t('meta.itemCount', { count: collection.count })
+              }}</span>
+            </span>
+            <hds-icon name="plus" [size]="18" />
+          </button>
+        }
+      </div>
+    </hds-sheet>
+
+    <!-- Delete confirmation -->
+    <hds-dialog
+      [(open)]="deleteOpen"
+      tone="danger"
+      [title]="i18n.t('library.deleteTitle', { count: 1 })"
+      [message]="i18n.t('library.deleteBody')"
+      [confirmLabel]="i18n.t('common.delete')"
+      [cancelLabel]="i18n.t('common.cancel')"
+      (confirm)="confirmDelete()"
+    />
+  </div>
+} @else {
+  <div class="preview preview--missing">
+    <p class="preview__missingText">{{ i18n.t('library.empty.searchTitle') }}</p>
+    <button type="button" class="pv-secondary" (click)="close()">
+      {{ i18n.t('a11y.back') }}
+    </button>
+  </div>
+}

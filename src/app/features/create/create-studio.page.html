@@ -1,0 +1,73 @@
+<div class="page studio">
+  <hds-page-header [title]="i18n.t('studio.title')" [subtitle]="i18n.t('studio.subtitle')">
+    <div headerActions>
+      <hds-icon-button
+        icon="tools"
+        variant="surface"
+        [label]="i18n.t('studio.exploreMore')"
+        (pressed)="exploreTools()"
+      />
+    </div>
+  </hds-page-header>
+
+  <!-- Recent project --------------------------------------------------- -->
+  <section class="recent" aria-labelledby="studio-recent">
+    <div class="recent__media">
+      @if (recentProject()) {
+        <img class="recent__img" [src]="recentProject()" alt="" />
+      }
+    </div>
+    <div class="recent__text">
+      <p class="recent__eyebrow" id="studio-recent">{{ i18n.t('studio.recentTitle') }}</p>
+      <p class="recent__name">{{ i18n.t('studio.recentProject') }}</p>
+      <p class="recent__meta">{{ i18n.t('studio.recentMeta') }}</p>
+    </div>
+    <button type="button" class="recent__cta" (click)="openTool('statusmaker')">
+      <span>{{ i18n.t('studio.continue') }}</span>
+      <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+    </button>
+  </section>
+
+  <!-- Featured --------------------------------------------------------- -->
+  <section class="studio__section">
+    <h2 class="studio__heading">{{ i18n.t('studio.featured') }}</h2>
+    <div class="featured">
+      @for (tool of featured(); track tool.id) {
+        <button type="button" class="featured__card" (click)="openTool(tool.id)">
+          <span class="featured__icon"><hds-icon [name]="tool.icon" [size]="22" /></span>
+          <span class="featured__title">{{ i18n.t(tool.nameKey) }}</span>
+          <span class="featured__desc">{{ i18n.t(tool.descKey) }}</span>
+          <span class="featured__status">{{ i18n.t('studio.toolSoon') }}</span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Groups ----------------------------------------------------------- -->
+  @for (group of groups(); track group.category) {
+    <section class="studio__section">
+      <div class="studio__sectionHead">
+        <h2 class="studio__heading">{{ i18n.t(group.labelKey) }}</h2>
+        <span class="studio__count">{{ group.count }}</span>
+      </div>
+      <div class="toolGrid">
+        @for (tool of group.tools; track tool.id) {
+          <button type="button" class="toolChip" (click)="openTool(tool.id)">
+            <span class="toolChip__icon"><hds-icon [name]="tool.icon" [size]="18" /></span>
+            <span class="toolChip__name">{{ i18n.t(tool.nameKey) }}</span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Principles ------------------------------------------------------- -->
+  <ul class="principles">
+    @for (principle of principles; track principle.key) {
+      <li class="principles__item">
+        <hds-icon [name]="principle.icon" [size]="16" />
+        <span>{{ i18n.t(principle.key) }}</span>
+      </li>
+    }
+  </ul>
+</div>

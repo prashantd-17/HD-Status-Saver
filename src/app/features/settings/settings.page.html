@@ -1,0 +1,254 @@
+<div class="page settings">
+  <hds-page-header [title]="i18n.t('settings.title')" />
+
+  <!-- Appearance ------------------------------------------------------- -->
+  <section class="card">
+    <h2 class="card__title">{{ i18n.t('settings.appearance') }}</h2>
+
+    <div class="field">
+      <span class="field__label">{{ i18n.t('settings.theme') }}</span>
+      <hds-segmented
+        [options]="themeOptions()"
+        [value]="theme.mode()"
+        (valueChange)="setTheme($event)"
+        [label]="i18n.t('settings.theme')"
+      />
+    </div>
+
+    <div class="field">
+      <span class="field__label">{{ i18n.t('settings.textSize') }}</span>
+      <hds-segmented
+        [options]="textSizeOptions()"
+        [value]="theme.textScale()"
+        (valueChange)="setTextScale($event)"
+        [label]="i18n.t('settings.textSize')"
+      />
+    </div>
+  </section>
+
+  <!-- Language --------------------------------------------------------- -->
+  <section class="card card--rows">
+    <h2 class="card__title card__title--inside">{{ i18n.t('settings.language') }}</h2>
+    <hds-setting-row
+      icon="languages"
+      [title]="i18n.t('settings.language')"
+      [description]="i18n.t('settings.languageDesc')"
+    >
+      <button type="button" class="valueBtn" (click)="openLanguage()">
+        <span>{{ languageName() }}</span>
+        <hds-icon class="u-mirror" name="chevronRight" [size]="15" />
+      </button>
+    </hds-setting-row>
+  </section>
+
+  <!-- Downloads -------------------------------------------------------- -->
+  <section class="card card--rows">
+    <h2 class="card__title card__title--inside">{{ i18n.t('settings.downloads') }}</h2>
+
+    <hds-setting-row
+      icon="download"
+      [title]="i18n.t('settings.saveToGallery')"
+      [description]="i18n.t('settings.saveToGalleryDesc')"
+    >
+      <hds-toggle
+        [checked]="prefs.preferences().saveToGallery"
+        (checkedChange)="toggle('saveToGallery')"
+        [label]="i18n.t('settings.saveToGallery')"
+      />
+    </hds-setting-row>
+
+    <hds-setting-row
+      icon="film"
+      [title]="i18n.t('settings.autoSave')"
+      [description]="i18n.t('settings.autoSaveDesc')"
+    >
+      <hds-toggle
+        [checked]="prefs.preferences().autoSave"
+        (checkedChange)="toggle('autoSave')"
+        [label]="i18n.t('settings.autoSave')"
+      />
+    </hds-setting-row>
+
+    <div class="inlineField">
+      <span class="field__label">{{ i18n.t('settings.quality') }}</span>
+      <hds-segmented
+        [options]="qualityOptions()"
+        [value]="prefs.preferences().quality"
+        (valueChange)="setQuality($event)"
+        [label]="i18n.t('settings.quality')"
+      />
+    </div>
+
+    <hds-setting-row icon="folderOpen" [title]="i18n.t('settings.folder')">
+      <span class="valueText">{{ i18n.t('settings.folderValue') }}</span>
+    </hds-setting-row>
+  </section>
+
+  <!-- Storage ---------------------------------------------------------- -->
+  <section class="card">
+    <h2 class="card__title">{{ i18n.t('settings.storage') }}</h2>
+    <p class="storage__value">{{ librarySize() }}</p>
+    <div class="storage__track" aria-hidden="true">
+      <span class="storage__fill storage__fill--images" [style.inline-size.%]="imagePercent()"></span>
+      <span class="storage__fill storage__fill--videos" [style.inline-size.%]="videoPercent()"></span>
+    </div>
+    <ul class="storage__legend">
+      <li>
+        <span class="storage__dot storage__dot--images" aria-hidden="true"></span>
+        {{ i18n.t('common.images') }} · {{ imageBytes() }}
+      </li>
+      <li>
+        <span class="storage__dot storage__dot--videos" aria-hidden="true"></span>
+        {{ i18n.t('common.videos') }} · {{ videoBytes() }}
+      </li>
+    </ul>
+    <p class="storage__meta">{{ i18n.t('settings.demoNote') }}</p>
+    <button type="button" class="textBtn" (click)="openSheet('storage')">
+      {{ i18n.t('settings.storageManage') }}
+      <hds-icon class="u-mirror" name="chevronRight" [size]="15" />
+    </button>
+  </section>
+
+  <!-- Privacy ---------------------------------------------------------- -->
+  <section class="card card--rows">
+    <h2 class="card__title card__title--inside">{{ i18n.t('settings.privacy') }}</h2>
+
+    <hds-setting-row
+      icon="shield"
+      [title]="i18n.t('settings.localOnly')"
+      [description]="i18n.t('settings.localOnlyDesc')"
+    >
+      <span class="pill"><hds-icon name="check" [size]="13" />{{ i18n.t('common.phaseOne') }}</span>
+    </hds-setting-row>
+
+    <hds-setting-row
+      icon="lock"
+      [title]="i18n.t('settings.vaultLock')"
+      [description]="i18n.t('settings.vaultLockDesc')"
+    >
+      <hds-toggle
+        [checked]="prefs.preferences().vaultLock"
+        (checkedChange)="toggle('vaultLock')"
+        [label]="i18n.t('settings.vaultLock')"
+      />
+    </hds-setting-row>
+
+    <hds-setting-row
+      icon="vault"
+      [title]="i18n.t('settings.hideVault')"
+      [description]="i18n.t('settings.hideVaultDesc')"
+    >
+      <hds-toggle
+        [checked]="prefs.preferences().hideVault"
+        (checkedChange)="toggle('hideVault')"
+        [label]="i18n.t('settings.hideVault')"
+      />
+    </hds-setting-row>
+  </section>
+
+  <!-- Support ---------------------------------------------------------- -->
+  <section class="card card--rows">
+    <h2 class="card__title card__title--inside">{{ i18n.t('settings.support') }}</h2>
+
+    <hds-setting-row icon="quote" [title]="i18n.t('settings.feedback')" [description]="i18n.t('settings.feedbackDesc')">
+      <button type="button" class="rowBtn" (click)="openSheet('feedback')">
+        <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+      </button>
+    </hds-setting-row>
+
+    <hds-setting-row icon="favorite" [title]="i18n.t('settings.rate')" [description]="i18n.t('settings.rateDesc')">
+      <button type="button" class="rowBtn" (click)="openRate()">
+        <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+      </button>
+    </hds-setting-row>
+
+    <hds-setting-row icon="sparkles" [title]="i18n.t('settings.whatsNew')">
+      <button type="button" class="rowBtn" (click)="openSheet('whatsNew')">
+        <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+      </button>
+    </hds-setting-row>
+
+    <hds-setting-row icon="info" [title]="i18n.t('settings.licenses')">
+      <button type="button" class="rowBtn" (click)="openSheet('licenses')">
+        <hds-icon class="u-mirror" name="chevronRight" [size]="16" />
+      </button>
+    </hds-setting-row>
+
+    <hds-setting-row icon="settings" [title]="i18n.t('settings.version')">
+      <span class="valueText">{{ version }} · {{ phase }}</span>
+    </hds-setting-row>
+  </section>
+
+  <!-- About ------------------------------------------------------------ -->
+  <section class="about">
+    <span class="about__mark" aria-hidden="true">{{ brandMark }}</span>
+    <p class="about__name">{{ brand }}</p>
+    <p class="about__tag">{{ i18n.t('common.tagline') }}</p>
+    <p class="about__note">{{ i18n.t('settings.phaseNote') }}</p>
+    <p class="about__made">{{ i18n.t('settings.madeIn') }}</p>
+    <p class="about__demo">{{ i18n.t('settings.demoNote') }}</p>
+  </section>
+
+  <!-- Storage sheet ---------------------------------------------------- -->
+  <hds-sheet [open]="isSheetOpen('storage')" (openChange)="sheet.set($event ? 'storage' : null)" (dismissed)="closeSheet()" [title]="i18n.t('settings.storage')">
+    <dl class="breakdown">
+      <div class="breakdown__row">
+        <dt>{{ i18n.t('common.images') }}</dt>
+        <dd>{{ imageBytes() }} · {{ i18n.t('meta.itemCount', { count: imageCount() }) }}</dd>
+      </div>
+      <div class="breakdown__row">
+        <dt>{{ i18n.t('common.videos') }}</dt>
+        <dd>{{ videoBytes() }} · {{ i18n.t('meta.itemCount', { count: videoCount() }) }}</dd>
+      </div>
+      <div class="breakdown__row breakdown__row--total">
+        <dt>{{ i18n.t('common.all') }}</dt>
+        <dd>{{ librarySize() }}</dd>
+      </div>
+    </dl>
+    <p class="sheetNote">{{ i18n.t('settings.demoNote') }}</p>
+    <div sheetFooter class="sheetActions">
+      <hds-button variant="secondary" (pressed)="closeSheet()">
+        {{ i18n.t('common.close') }}
+      </hds-button>
+    </div>
+  </hds-sheet>
+
+  <!-- Feedback sheet --------------------------------------------------- -->
+  <hds-sheet [open]="isSheetOpen('feedback')" (openChange)="sheet.set($event ? 'feedback' : null)" (dismissed)="closeSheet()" [title]="i18n.t('dialog.feedbackTitle')">
+    <p class="sheetBody">{{ i18n.t('dialog.feedbackBody') }}</p>
+    <label class="field field--stacked">
+      <span class="field__label">{{ i18n.t('settings.feedback') }}</span>
+      <textarea
+        class="field__textarea"
+        rows="4"
+        [value]="feedbackText()"
+        (input)="onFeedbackInput($event)"
+        [attr.placeholder]="i18n.t('settings.feedbackDesc')"
+      ></textarea>
+    </label>
+    <div sheetFooter class="sheetActions">
+      <hds-button variant="secondary" (pressed)="closeSheet()">
+        {{ i18n.t('common.cancel') }}
+      </hds-button>
+      <hds-button icon="share" (pressed)="sendFeedback()">
+        {{ i18n.t('common.done') }}
+      </hds-button>
+    </div>
+  </hds-sheet>
+
+  <!-- What's new ------------------------------------------------------- -->
+  <hds-sheet [open]="isSheetOpen('whatsNew')" (openChange)="sheet.set($event ? 'whatsNew' : null)" (dismissed)="closeSheet()" [title]="i18n.t('dialog.whatsNewTitle')">
+    <p class="sheetBody">{{ i18n.t('dialog.whatsNewBody') }}</p>
+    <div sheetFooter class="sheetActions">
+      <hds-button (pressed)="closeSheet()">{{ i18n.t('common.gotIt') }}</hds-button>
+    </div>
+  </hds-sheet>
+
+  <!-- Licences --------------------------------------------------------- -->
+  <hds-sheet [open]="isSheetOpen('licenses')" (openChange)="sheet.set($event ? 'licenses' : null)" (dismissed)="closeSheet()" [title]="i18n.t('dialog.licensesTitle')">
+    <p class="sheetBody">{{ i18n.t('dialog.licensesBody') }}</p>
+    <div sheetFooter class="sheetActions">
+      <hds-button (pressed)="closeSheet()">{{ i18n.t('common.gotIt') }}</hds-button>
+    </div>
+  </hds-sheet>
+</div>

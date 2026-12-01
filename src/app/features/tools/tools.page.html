@@ -1,0 +1,54 @@
+<div class="page tools">
+  <hds-page-header [title]="i18n.t('tools.title')" [subtitle]="i18n.t('tools.subtitle')" />
+
+  <div class="tools__controls">
+    <hds-search-field
+      [value]="query()"
+      (valueChange)="setQuery($event)"
+      [placeholder]="i18n.t('tools.searchPlaceholder')"
+      [clearLabel]="i18n.t('common.clear')"
+    />
+    <div class="tools__chips" role="group" [attr.aria-label]="i18n.t('library.filterTitle')">
+      @for (chip of sectionChips(); track chip.value) {
+        <hds-chip
+          [label]="chip.label"
+          [count]="chip.count"
+          [active]="section() === chip.value"
+          (pressed)="setSection(chip.value)"
+        />
+      }
+    </div>
+    <p class="tools__count" aria-live="polite">{{ resultCount() }}</p>
+  </div>
+
+  @if (hasResults()) {
+    @for (group of groups(); track group.section) {
+      <section class="tools__group">
+        <h2 class="tools__groupTitle">{{ i18n.t(group.labelKey) }}</h2>
+        <div class="tools__list">
+          @for (tool of group.tools; track tool.id) {
+            <hds-list-item
+              [icon]="tool.icon"
+              [title]="i18n.t(tool.nameKey)"
+              [description]="i18n.t(tool.descKey)"
+              [badge]="i18n.t('studio.toolSoon')"
+              (pressed)="open(tool)"
+            />
+            @if (!$last) {
+              <span class="tools__divider" aria-hidden="true"></span>
+            }
+          }
+        </div>
+      </section>
+    }
+  } @else {
+    <hds-state-view
+      icon="search"
+      [title]="i18n.t('tools.noResultsTitle')"
+      [message]="i18n.t('tools.noResultsBody')"
+      [actionLabel]="i18n.t('library.filterReset')"
+      actionIcon="refresh"
+      (action)="resetFilters()"
+    />
+  }
+</div>
