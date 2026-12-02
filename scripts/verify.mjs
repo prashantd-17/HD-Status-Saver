@@ -18,6 +18,9 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+const CHUNKED_EXPORT_FILE = 'plugins/statussaver/CreationExport.kt';
+/** Names that stay in Latin script everywhere; they are brands, not untranslated copy. */
+const BRAND_KEYS = new Set(['quote.author.one']);
 const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
 const only = onlyArg ? onlyArg.split('=')[1] : null;
 const quiet = process.argv.includes('--quiet');
@@ -92,7 +95,13 @@ const checkI18n = async () => {
       if (placeholders(expected) !== placeholders(value)) {
         fails(`i18n/${code}: placeholder mismatch for "${key}" ({${placeholders(expected) || 'none'}} vs {${placeholders(value) || 'none'}})`);
       }
-      if (code !== 'en' && value === expected && expected.length > 12 && /^[\x20-\x7E]+$/.test(expected)) {
+      if (
+        code !== 'en' &&
+        value === expected &&
+        expected.length > 12 &&
+        /^[\x20-\x7E]+$/.test(expected) &&
+        !BRAND_KEYS.has(key)
+      ) {
         warns(`i18n/${code}: "${key}" is identical to English — check it was translated`);
       }
     }
@@ -263,6 +272,7 @@ const checkNativeLayer = async (knownKeys) => {
   }
 
   // 4. Large media never travels as base64, and Kotlin never logs file paths.
+  //    `CreationExport.kt` is the single, documented exception: bounded chunk decoding.
   const kotlinFiles = [];
   const collectKotlin = async (dir) => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -286,7 +296,14 @@ const checkNativeLayer = async (knownKeys) => {
       })
       .join('\n');
     if (/base64|toDataURL|readAsDataURL/i.test(source)) {
-      fails(`${rel}: media must not be base64-encoded across the bridge`);
+      // One deliberate exception: CreationExport decodes ≤ 96 KB chunks written by the
+      // WebView so a canvas export can be streamed to MediaStore without ever holding the
+      // whole file twice. It may decode chunks; it may never encode media.
+      if (!rel.endsWith(CHUNKED_EXPORT_FILE)) {
+        fails(`${rel}: media must not be base64-encoded across the bridge`);
+      } else if (/Base64\.encode/i.test(source)) {
+        fails(`${rel}: the chunked export may only decode chunks, never encode media`);
+      }
     }
     if (/Log\.[dvi]\(\s*"?.{0,40}(path|uri|file)/i.test(source)) {
       fails(`${rel}: do not log file paths or URIs`);

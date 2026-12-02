@@ -1,0 +1,135 @@
+<section class="studio">
+  <header class="studio__head">
+    <hds-icon-button icon="back" variant="ghost" [label]="i18n.t('common.back')" (pressed)="goBack()" />
+    <div class="studio__grow">
+      <h1 class="studio__title">{{ i18n.t('studio.video.title') }}</h1>
+      @if (info(); as meta) {
+        <p class="studio__sub">
+          {{ i18n.t('studio.video.meta', { width: meta.width, height: meta.height, duration: i18n.formatDuration(meta.durationMs / 1000) }) }}
+        </p>
+      } @else {
+        <p class="studio__sub">{{ i18n.t('studio.video.subtitle') }}</p>
+      }
+    </div>
+    @if (source()) {
+      <hds-icon-button [icon]="muted() ? 'volumeOff' : 'volume'" [label]="i18n.t('studio.video.mutePreview')"
+        (pressed)="toggleMute()" />
+    }
+  </header>
+
+  <div class="studio__stage">
+    @if (source(); as src) {
+      <video #video class="video__player" [src]="src.url" playsinline preload="metadata"
+        (timeupdate)="onTimeUpdate()" (ended)="playing.set(false)"></video>
+    } @else {
+      <div class="studio__empty">
+        <hds-icon name="video" [size]="34" />
+        <h2 class="studio__title">{{ i18n.t('studio.video.emptyTitle') }}</h2>
+        <p class="studio__hint">{{ i18n.t('studio.video.emptyBody') }}</p>
+        <div class="studio__row">
+          <hds-button icon="image" (pressed)="pickerOpen.set(true)">{{ i18n.t('editor.fromLibrary') }}</hds-button>
+          <hds-button variant="secondary" icon="folderOpen" (pressed)="pickFile()">{{ i18n.t('editor.pickFile') }}</hds-button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="studio__panel">
+    @if (source()) {
+      <div class="timeline">
+        <div class="timeline__track">
+          <span class="timeline__range" [style.inset-inline-start.%]="startPercent()"
+            [style.inline-size.%]="endPercent() - startPercent()"></span>
+          <span class="timeline__handle" [style.inset-inline-start.%]="startPercent()"
+            (pointerdown)="startTrimDrag($event, 'start')"></span>
+          <span class="timeline__handle" [style.inset-inline-start.%]="endPercent()"
+            (pointerdown)="startTrimDrag($event, 'end')"></span>
+          <span class="timeline__playhead" [style.inset-inline-start.%]="playheadPercent()"
+            (pointerdown)="startTrimDrag($event, 'playhead')"></span>
+        </div>
+        <div class="timeline__ticks">
+          <span>{{ i18n.formatDuration(startMs() / 1000) }}</span>
+          <span>{{ i18n.formatDuration(endMs() / 1000) }}</span>
+        </div>
+      </div>
+
+      <div class="studio__row">
+        <hds-button variant="secondary" size="sm" [icon]="playing() ? 'pause' : 'play'" (pressed)="togglePlay()">
+          {{ playing() ? i18n.t('common.pause') : i18n.t('common.play') }}
+        </hds-button>
+        <span class="studio__hint">{{ selectionLabel() }}</span>
+      </div>
+
+      <div class="studio__stat">
+        <span>{{ i18n.t('studio.video.duration') }}</span>
+        <span class="studio__statValue">{{ i18n.formatDuration(durationMs() / 1000) }}</span>
+      </div>
+      <div class="studio__stat">
+        <span>{{ i18n.t('studio.video.resolution') }}</span>
+        <span class="studio__statValue">{{ info()?.width }} × {{ info()?.height }}</span>
+      </div>
+      <div class="studio__stat">
+        <span>{{ i18n.t('studio.video.size') }}</span>
+        <span class="studio__statValue">{{ i18n.formatBytes(info()?.sizeBytes ?? 0) }}</span>
+      </div>
+      <div class="studio__stat">
+        <span>{{ i18n.t('studio.video.format') }}</span>
+        <span class="studio__statValue">{{ info()?.mimeType ?? source()?.mimeType }}</span>
+      </div>
+      <div class="studio__stat">
+        <span>{{ i18n.t('studio.video.audio') }}</span>
+        <span class="studio__statValue">
+          {{ info()?.hasAudio === null ? i18n.t('studio.video.audioUnknown') : info()?.hasAudio ? i18n.t('common.yes') : i18n.t('common.no') }}
+        </span>
+      </div>
+
+      <div class="studio__chips">
+        @for (preset of presets; track preset.id) {
+          <button type="button" class="studio__chip" [class.is-active]="this.preset() === preset.id"
+            (click)="this.preset.set(preset.id)">{{ i18n.t(preset.labelKey) }}</button>
+        }
+      </div>
+
+      @if (!trimSupported) {
+        <p class="studio__hint">{{ i18n.t('studio.video.unsupportedTrim') }}</p>
+      }
+      @if (!compressSupported) {
+        <p class="studio__hint">{{ i18n.t('studio.video.unsupportedCompress') }}</p>
+      }
+
+      <div class="studio__row">
+        <hds-button size="sm" icon="scissors" [disabled]="!trimSupported || processing()" (pressed)="trim()">
+          {{ i18n.t('studio.video.trim') }}
+        </hds-button>
+        <hds-button size="sm" variant="secondary" icon="compress" [disabled]="!compressSupported || processing()"
+          (pressed)="compress()">{{ i18n.t('studio.video.compress') }}</hds-button>
+        <hds-button size="sm" variant="secondary" icon="volumeOff" [disabled]="!muteSupported || processing()"
+          (pressed)="toggleMuteExport()">{{ i18n.t('studio.video.removeAudio') }}</hds-button>
+        <hds-button size="sm" variant="secondary" icon="camera" [disabled]="!frameSupported || processing()"
+          (pressed)="captureFrame()">{{ i18n.t('studio.video.frame') }}</hds-button>
+      </div>
+
+      <p class="studio__hint">{{ i18n.t('studio.video.audioNote') }}</p>
+    } @else {
+      <p class="studio__hint">{{ i18n.t('studio.video.hint') }}</p>
+    }
+  </div>
+
+  <div class="studio__bar">
+    <span class="studio__grow"></span>
+    <hds-button variant="secondary" icon="folderOpen" (pressed)="pickFile()">{{ i18n.t('editor.pickFile') }}</hds-button>
+  </div>
+</section>
+
+<hds-sheet [(open)]="pickerOpen" [title]="i18n.t('editor.fromLibrary')"
+  [description]="i18n.t('editor.pickLibraryHint')">
+  <div class="picker">
+    @for (item of libraryVideos(); track item.id) {
+      <button type="button" class="picker__item" (click)="openLibrary(item.id)">
+        <img [src]="item.thumbnailSrc ?? item.src" alt="" />
+      </button>
+    } @empty {
+      <p class="studio__hint">{{ i18n.t('studio.video.libraryEmpty') }}</p>
+    }
+  </div>
+</hds-sheet>

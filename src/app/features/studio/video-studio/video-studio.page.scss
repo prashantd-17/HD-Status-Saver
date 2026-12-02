@@ -1,0 +1,27 @@
+:host { display: block; }
+
+.video__player {
+  inline-size: 100%;
+  max-block-size: 58dvh;
+  border-radius: var(--r-md);
+  background: #000;
+}
+
+.timeline__playhead {
+  position: absolute;
+  inset-block: -14px;
+  inline-size: 2px;
+  background: var(--c-accent);
+  cursor: ew-resize;
+}
+
+.timeline__playhead::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-start: -5px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--c-accent);
+}

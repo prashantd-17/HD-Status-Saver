@@ -37,11 +37,33 @@
           <span class="featured__icon"><hds-icon [name]="tool.icon" [size]="22" /></span>
           <span class="featured__title">{{ i18n.t(tool.nameKey) }}</span>
           <span class="featured__desc">{{ i18n.t(tool.descKey) }}</span>
-          <span class="featured__status">{{ i18n.t('studio.toolSoon') }}</span>
+          <span class="featured__status">
+            {{ i18n.t(tool.status === 'ready' ? 'studio.toolReady' : 'studio.toolSoon') }}
+          </span>
         </button>
       }
     </div>
   </section>
+
+  <!-- Recent creations -------------------------------------------------- -->
+  @if (creations().length) {
+    <section class="studio__section">
+      <h2 class="studio__heading">{{ i18n.t('studio.recentCreations') }}</h2>
+      <div class="featured">
+        @for (item of creations(); track item.id) {
+          <button type="button" class="featured__card" (click)="openCreation(item.id)">
+            <span class="featured__thumb">
+              <img [src]="item.thumbnailSrc ?? item.src" alt="" />
+            </span>
+            <span class="featured__title">{{ item.fileName }}</span>
+            <span class="featured__desc">
+              {{ item.width }} × {{ item.height }}
+            </span>
+          </button>
+        }
+      </div>
+    </section>
+  }
 
   <!-- Groups ----------------------------------------------------------- -->
   @for (group of groups(); track group.category) {

@@ -1,0 +1,99 @@
+<section class="studio">
+  <header class="studio__head">
+    <hds-icon-button icon="back" variant="ghost" [label]="i18n.t('common.back')" (pressed)="goBack()" />
+    <div class="studio__grow">
+      <h1 class="studio__title">{{ i18n.t(titleKey()) }}</h1>
+      @if (source(); as src) {
+        <p class="studio__sub">
+          {{ i18n.t('editor.sourceInfo', { width: src.width, height: src.height, size: i18n.formatBytes(src.sizeBytes) }) }}
+        </p>
+      } @else {
+        <p class="studio__sub">{{ i18n.t('studio.imageTools.subtitle') }}</p>
+      }
+    </div>
+  </header>
+
+  <div class="studio__stage">
+    @if (source()) {
+      <canvas #canvas class="studio__canvas"></canvas>
+    } @else {
+      <div class="studio__empty">
+        <hds-icon name="image" [size]="34" />
+        <h2 class="studio__title">{{ i18n.t('studio.imageTools.emptyTitle') }}</h2>
+        <p class="studio__hint">{{ i18n.t('studio.imageTools.emptyBody') }}</p>
+        <div class="studio__row">
+          <hds-button icon="image" (pressed)="pickerOpen.set(true)">{{ i18n.t('editor.fromLibrary') }}</hds-button>
+          <hds-button variant="secondary" icon="folderOpen" (pressed)="pickFile()">{{ i18n.t('editor.pickFile') }}</hds-button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="studio__panel">
+    @if (source()) {
+      <div class="studio__chips">
+        @for (preset of presets; track preset) {
+          <button type="button" class="studio__chip" (click)="applyPreset(preset)">{{ preset }}</button>
+        }
+      </div>
+
+      <div class="tools__size">
+        <label class="tools__field">
+          <span class="studio__label">{{ i18n.t('editor.export.width') }}</span>
+          <input class="tools__input" type="number" [value]="width()" (input)="setWidth(+$any($event.target).value)" />
+        </label>
+        <label class="tools__field">
+          <span class="studio__label">{{ i18n.t('editor.export.height') }}</span>
+          <input class="tools__input" type="number" [value]="height()" (input)="setHeight(+$any($event.target).value)" />
+        </label>
+        <button type="button" class="studio__chip" [class.is-active]="lockRatio()" (click)="toggleRatio()">
+          {{ i18n.t('editor.export.lockRatio') }}
+        </button>
+      </div>
+
+      <div class="studio__chips">
+        @for (option of formats; track option.id) {
+          <button type="button" class="studio__chip" [class.is-active]="format() === option.id"
+            (click)="setFormat(option.id)">{{ option.label }}</button>
+        }
+      </div>
+
+      @if (mode() !== 'resize') {
+        <hds-slider [label]="i18n.t('studio.imageTools.quality')" [value]="quality()" [min]="40" [max]="100"
+          suffix="%" (valueChange)="quality.set($event)" />
+      }
+
+      <p class="studio__hint">
+        {{ i18n.t('studio.imageTools.output', { width: outputSize().width, height: outputSize().height }) }}
+      </p>
+      @if (resultSize() !== null) {
+        <p class="studio__hint">{{ i18n.t('studio.imageTools.result', { size: i18n.formatBytes(resultSize() ?? 0) }) }}</p>
+      }
+      <hds-button variant="ghost" size="sm" icon="image" (pressed)="pickerOpen.set(true)">
+        {{ i18n.t('editor.changeMedia') }}
+      </hds-button>
+    } @else {
+      <p class="studio__hint">{{ i18n.t('studio.imageTools.hint') }}</p>
+    }
+  </div>
+
+  <div class="studio__bar">
+    <span class="studio__grow"></span>
+    <hds-button icon="save" [disabled]="!source() || busy().active" [loading]="busy().active" (pressed)="runExport()">
+      {{ i18n.t('common.export') }}
+    </hds-button>
+  </div>
+</section>
+
+<hds-sheet [(open)]="pickerOpen" [title]="i18n.t('editor.fromLibrary')"
+  [description]="i18n.t('editor.pickLibraryHint')">
+  <div class="picker">
+    @for (item of libraryImages(); track item.id) {
+      <button type="button" class="picker__item" (click)="openLibrary(item.id)">
+        <img [src]="item.thumbnailSrc ?? item.src" alt="" />
+      </button>
+    } @empty {
+      <p class="studio__hint">{{ i18n.t('editor.libraryEmpty') }}</p>
+    }
+  </div>
+</hds-sheet>

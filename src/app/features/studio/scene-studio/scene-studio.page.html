@@ -1,0 +1,259 @@
+<section class="studio">
+  <header class="studio__head">
+    <hds-icon-button icon="back" variant="ghost" [label]="i18n.t('common.back')" (pressed)="goBack()" />
+    <div class="studio__grow">
+      <h1 class="studio__title">{{ i18n.t(titleKey()) }}</h1>
+      <p class="studio__sub">
+        {{ i18n.t('studio.canvasInfo', { width: scene().width, height: scene().height }) }}
+      </p>
+    </div>
+    <hds-icon-button icon="undo" [label]="i18n.t('common.undo')" [disabled]="!canUndo()" (pressed)="undo()" />
+    <hds-icon-button icon="redo" [label]="i18n.t('common.redo')" [disabled]="!canRedo()" (pressed)="redo()" />
+  </header>
+
+  <div class="studio__stage scene__stage">
+    <div class="scene__frame" [style.aspect-ratio]="scene().width + ' / ' + scene().height">
+      <canvas #canvas class="studio__canvas" (pointerdown)="onStagePointer($event)"></canvas>
+      @if (selectionBox(); as box) {
+        <div class="scene__hit"
+          [style.inset-inline-start.%]="box.left"
+          [style.inset-block-start.%]="box.top"
+          [style.inline-size.%]="box.width"
+          [style.block-size.%]="box.height">
+          <span class="scene__handle" [style.inset-block-end.%]="-2" [style.inset-inline-end.%]="-2"
+            (pointerdown)="resizeSelected($event)"></span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="studio__panel">
+    @switch (panel()) {
+      @case ('background') {
+        <div class="studio__chips">
+          @for (size of sizes; track size.id) {
+            <button type="button" class="studio__chip" [class.is-active]="aspect() === size.id"
+              (click)="setAspect(size.id)">
+              {{ size.id }}
+            </button>
+          }
+        </div>
+        <div class="studio__swatches">
+          @for (color of swatches; track color) {
+            <button type="button" class="studio__swatch" [style.background]="color"
+              [attr.aria-label]="color" (click)="setSolid(color)"></button>
+          }
+        </div>
+        <div class="studio__swatches">
+          @for (gradient of gradients; track gradient.from; let index = $index) {
+            <button type="button" class="studio__swatch"
+              [style.background]="'linear-gradient(' + gradient.angle + 'deg, ' + gradient.from + ', ' + gradient.to + ')'"
+              [attr.aria-label]="i18n.t('studio.gradient', { index: index + 1 })"
+              (click)="setGradient(index)"></button>
+          }
+        </div>
+        <div class="studio__chips">
+          @for (pattern of patterns; track pattern) {
+            <button type="button" class="studio__chip" (click)="setPattern(pattern)">
+              {{ pattern === 'none' ? i18n.t('studio.pattern.none') : pattern }}
+            </button>
+          }
+        </div>
+        <div class="studio__row">
+          <hds-button variant="secondary" size="sm" icon="image" (pressed)="pickerOpen.set(true)">
+            {{ i18n.t('studio.backgroundImage') }}
+          </hds-button>
+        </div>
+      }
+      @case ('text') {
+        <div class="studio__row">
+          <hds-button size="sm" icon="text" (pressed)="addText()">{{ i18n.t('studio.addText') }}</hds-button>
+        </div>
+        @if (selectedText(); as text) {
+          <label class="studio__label">{{ i18n.t('studio.text.content') }}</label>
+          <textarea class="scene__textarea" rows="2" [value]="text.text"
+            (input)="updateText({ text: $any($event.target).value })"></textarea>
+
+          <hds-slider [label]="i18n.t('studio.text.size')" [value]="text.fontSize" [min]="24" [max]="220"
+            [step]="2" (valueChange)="updateText({ fontSize: $event })" />
+          <hds-slider [label]="i18n.t('studio.text.lineHeight')" [value]="text.lineHeight" [min]="0.9" [max]="2.2"
+            [step]="0.05" (valueChange)="updateText({ lineHeight: $event })" />
+          <hds-slider [label]="i18n.t('studio.text.letterSpacing')" [value]="text.letterSpacing" [min]="-4" [max]="16"
+            [step]="0.5" (valueChange)="updateText({ letterSpacing: $event })" />
+
+          <div class="studio__chips">
+            @for (weight of [400, 500, 600, 700, 800]; track weight) {
+              <button type="button" class="studio__chip" [class.is-active]="text.fontWeight === weight"
+                (click)="updateText({ fontWeight: $any(weight) })">{{ weight }}</button>
+            }
+          </div>
+
+          <div class="studio__chips">
+            @for (alignment of alignments; track alignment.id) {
+              <button type="button" class="studio__chip" [class.is-active]="text.align === alignment.id"
+                (click)="setAlignment(alignment.id)">{{ i18n.t(alignment.labelKey) }}</button>
+            }
+          </div>
+
+          <div class="studio__swatches">
+            @for (color of swatches; track color) {
+              <button type="button" class="studio__swatch" [style.background]="color" [attr.aria-label]="color"
+                (click)="updateText({ color })"></button>
+            }
+          </div>
+
+          <div class="studio__chips">
+            <button type="button" class="studio__chip" [class.is-active]="text.shadow"
+              (click)="updateText({ shadow: !text.shadow })">{{ i18n.t('studio.text.shadow') }}</button>
+            <button type="button" class="studio__chip" [class.is-active]="text.stroke"
+              (click)="updateText({ stroke: !text.stroke })">{{ i18n.t('studio.text.stroke') }}</button>
+            <button type="button" class="studio__chip" [class.is-active]="!!text.background"
+              (click)="updateText({ background: text.background ? null : '#183b35' })">
+              {{ i18n.t('studio.text.background') }}
+            </button>
+            <button type="button" class="studio__chip" [class.is-active]="text.uppercase"
+              (click)="updateText({ uppercase: !text.uppercase })">{{ i18n.t('studio.text.uppercase') }}</button>
+          </div>
+        } @else {
+          <p class="studio__hint">{{ i18n.t('studio.text.selectHint') }}</p>
+        }
+        @if (mode() === 'quote') {
+          <div class="studio__chips">
+            @for (sample of samples; track sample.id; let index = $index) {
+              <button type="button" class="studio__chip" (click)="applyQuote(index)">
+                {{ i18n.t('studio.quote.useSample', { index: index + 1 }) }}
+              </button>
+            }
+          </div>
+        }
+      }
+      @case ('image') {
+        <hds-button size="sm" icon="image" (pressed)="pickerOpen.set(true)">
+          {{ i18n.t('studio.addImage') }}
+        </hds-button>
+        @if (selected(); as element) {
+          @if (element.type === 'image') {
+            <div class="studio__chips">
+              <button type="button" class="studio__chip" [class.is-active]="element.fit === 'cover'"
+                (click)="updateElement({ fit: 'cover' })">{{ i18n.t('studio.image.cover') }}</button>
+              <button type="button" class="studio__chip" [class.is-active]="element.fit === 'contain'"
+                (click)="updateElement({ fit: 'contain' })">{{ i18n.t('studio.image.contain') }}</button>
+            </div>
+            <hds-slider [label]="i18n.t('studio.image.radius')" [value]="element.radius" [min]="0" [max]="120"
+              (valueChange)="updateElement({ radius: $event })" />
+          }
+        }
+      }
+      @case ('shape') {
+        <div class="studio__chips">
+          @for (shape of shapes; track shape.id) {
+            <button type="button" class="studio__chip" (click)="addShape(shape.id)">
+              {{ i18n.t(shape.labelKey) }}
+            </button>
+          }
+        </div>
+        @if (selected(); as element) {
+          @if (element.type === 'shape') {
+            <div class="studio__swatches">
+              @for (color of swatches; track color) {
+                <button type="button" class="studio__swatch" [style.background]="color" [attr.aria-label]="color"
+                  (click)="updateElement({ fill: color })"></button>
+              }
+            </div>
+            <hds-slider [label]="i18n.t('studio.shape.stroke')" [value]="element.strokeWidth" [min]="0" [max]="40"
+              (valueChange)="updateElement({ strokeWidth: $event })" />
+          }
+        }
+      }
+      @case ('sticker') {
+        <div class="stickerGrid">
+          @for (glyph of stickers; track glyph) {
+            <button type="button" class="stickerBtn" (click)="addSticker(glyph)">{{ glyph }}</button>
+          }
+        </div>
+      }
+      @case ('layers') {
+        <div class="layerList">
+          @for (layer of layers(); track layer.id) {
+            <button type="button" class="layer" [class.is-active]="selectedId() === layer.id"
+              (click)="selectLayer(layer.id)">
+              <hds-icon [name]="layer.type === 'text' ? 'text' : layer.type === 'image' ? 'image' : layer.type === 'sticker' ? 'sticker' : 'crop'"
+                [size]="16" />
+              <span class="layer__name">
+                {{ layer.type === 'text' ? layer.text.slice(0, 24) : i18n.t(layerLabelKey(layer)) }}
+              </span>
+            </button>
+          }
+        </div>
+        <div class="studio__row">
+          <hds-button variant="secondary" size="sm" [disabled]="!selected()" (pressed)="reorder('front')">
+            {{ i18n.t('studio.layer.front') }}
+          </hds-button>
+          <hds-button variant="secondary" size="sm" [disabled]="!selected()" (pressed)="reorder('back')">
+            {{ i18n.t('studio.layer.back') }}
+          </hds-button>
+          <hds-button variant="secondary" size="sm" icon="plus" [disabled]="!selected()"
+            (pressed)="duplicateSelected()">{{ i18n.t('studio.layer.duplicate') }}</hds-button>
+          <hds-button variant="ghost" size="sm" icon="trash" [disabled]="!selected()"
+            (pressed)="deleteSelected()">{{ i18n.t('common.delete') }}</hds-button>
+        </div>
+      }
+      @case ('template') {
+        <div class="studio__chips">
+          @for (template of templates; track template.id) {
+            <button type="button" class="studio__chip" (click)="applyTemplate(template.id)">
+              {{ i18n.t(template.labelKey) }}
+            </button>
+          }
+        </div>
+        <p class="studio__hint">{{ i18n.t('studio.templateHint') }}</p>
+      }
+    }
+  </div>
+
+  <div class="studio__bar">
+    @for (item of panels; track item.id) {
+      <button type="button" class="studio__tab" [class.is-active]="panel() === item.id" (click)="panel.set(item.id)">
+        <hds-icon [name]="item.icon" [size]="16" />
+        {{ i18n.t(item.labelKey) }}
+      </button>
+    }
+    <span class="studio__grow"></span>
+    <hds-button icon="save" [disabled]="busy().active" [loading]="busy().active" (pressed)="exportOpen.set(true)">
+      {{ i18n.t('common.export') }}
+    </hds-button>
+  </div>
+</section>
+
+<hds-sheet [(open)]="pickerOpen" [title]="i18n.t('editor.fromLibrary')"
+  [description]="i18n.t('editor.pickLibraryHint')">
+  <div class="studio__row">
+    <hds-button size="sm" icon="folderOpen" (pressed)="pickImage()">{{ i18n.t('editor.pickFile') }}</hds-button>
+  </div>
+  <div class="picker">
+    @for (item of libraryImages(); track item.id) {
+      <button type="button" class="picker__item" (click)="addFromLibrary(item.id)">
+        <img [src]="item.thumbnailSrc ?? item.src" alt="" />
+      </button>
+    } @empty {
+      <p class="studio__hint">{{ i18n.t('editor.libraryEmpty') }}</p>
+    }
+  </div>
+</hds-sheet>
+
+<hds-sheet [(open)]="exportOpen" [title]="i18n.t('editor.export.title')"
+  [description]="i18n.t('studio.export.body')">
+  <hds-slider [label]="i18n.t('editor.export.quality')" [value]="exportQuality()" [min]="40" [max]="100" suffix="%"
+    (valueChange)="exportQuality.set($event)" />
+  <p class="studio__hint">
+    {{ i18n.t('editor.export.summary', { width: scene().width, height: scene().height }) }}
+  </p>
+  @if (busy().active) {
+    <div class="studio__progress">
+      <span class="studio__progressFill" [style.inline-size.%]="busy().percent"></span>
+    </div>
+  }
+  <hds-button [block]="true" icon="save" [disabled]="busy().active" [loading]="busy().active" (pressed)="runExport()">
+    {{ i18n.t('editor.export.action') }}
+  </hds-button>
+</hds-sheet>

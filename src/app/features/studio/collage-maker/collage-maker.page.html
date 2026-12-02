@@ -1,0 +1,108 @@
+<section class="studio">
+  <header class="studio__head">
+    <hds-icon-button icon="back" variant="ghost" [label]="i18n.t('common.back')" (pressed)="goBack()" />
+    <div class="studio__grow">
+      <h1 class="studio__title">{{ i18n.t('studio.collage.title') }}</h1>
+      <p class="studio__sub">{{ i18n.t('studio.collage.count', { count: count(), max: maxImages }) }}</p>
+    </div>
+    <hds-icon-button icon="plus" [label]="i18n.t('studio.addImage')" (pressed)="addImages()" />
+  </header>
+
+  <div class="studio__stage" (pointerdown)="panCell($event)">
+    @if (count() >= minImages) {
+      <canvas #canvas class="studio__canvas"></canvas>
+    } @else {
+      <div class="studio__empty">
+        <hds-icon name="collage" [size]="34" />
+        <h2 class="studio__title">{{ i18n.t('studio.collage.emptyTitle') }}</h2>
+        <p class="studio__hint">{{ i18n.t('studio.collage.emptyBody') }}</p>
+        <div class="studio__row">
+          <hds-button icon="image" (pressed)="pickerOpen.set(true)">{{ i18n.t('editor.fromLibrary') }}</hds-button>
+          <hds-button variant="secondary" icon="folderOpen" (pressed)="addImages()">{{ i18n.t('editor.pickFiles') }}</hds-button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="studio__panel">
+    @if (count() >= minImages) {
+      <div class="studio__chips">
+        @for (layout of availableLayouts(); track layout.id) {
+          <button type="button" class="studio__chip" [class.is-active]="layoutId() === layout.id"
+            (click)="setLayout(layout.id)">
+            {{ i18n.t('studio.collage.layoutN', { count: layout.count }) }} · {{ layout.id }}
+          </button>
+        }
+      </div>
+
+      <div class="collage__cells">
+        @for (entry of entries(); track entry.media.id; let index = $index) {
+          <button type="button" class="collage__cell" [class.is-active]="selectedIndex() === index"
+            (click)="selectCell(index)">
+            <img [src]="entry.media.url" alt="" />
+            <span class="picker__badge">{{ index + 1 }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="studio__row">
+        <hds-button variant="secondary" size="sm" icon="image" (pressed)="pickerOpen.set(true)">
+          {{ i18n.t('studio.collage.add') }}
+        </hds-button>
+        <hds-button variant="ghost" size="sm" icon="trash" (pressed)="removeEntry(selectedIndex())">
+          {{ i18n.t('studio.collage.remove') }}
+        </hds-button>
+      </div>
+
+      <hds-slider [label]="i18n.t('studio.collage.zoom')" [value]="selectedEntry()?.zoom ?? 1" [min]="1" [max]="3"
+        [step]="0.05" (valueChange)="zoomCell($event)" />
+      <hds-slider [label]="i18n.t('studio.collage.spacing')" [value]="spacing()" [min]="0" [max]="24"
+        (valueChange)="spacing.set($event)" />
+      <hds-slider [label]="i18n.t('studio.collage.radius')" [value]="radius()" [min]="0" [max]="60"
+        (valueChange)="radius.set($event)" />
+
+      <div class="studio__chips">
+        @for (aspect of aspects; track aspect.id) {
+          <button type="button" class="studio__chip" [class.is-active]="aspectId() === aspect.id"
+            (click)="aspectId.set(aspect.id)">{{ aspect.id }}</button>
+        }
+      </div>
+
+      <div class="studio__swatches">
+        @for (color of backgrounds; track color) {
+          <button type="button" class="studio__swatch" [style.background]="color" [attr.aria-label]="color"
+            (click)="background.set(color)"></button>
+        }
+      </div>
+    } @else {
+      <p class="studio__hint">{{ i18n.t('studio.collage.hint', { min: minImages, max: maxImages }) }}</p>
+    }
+  </div>
+
+  <div class="studio__bar">
+    <hds-button variant="secondary" icon="image" (pressed)="pickerOpen.set(true)">
+      {{ i18n.t('studio.collage.add') }}
+    </hds-button>
+    <span class="studio__grow"></span>
+    <hds-button icon="save" [disabled]="count() < minImages || busy().active" [loading]="busy().active"
+      (pressed)="runExport()">
+      {{ i18n.t('common.export') }}
+    </hds-button>
+  </div>
+</section>
+
+<hds-sheet [(open)]="pickerOpen" [title]="i18n.t('editor.fromLibrary')"
+  [description]="i18n.t('editor.pickLibraryHint')">
+  <div class="studio__row">
+    <hds-button size="sm" icon="folderOpen" (pressed)="addImages()">{{ i18n.t('editor.pickFiles') }}</hds-button>
+  </div>
+  <div class="picker">
+    @for (item of libraryImages(); track item.id) {
+      <button type="button" class="picker__item" (click)="addFromLibrary(item.id)">
+        <img [src]="item.thumbnailSrc ?? item.src" alt="" />
+      </button>
+    } @empty {
+      <p class="studio__hint">{{ i18n.t('editor.libraryEmpty') }}</p>
+    }
+  </div>
+</hds-sheet>

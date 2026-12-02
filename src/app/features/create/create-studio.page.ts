@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router } from '@angular/router';
 
 import { findTool, toolsByCategory } from '../../core/data/tools.data';
+import { studioRouteFor } from '../../core/studio/tool-routes';
 import { TOOL_CATEGORY_LABEL, type Tool, type ToolCategory } from '../../core/models/tool.model';
 import { MediaStore } from '../../core/services/media-store';
 import { TranslationService } from '../../i18n/translation.service';
@@ -63,10 +64,19 @@ export class CreateStudioPage {
       .filter((tool): tool is Tool => tool !== undefined),
   );
 
-  protected readonly recentProject = computed(() => this.media.libraryItems()[3]?.src ?? '');
+  protected readonly recentProject = computed(
+    () => this.media.creationItems()[0]?.src ?? this.media.libraryItems()[3]?.src ?? '',
+  );
+
+  protected readonly creations = computed(() => this.media.creationItems().slice(0, 6));
+
+  protected openCreation(id: string): void {
+    void this.router.navigate(['/preview', id]);
+  }
 
   protected openTool(id: string): void {
-    void this.router.navigate(['/tools', id]);
+    const studio = studioRouteFor(id);
+    void this.router.navigate([studio ?? `/tools/${id}`]);
   }
 
   protected exploreTools(): void {

@@ -3,6 +3,7 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 import { provideIonicAngular } from '@ionic/angular/standalone';
 
 import { MEDIA_ENGINE_PROVIDER } from './core/engine/media-engine';
+import { STUDIO_ENGINE_PROVIDER } from './core/studio/studio-engine';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -21,5 +22,7 @@ export const appConfig: ApplicationConfig = {
     // Native status engine on Android, demo engine in a browser. Everything above this
     // provider is platform-agnostic.
     MEDIA_ENGINE_PROVIDER,
+    // Creative Studio: native codecs and MediaStore on Android, canvas + IndexedDB on web.
+    STUDIO_ENGINE_PROVIDER,
   ],
 };

@@ -12,6 +12,13 @@ data class DownloadRecord(
     val downloadedAt: Long,
     val sourceApplication: String,
     val contentHash: String? = null,
+    /**
+     * Phase 3: set only for studio exports, so the Library can group creations.
+     * One of edited-photo | created-status | collage | quote-meme | edited-video.
+     */
+    val creationCategory: String? = null,
+    /** Phase 3: which studio tool produced the row (photo-editor, collage, trim, …). */
+    val tool: String? = null,
 )
 
 data class FavoriteRecord(

@@ -48,6 +48,78 @@ export const routes: Routes = [
           import('./features/tools/tool-detail.page').then((m) => m.ToolDetailPage),
       },
       {
+        path: 'studio/photo',
+        title: 'Photo editor · HD Status Saver',
+        loadComponent: () =>
+          import('./features/studio/photo-editor/photo-editor.page').then(
+            (m) => m.PhotoEditorPage,
+          ),
+      },
+      {
+        path: 'studio/status',
+        title: 'Status creator · HD Status Saver',
+        data: { mode: 'status' },
+        loadComponent: () =>
+          import('./features/studio/scene-studio/scene-studio.page').then(
+            (m) => m.SceneStudioPage,
+          ),
+      },
+      {
+        path: 'studio/quote',
+        title: 'Quote card · HD Status Saver',
+        data: { mode: 'quote' },
+        loadComponent: () =>
+          import('./features/studio/scene-studio/scene-studio.page').then(
+            (m) => m.SceneStudioPage,
+          ),
+      },
+      {
+        path: 'studio/meme',
+        title: 'Meme · HD Status Saver',
+        data: { mode: 'meme' },
+        loadComponent: () =>
+          import('./features/studio/scene-studio/scene-studio.page').then(
+            (m) => m.SceneStudioPage,
+          ),
+      },
+      {
+        path: 'studio/collage',
+        title: 'Collage · HD Status Saver',
+        loadComponent: () =>
+          import('./features/studio/collage-maker/collage-maker.page').then(
+            (m) => m.CollageMakerPage,
+          ),
+      },
+      {
+        path: 'studio/resize',
+        title: 'Resize · HD Status Saver',
+        data: { mode: 'resize' },
+        loadComponent: () =>
+          import('./features/studio/image-tools/image-tools.page').then((m) => m.ImageToolsPage),
+      },
+      {
+        path: 'studio/compress',
+        title: 'Compress · HD Status Saver',
+        data: { mode: 'compress' },
+        loadComponent: () =>
+          import('./features/studio/image-tools/image-tools.page').then((m) => m.ImageToolsPage),
+      },
+      {
+        path: 'studio/convert',
+        title: 'Convert · HD Status Saver',
+        data: { mode: 'convert' },
+        loadComponent: () =>
+          import('./features/studio/image-tools/image-tools.page').then((m) => m.ImageToolsPage),
+      },
+      {
+        path: 'studio/video',
+        title: 'Video studio · HD Status Saver',
+        loadComponent: () =>
+          import('./features/studio/video-studio/video-studio.page').then(
+            (m) => m.VideoStudioPage,
+          ),
+      },
+      {
         path: 'settings',
         title: 'Settings · HD Status Saver',
         loadComponent: () =>

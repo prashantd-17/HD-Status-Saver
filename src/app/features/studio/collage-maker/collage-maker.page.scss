@@ -1,0 +1,24 @@
+:host { display: block; }
+
+.collage__cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: var(--sp-2);
+}
+
+.collage__cell {
+  position: relative;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--c-surface-muted);
+}
+
+.collage__cell.is-active { border-color: var(--c-primary); }
+
+.collage__cell img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
