@@ -1517,7 +1517,8 @@ class StatusSaverPlugin : Plugin() {
         const val LEGACY_STORAGE_ALIAS = "storageLegacy"
         const val NOTIFICATIONS_ALIAS = "notifications"
         private const val DEFAULT_TRASH_DAYS = 7
-        @Volatile
+        // Upper bounds on work a single call may queue (Phase 7). @Volatile belonged to the
+        // removed ads controller and would be meaningless - and illegal - on a const.
         private const val MAX_BATCH_DOWNLOADS = 50
         private const val MAX_SHARE_ITEMS = 20
         private const val CREATION_VIDEO = "edited-video"
