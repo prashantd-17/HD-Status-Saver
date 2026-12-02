@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { APP_BRAND, APP_BRAND_SHORT, APP_PHASE, APP_VERSION } from '../../core/constants';
+import { APP_BRAND, APP_PHASE, APP_VERSION } from '../../core/constants';
 import { MEDIA_ENGINE } from '../../core/engine/media-engine';
 import { toEngineError } from '../../core/engine/engine-error';
 import { errorKeyFor } from '../../core/native/error-keys';
@@ -12,6 +12,7 @@ import { PreferencesService, type DownloadQuality } from '../../core/services/pr
 import { ThemeService, type TextScale, type ThemeMode } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../i18n/translation.service';
+import { BrandMark } from '../../shared/ui/brand-mark/brand-mark';
 import { AppIcon } from '../../shared/ui/icon/app-icon';
 import { Button } from '../../shared/ui/button/button';
 import { Dialog } from '../../shared/ui/dialog/dialog';
@@ -32,7 +33,7 @@ type SheetKind = 'feedback' | 'whatsNew' | 'licenses' | 'storage' | 'about' | nu
 @Component({
   selector: 'app-settings-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppIcon, Button, Dialog, PageHeader, Segmented, SettingRow, Sheet, Toggle],
+  imports: [AppIcon, BrandMark, Button, Dialog, PageHeader, Segmented, SettingRow, Sheet, Toggle],
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
 })
@@ -47,7 +48,6 @@ export class SettingsPage {
   private readonly router = inject(Router);
 
   protected readonly brand = APP_BRAND;
-  protected readonly brandMark = APP_BRAND_SHORT;
   protected readonly version = APP_VERSION;
   protected readonly phase = APP_PHASE;
 

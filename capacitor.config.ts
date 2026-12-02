@@ -14,12 +14,21 @@ const config: CapacitorConfig = {
   webDir: 'dist/hd-status-saver/browser',
   android: {
     allowMixedContent: false,
-    backgroundColor: '#F4F4EF',
+    backgroundColor: '#F5F5F0',
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 600,
-      backgroundColor: '#F4F4EF',
+      // One brand launch surface: @drawable/splash (per density + orientation, with a
+      // -night set for dark mode) is the same artwork as brand/splash. Deliberately short
+      // and auto-hiding — no fake progress bar, no padded wait.
+      launchShowDuration: 500,
+      launchAutoHide: true,
+      launchFadeOutDuration: 180,
+      backgroundColor: '#F5F5F0',
+      androidSplashResourceName: 'splash',
+      androidScaleType: 'CENTER_CROP',
+      splashFullScreen: true,
+      splashImmersive: false,
       showSpinner: false,
     },
   },

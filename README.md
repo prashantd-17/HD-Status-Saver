@@ -3,7 +3,9 @@
 **Save. Create. Share.**
 
 A media companion for WhatsApp statuses, built as one Angular codebase that ships to Android
-(Capacitor + a custom Kotlin plugin) and to the responsive web.
+(Capacitor + a custom Kotlin plugin) and to the responsive web. Brand: **HD Status Saver** —
+*Save. Create. Share.* — forest ivory identity, one logo across the app, launcher, splash and
+PWA icons ([`docs/BRAND.md`](docs/BRAND.md)).
 
 - **Phase 1 — interface foundation (done, merged).** Brand, design system, navigation shell,
   eleven languages, every screen interactive.
@@ -18,6 +20,19 @@ A media companion for WhatsApp statuses, built as one Angular codebase that ship
   generators (built-in templates, not a language model), media information with duplicate and
   similarity checks, and a status assistant that hands over to the existing creators. Nothing
   uploads; nothing downloads; no paid API. See [`docs/PHASE-4-REPORT.md`](docs/PHASE-4-REPORT.md).
+- **Phase 5 — product completion & monetization infrastructure (merged).** One typed
+  preference record with a dedicated settings screen, storage manager, SQLite-backed
+  collections, Recently Deleted, download history, notifications, optional biometric app
+  lock, onboarding, help centre with 14 FAQ topics, privacy/terms screens, and an AdMob
+  architecture that ships **fully disabled** (banner only, four placements, no ids, no SDK
+  initialisation). See [`docs/PHASE-5-REPORT.md`](docs/PHASE-5-REPORT.md).
+- **Phase 6 — brand identity, hardening and release preparation (this phase).** Final logo and
+  full asset set (SVG sources + PNG exports), adaptive launcher icon with a monochrome layer,
+  light/dark splash incl. the Android 12+ theme, web favicons and PWA metadata, branding wired
+  through the shell, engineering audit with 15 fixed defects, R8 + signing configuration,
+  crash handling, memory-keyed splash rewrite, and 15 automated release gates. Android
+  artefacts and device testing remain pending a machine with the toolchain. See
+  [`docs/PHASE-6-REPORT.md`](docs/PHASE-6-REPORT.md).
 
 > **Demo mode.** The web build cannot read an Android status folder, so it runs a clearly
 > labelled demo engine with sample media. Nothing in demo mode ever claims a file was written,
@@ -89,6 +104,11 @@ scripts/test.mjs          unit checks (bundled with esbuild, run on Node)
 docs/PHASE-2-REPORT.md    Phase 2 deliverable report: files, permissions, limitations, test plan
 docs/PHASE-4-REPORT.md    Phase 4 deliverable report: model evaluation, tests, device test list
 docs/PHASE-5-REPORT.md    Phase 5 deliverable report: 22-item status table, ad switchboard, device test list
+docs/PHASE-6-REPORT.md    Phase 6 deliverable report: brand system, audit, QA, release status
+docs/BRAND.md             Brand identity: concept, geometry, palette, variants, regeneration
+docs/RELEASE.md           Build, sign, verify and publish Android + web artefacts
+docs/QA-CHECKLIST.md      The 20-item real-device checklist (all items PENDING)
+brand/                    Editable SVG sources, generators and PNG exports for the identity
 ```
 
 ### Native plugin (`android/app/src/main/java/app/hdstatussaver/plugins/statussaver/`)
@@ -157,14 +177,8 @@ docs/PHASE-5-REPORT.md    Phase 5 deliverable report: 22-item status table, ad s
 
 ## Internationalisation
 
-- **Phase 5 — product completion & monetization infrastructure (this branch).** One typed
-  preference record with a dedicated settings screen, storage manager, SQLite-backed
-  collections, Recently Deleted, download history, notifications, optional biometric app
-  lock, onboarding, help centre with 14 FAQ topics, privacy/terms screens, and an AdMob
-  architecture that ships **fully disabled** (banner only, four placements, no ids, no SDK
-  initialisation). See `docs/PHASE-5-REPORT.md`.
 - **11 locales** — English, Hindi, Marathi, Bengali, Telugu, Tamil, Gujarati, Kannada, Malayalam,
-  Punjabi, Urdu. One flat, typed key namespace (**813 keys**) per language, including all Phase 2,
+  Punjabi, Urdu. One flat, typed key namespace (**1053 keys**) per language, including all Phase 2,
   Phase 3 and Phase 4 copy: folder instructions, permission explanations, scanning, empty states, download progress,
   storage errors, preview controls, confirmations, manual import.
 - **No hardcoded UI copy.** `npm run verify` fails on literal text, literal

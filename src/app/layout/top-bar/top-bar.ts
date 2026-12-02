@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { APP_BRAND, APP_BRAND_SHORT } from '../../core/constants';
+import { APP_BRAND } from '../../core/constants';
 import { ThemeService } from '../../core/services/theme.service';
 import { TranslationService } from '../../i18n/translation.service';
+import { BrandMark } from '../../shared/ui/brand-mark/brand-mark';
 import { AppIcon } from '../../shared/ui/icon/app-icon';
 
 /**
@@ -14,12 +15,12 @@ import { AppIcon } from '../../shared/ui/icon/app-icon';
 @Component({
   selector: 'hds-top-bar',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, AppIcon],
+  imports: [RouterLink, AppIcon, BrandMark],
   template: `
     <header class="top-bar">
       @if (compact()) {
         <a class="top-bar__brand" routerLink="/home" [attr.aria-label]="brandName">
-          <span class="top-bar__mark" aria-hidden="true">{{ brandMark }}</span>
+          <hds-brand-mark class="top-bar__mark" [size]="30" />
           <span class="top-bar__name">{{ brandName }}</span>
         </a>
       }
@@ -49,7 +50,6 @@ export class TopBar {
   protected readonly i18n = inject(TranslationService);
   protected readonly theme = inject(ThemeService);
   protected readonly brandName = APP_BRAND;
-  protected readonly brandMark = APP_BRAND_SHORT;
 
   /** Mobile mode shows the wordmark; larger screens show actions only. */
   readonly compact = input(true);

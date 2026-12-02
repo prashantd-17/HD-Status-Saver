@@ -228,12 +228,10 @@ ion-modal::part(backdrop) {
   background: var(--c-bg);
 }
 
-.boot__mark {
+.boot__logo {
+  display: block;
   width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--c-primary);
-  opacity: 0.9;
+  height: auto;
 }
 
 .boot__line {

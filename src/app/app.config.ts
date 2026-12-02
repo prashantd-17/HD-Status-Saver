@@ -1,7 +1,13 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import {
+  ApplicationConfig,
+  ErrorHandler,
+  provideBrowserGlobalErrorListeners,
+  provideZoneChangeDetection,
+} from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular/standalone';
 
+import { GlobalErrorHandler } from './core/diagnostics/global-error-handler';
 import { MEDIA_ENGINE_PROVIDER } from './core/engine/media-engine';
 import { STUDIO_ENGINE_PROVIDER } from './core/studio/studio-engine';
 import { routes } from './app.routes';
@@ -9,6 +15,9 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Failures are recorded on-device and swallowed: a broken action must not take the
+    // whole shell down, and nothing is ever reported off the device.
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(
       routes,

@@ -42,6 +42,7 @@ const ROUTES = [
   ['/settings/storage', 'What this app keeps on this device'],
   ['/settings/privacy', 'What the app does with your data'],
   ['/settings/help', 'Common questions'],
+  ['/settings/about', 'About'],
   ['/library/collections', 'Collections'],
   ['/library/trash', 'Recently deleted'],
   ['/library/downloads', 'Everything this app has saved'],

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Android 12+ draws the launch splash itself, so we hand it the brand surface and the
+      app mark instead of a full-bleed bitmap. Older releases keep @drawable/splash
+      (see values/styles.xml, with drawable-night for dark mode).
+    -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="android:windowSplashScreenAnimationDuration">280</item>
+        <item name="android:background">@drawable/splash</item>
+    </style>
+</resources>

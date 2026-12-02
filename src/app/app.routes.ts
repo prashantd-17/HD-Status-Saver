@@ -77,6 +77,9 @@ export const routes: Routes = [
       {
         path: 'settings/about',
         title: 'About · HD Status Saver',
+        // Same page as Help, focused on its About card: one source of truth for the FAQ and
+        // the build information.
+        data: { focus: 'about' },
         loadComponent: () => import('./features/settings/help.page').then((m) => m.HelpPage),
       },
       {

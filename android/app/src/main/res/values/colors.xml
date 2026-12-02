@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Brand palette for the native layer. Mirrors brand/build/brand_config.py and
+      src/app/core/constants.ts (BRAND_COLORS); the resource names below are the ones the
+      Capacitor/AppCompat theme expects, so the shell and the web UI share one palette.
+    -->
+    <color name="colorPrimary">#183B35</color>
+    <color name="colorPrimaryDark">#0E1512</color>
+    <color name="colorAccent">#416B55</color>
+    <color name="splash_background">#F5F5F0</color>
+</resources>

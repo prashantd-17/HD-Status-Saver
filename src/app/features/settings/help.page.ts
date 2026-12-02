@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { APP_PHASE, APP_VERSION } from '../../core/constants';
 import { MEDIA_ENGINE } from '../../core/engine/media-engine';
@@ -27,7 +34,7 @@ import { SettingRow } from '../../shared/ui/setting-row/setting-row';
   template: `
     <div class="page">
       <hds-page-header
-        [title]="i18n.t('help.title')"
+        [title]="pageTitle()"
         [subtitle]="i18n.t('help.subtitle')"
         [showBack]="true"
         [backLabel]="i18n.t('common.back')"
@@ -81,7 +88,7 @@ import { SettingRow } from '../../shared/ui/setting-row/setting-row';
         </hds-button>
       </section>
 
-      <section class="card">
+      <section class="card" id="about">
         <h2 class="card__title">{{ i18n.t('about.title') }}</h2>
         <hds-setting-row [title]="i18n.t('common.appName')" [description]="i18n.t('common.tagline')" icon="info" />
         <hds-setting-row [title]="i18n.t('settings.version')" [description]="versionLine" icon="info" />
@@ -134,11 +141,12 @@ import { SettingRow } from '../../shared/ui/setting-row/setting-row';
     `,
   ],
 })
-export class HelpPage {
+export class HelpPage implements AfterViewInit {
   protected readonly i18n = inject(TranslationService);
   private readonly engine = inject(MEDIA_ENGINE);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly query = signal('');
   protected readonly openId = signal<string | null>(null);
@@ -146,6 +154,19 @@ export class HelpPage {
   protected readonly year = SUPPORT_CONFIG.copyrightYear;
   protected readonly versionLine = `${APP_VERSION} · ${APP_PHASE}`;
   protected readonly buildLine = `${APP_VERSION} (${APP_PHASE})`;
+
+  /** `/settings/about` deep-links into the About card of this page. */
+  private readonly focusedOnAbout = this.route.snapshot.data['focus'] === 'about';
+
+  protected readonly pageTitle = computed(() =>
+    this.focusedOnAbout ? this.i18n.t('about.title') : this.i18n.t('help.title'),
+  );
+
+  ngAfterViewInit(): void {
+    if (this.focusedOnAbout) {
+      document.getElementById('about')?.scrollIntoView({ block: 'start' });
+    }
+  }
 
   protected readonly entries = computed(() => {
     const term = this.query().trim().toLowerCase();
