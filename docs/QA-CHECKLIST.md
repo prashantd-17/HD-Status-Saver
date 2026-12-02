@@ -1,4 +1,4 @@
-# Real-device QA checklist — HD Status Saver 1.0.0
+# Real-device QA checklist — HD Status Saver 1.1.0
 
 Every item below is **PENDING**. None of it has been executed: this build environment has
 no JDK, Android SDK, `adb` or emulator, so no Android artefact could be produced or run
@@ -29,6 +29,16 @@ versionCode `1`), pass/fail, screenshot or logcat excerpt.
 | 17 | Icon and splash | Cold start in light and dark mode; check launcher (normal, round, themed) | Brand tile icon at every mask, brief branded splash, no white flash, correct ivory/night surface | ☐ PENDING |
 | 18 | Ads disabled | Watch the app for a session with logcat open (`adb logcat \| grep -i admob`) | No ad views, no `MobileAds.initialize`, no consent dialog, no network calls to ad hosts | ☐ PENDING |
 | 19 | APK install | Install the signed release APK on a clean device | Installs without unknown-source warnings, launches, first-run onboarding appears | ☐ PENDING |
+| 21 | Share intent (single) | From Gallery/Files share one photo to HD Status Saver, app fully closed; repeat with the app already open | App opens on Import, the photo is listed, saving puts it in Library + Download History with a verified file; temporary URI permission is not held afterwards | ☐ PENDING |
+| 22 | Share intent (multiple + video) | Share 3 items incl. one video from WhatsApp to HD Status Saver | All items listed with correct types; save reports saved/duplicates honestly; a non-media share (text/link) is explained, not saved as a file | ☐ PENDING |
+| 23 | Vault lifecycle | Create PIN (mismatch once, then match), add 1 photo + 1 video from Library, lock, unlock with wrong PIN once then correct | Original Library files untouched; wrong PIN rejected; items preview only while unlocked; backgrounding the app re-locks | ☐ PENDING |
+| 24 | Vault biometrics + reset | Enable biometrics, unlock by fingerprint/face; then use Reset with a forgotten PIN | Biometric unlock works only after a PIN unlock in a previous session state; reset deletes PIN + encrypted files and the originals in Library still open | ☐ PENDING |
+| 25 | Vault privacy | With vault items present, browse Gallery/MediaStore, pull `files/vault`, check notifications/logcat during add+preview | Nothing vault-related in MediaStore or notifications; stored files are not playable media; no paths in logcat | ☐ PENDING |
+| 26 | Video merge | Merge 3 clips (mixed orientation, one without audio), reorder, remove one, export; cancel a second long merge midway | Playable single MP4, correct order/duration; silent output explained in UI when audio formats differ; cancel leaves no partial Library entry | ☐ PENDING |
+| 27 | GIF creation | Create GIFs at 10 fps/480 px looping and non-looping from a 5 s clip | Both open as animated GIFs; only the looping one repeats; file size sane; export appears in Library | ☐ PENDING |
+| 28 | Video converter | Convert a non-MP4 or high-bitrate clip to MP4 at Balanced | Output plays in the system player, duration matches, quality choice is honoured | ☐ PENDING |
+| 29 | Smart Search + OCR link | OCR a Library photo containing Hindi text; search a word from it; filter by Videos and Last 7 days | Photo found with the "extracted text" reason; filters narrow correctly; cleared filters restore the full pool | ☐ PENDING |
+| 30 | Fresh install DB | Uninstall, install this build fresh; then `adb install -r` over v1.0.0-preview.10 with data | Fresh install: no SQLite errors, all screens load. Upgrade: library/collections/settings preserved, no duplicate rows | ☐ PENDING |
 | 20 | Upgrade behaviour | Install 1.0.0 over the previous build with existing library data | SQLite migration runs, library/settings/collections preserved, no data loss, no duplicate rows | ☐ PENDING |
 
 ## What an emulator can and cannot prove
@@ -64,7 +74,11 @@ These replace nothing on the list above, but they are the gates that were actual
 against this tree (`docs/PHASE-6-REPORT.md` §9 has the output):
 
 ```bash
-npm run verify   # i18n 1053 keys × 11 locales, 31 unit checks, 15 release gates
+npm run verify   # i18n 1150 keys × 11 locales, 15 release gates, 14 security gates, 17 UI contracts, unit checks incl. search/GIF/bridge-parity
 npm run build    # production web bundle, budgets enforced
-npm run smoke    # 34 routes booted and rendered
+npm run smoke    # all routes booted and rendered
 ```
+
+Items 21–30 above were added for v1.1.0-preview.1 (share intents, vault, merge/GIF/
+convert, search+OCR, DB fresh-install/upgrade) and are equally PENDING: no Android
+build has run on a device from this environment.

@@ -129,7 +129,7 @@ class StatusSaverPlugin : Plugin() {
     }
 
     /**
-     * Share-sheet intake (ACTION_SEND / ACTION_SEND_MULTIPLE with image/* or video/*).
+     * Share-sheet intake (ACTION_SEND and ACTION_SEND_MULTIPLE for image and video media).
      *
      * URIs arrive with a temporary read grant for this activity. They are remembered here
      * and handed to the web layer through `getSharedMedia`, which records them as imports

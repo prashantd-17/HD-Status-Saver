@@ -225,6 +225,11 @@ object GifEncoder {
             var nextCode = eoiCode + 1
             val dictionary = HashMap<Int, Int>()
 
+            fun flushBlock() {
+                if (buffer.size() == 0) return
+                out.write(buffer.size()); out.write(buffer.toByteArray()); buffer.reset()
+            }
+
             fun emit(code: Int) {
                 accumulator = accumulator or (code shl bits)
                 bits += codeSize
@@ -235,11 +240,6 @@ object GifEncoder {
                     if (buffer.size() == 255) { flushBlock() }
                 }
             }
-            fun flushBlock() {
-                if (buffer.size() == 0) return
-                out.write(buffer.size()); out.write(buffer.toByteArray()); buffer.reset()
-            }
-
             emit(clearCode)
             if (indices.isEmpty()) { emit(eoiCode); if (bits > 0) { buffer.write(accumulator and 0xFF) }; flushBlock(); out.write(0); return }
             var prefix = indices[0].toInt() and 0xFF
