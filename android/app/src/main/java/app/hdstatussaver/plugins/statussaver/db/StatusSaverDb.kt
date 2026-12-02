@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import app.hdstatussaver.plugins.statussaver.ErrorCode
 import app.hdstatussaver.plugins.statussaver.PluginFailure
+import java.util.UUID
 
 /**
  * Local metadata store.
@@ -266,14 +267,167 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
         return if (index < 0 || isNull(index)) null else getString(index)
     }
 
+    /* ── Phase 5: collections, trash, restored downloads ──────────────────── */
+
+    @Synchronized
+    fun findDownload(id: String): DownloadRecord? = read { db ->
+        db.query(TABLE_DOWNLOADS, null, "$COL_ID = ?", arrayOf(id), null, null, null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.toDownloadRecord() else null
+        }
+    }
+
+    @Synchronized
+    fun insertRestoredDownload(
+        originalFileName: String,
+        savedFileName: String,
+        savedUri: String,
+        mimeType: String,
+        mediaType: String,
+        fileSize: Long,
+        downloadedAt: Long,
+        sourceApplication: String,
+    ): Boolean = write { db ->
+        val values = ContentValues().apply {
+            put(COL_ID, UUID.randomUUID().toString())
+            put(COL_ORIGINAL_NAME, originalFileName)
+            put(COL_SAVED_NAME, savedFileName)
+            put("saved_uri", savedUri)
+            put("mime_type", mimeType)
+            put("media_type", mediaType)
+            put(COL_FILE_SIZE, fileSize)
+            put(COL_DOWNLOADED_AT, downloadedAt)
+            put("source_application", sourceApplication)
+        }
+        db.insertWithOnConflict(TABLE_DOWNLOADS, null, values, SQLiteDatabase.CONFLICT_IGNORE) != -1L
+    }
+
+    @Synchronized
+    fun listCollections(): List<CollectionRow> = read { db ->
+        val items = HashMap<String, MutableList<String>>()
+        db.query(TABLE_COLLECTION_ITEMS, arrayOf("collection_id", "media_id"), null, null, null, null, "$COL_ADDED_AT ASC")
+            .use { cursor ->
+                while (cursor.moveToNext()) {
+                    val collectionId = cursor.getString(0)
+                    items.getOrPut(collectionId) { mutableListOf() }.add(cursor.getString(1))
+                }
+            }
+        db.query(TABLE_COLLECTIONS, null, null, null, null, null, "$COL_CREATED_AT ASC").use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(cursor.getColumnIndexOrThrow(COL_ID))
+                    add(
+                        CollectionRow(
+                            id = id,
+                            name = cursor.getString(cursor.getColumnIndexOrThrow("name")),
+                            coverUri = if (cursor.isNull(cursor.getColumnIndexOrThrow("cover_uri"))) null
+                            else cursor.getString(cursor.getColumnIndexOrThrow("cover_uri")),
+                            createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(COL_CREATED_AT)),
+                            updatedAt = cursor.getLong(cursor.getColumnIndexOrThrow("updated_at")),
+                            itemIds = items[id]?.toList() ?: emptyList(),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    fun saveCollection(row: CollectionRow): Boolean = write { db ->
+        db.beginTransaction()
+        try {
+            val values = ContentValues().apply {
+                put(COL_ID, row.id)
+                put("name", row.name)
+                put("cover_uri", row.coverUri)
+                put(COL_CREATED_AT, row.createdAt)
+                put("updated_at", row.updatedAt)
+            }
+            db.insertWithOnConflict(TABLE_COLLECTIONS, null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            db.delete(TABLE_COLLECTION_ITEMS, "collection_id = ?", arrayOf(row.id))
+            for (mediaId in row.itemIds) {
+                val item = ContentValues().apply {
+                    put("collection_id", row.id)
+                    put("media_id", mediaId)
+                    put(COL_ADDED_AT, System.currentTimeMillis())
+                }
+                db.insertWithOnConflict(TABLE_COLLECTION_ITEMS, null, item, SQLiteDatabase.CONFLICT_IGNORE)
+            }
+            db.setTransactionSuccessful()
+            true
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    @Synchronized
+    fun deleteCollection(id: String): Boolean = write { db ->
+        db.delete(TABLE_COLLECTION_ITEMS, "collection_id = ?", arrayOf(id))
+        db.delete(TABLE_COLLECTIONS, "$COL_ID = ?", arrayOf(id)) > 0
+    }
+
+    @Synchronized
+    fun insertTrash(row: TrashRow): Boolean = write { db ->
+        val values = ContentValues().apply {
+            put(COL_ID, row.id)
+            put("download_id", row.downloadId)
+            put("file_name", row.fileName)
+            put("mime_type", row.mimeType)
+            put("media_type", row.mediaType)
+            put(COL_FILE_SIZE, row.fileSize)
+            put("deleted_at", row.deletedAt)
+            put("expires_at", row.expiresAt)
+            put("recoverable", if (row.recoverable) 1 else 0)
+        }
+        db.insertWithOnConflict(TABLE_TRASH, null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L
+    }
+
+    @Synchronized
+    fun listTrash(now: Long): List<TrashRow> = read { db ->
+        db.query(TABLE_TRASH, null, "expires_at > ?", arrayOf(now.toString()), null, null, "deleted_at DESC")
+            .use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toTrashRow()) } }
+    }
+
+    @Synchronized
+    fun listExpiredTrash(now: Long): List<TrashRow> = read { db ->
+        db.query(TABLE_TRASH, null, "expires_at <= ?", arrayOf(now.toString()), null, null, "deleted_at ASC")
+            .use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toTrashRow()) } }
+    }
+
+    @Synchronized
+    fun findTrash(id: String): TrashRow? = read { db ->
+        db.query(TABLE_TRASH, null, "$COL_ID = ?", arrayOf(id), null, null, null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.toTrashRow() else null
+        }
+    }
+
+    @Synchronized
+    fun deleteTrashRow(id: String): Boolean = write { db ->
+        db.delete(TABLE_TRASH, "$COL_ID = ?", arrayOf(id)) > 0
+    }
+
+    private fun Cursor.toTrashRow(): TrashRow = TrashRow(
+        id = getString(getColumnIndexOrThrow(COL_ID)),
+        downloadId = getString(getColumnIndexOrThrow("download_id")),
+        fileName = getString(getColumnIndexOrThrow("file_name")),
+        mimeType = getString(getColumnIndexOrThrow("mime_type")),
+        mediaType = getString(getColumnIndexOrThrow("media_type")),
+        fileSize = getLong(getColumnIndexOrThrow(COL_FILE_SIZE)),
+        deletedAt = getLong(getColumnIndexOrThrow("deleted_at")),
+        expiresAt = getLong(getColumnIndexOrThrow("expires_at")),
+        recoverable = getInt(getColumnIndexOrThrow("recoverable")) == 1,
+    )
+
     companion object {
         const val DATABASE_NAME = "hd_status_saver.db"
-        const val DATABASE_VERSION = 2
+        const val DATABASE_VERSION = 3
 
         private const val TABLE_DOWNLOADS = "downloads"
         private const val TABLE_FAVORITES = "favorites"
         private const val TABLE_SETTINGS = "storage_settings"
         private const val TABLE_IMPORTS = "imports"
+        private const val TABLE_COLLECTIONS = "collections"
+        private const val TABLE_COLLECTION_ITEMS = "collection_items"
+        private const val TABLE_TRASH = "trash"
 
         private const val COL_ID = "id"
         private const val COL_ORIGINAL_NAME = "original_file_name"
@@ -346,6 +500,45 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
                 db.execSQL("CREATE INDEX idx_imports_added_at ON $TABLE_IMPORTS($COL_ADDED_AT DESC)")
             },
             // v2 — Phase 3 studio outputs are downloads too, with their category recorded.
+            3 to { db ->
+                db.execSQL(
+                    """
+                    CREATE TABLE $TABLE_COLLECTIONS (
+                        $COL_ID TEXT PRIMARY KEY NOT NULL,
+                        name TEXT NOT NULL,
+                        cover_uri TEXT,
+                        $COL_CREATED_AT INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL
+                    )
+                    """,
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE $TABLE_COLLECTION_ITEMS (
+                        collection_id TEXT NOT NULL,
+                        media_id TEXT NOT NULL,
+                        $COL_ADDED_AT INTEGER NOT NULL,
+                        PRIMARY KEY (collection_id, media_id),
+                        FOREIGN KEY (collection_id) REFERENCES $TABLE_COLLECTIONS ($COL_ID) ON DELETE CASCADE
+                    )
+                    """,
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE $TABLE_TRASH (
+                        $COL_ID TEXT PRIMARY KEY NOT NULL,
+                        download_id TEXT NOT NULL,
+                        file_name TEXT NOT NULL,
+                        mime_type TEXT NOT NULL,
+                        media_type TEXT NOT NULL,
+                        $COL_FILE_SIZE INTEGER NOT NULL DEFAULT 0,
+                        deleted_at INTEGER NOT NULL,
+                        expires_at INTEGER NOT NULL,
+                        recoverable INTEGER NOT NULL DEFAULT 0
+                    )
+                    """,
+                )
+            },
             2 to { db ->
                 db.execSQL("ALTER TABLE $TABLE_DOWNLOADS ADD COLUMN $COL_CREATION_CATEGORY TEXT")
                 db.execSQL("ALTER TABLE $TABLE_DOWNLOADS ADD COLUMN $COL_TOOL TEXT")

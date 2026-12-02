@@ -2,6 +2,10 @@ import { Capacitor } from '@capacitor/core';
 
 import { StatusSaver } from '../native/status-saver.plugin';
 import type {
+  AdConsentOutcome,
+  AdRuntimeState,
+  BiometricState,
+  CollectionRecordDto,
   DeleteOutcome,
   DownloadBatchDto,
   DownloadOutcomeDto,
@@ -13,9 +17,11 @@ import type {
   ImportedSelection,
   MediaFileInfo,
   ScanOutcome,
+  NotificationState,
   ShareItem,
   StatusMediaDto,
   StorageUsage,
+  TrashRecordDto,
 } from '../native/status-saver.types';
 import type { MediaEngine } from './media-engine';
 
@@ -156,6 +162,93 @@ export class NativeMediaEngine implements MediaEngine {
   async favorites(): Promise<readonly string[]> {
     const result = await StatusSaver.listFavorites();
     return result.ids;
+  }
+
+  async collections(): Promise<readonly CollectionRecordDto[]> {
+    const result = await StatusSaver.listCollections();
+    return result.items;
+  }
+
+  saveCollection(collection: CollectionRecordDto): Promise<boolean> {
+    return StatusSaver.saveCollection({
+      id: collection.id,
+      name: collection.name,
+      coverUri: collection.coverUri,
+      itemIds: [...collection.itemIds],
+    }).then((result) => result.saved);
+  }
+
+  deleteCollection(id: string): Promise<boolean> {
+    return StatusSaver.deleteCollection({ id }).then((result) => result.removed);
+  }
+
+  async trash(): Promise<readonly TrashRecordDto[]> {
+    const result = await StatusSaver.listTrash();
+    return result.items;
+  }
+
+  trashDownload(id: string): Promise<TrashRecordDto> {
+    return StatusSaver.trashDownload({ id }).then((result) => result.record);
+  }
+
+  restoreTrash(id: string): Promise<boolean> {
+    return StatusSaver.restoreTrash({ id }).then((result) => result.restored);
+  }
+
+  deleteTrash(id: string): Promise<boolean> {
+    return StatusSaver.deleteTrash({ id }).then((result) => result.deleted);
+  }
+
+  emptyTrash(): Promise<number> {
+    return StatusSaver.emptyTrash().then((result) => result.deleted);
+  }
+
+  clearTemporaryFiles(): Promise<number> {
+    return StatusSaver.clearTemporaryFiles().then((result) => result.freedBytes);
+  }
+
+  shareText(text: string, subject?: string): Promise<boolean> {
+    return StatusSaver.shareText({ text, subject }).then((result) => result.shared);
+  }
+
+  notificationState(): Promise<NotificationState> {
+    return StatusSaver.notificationsState();
+  }
+
+  requestNotificationPermission(): Promise<NotificationState> {
+    return StatusSaver.requestNotificationPermission();
+  }
+
+  setNotificationsEnabled(enabled: boolean): Promise<boolean> {
+    return StatusSaver.setNotificationsEnabled({ enabled }).then((result) => result.applied);
+  }
+
+  appLockAvailable(): Promise<BiometricState> {
+    return StatusSaver.appLockAvailable();
+  }
+
+  appLockAuthenticate(): Promise<boolean> {
+    return StatusSaver.appLockAuthenticate().then((result) => result.unlocked);
+  }
+
+  adsState(): Promise<AdRuntimeState> {
+    return StatusSaver.adsState();
+  }
+
+  requestAdConsent(): Promise<AdConsentOutcome> {
+    return StatusSaver.requestAdConsent();
+  }
+
+  initializeAds(): Promise<boolean> {
+    return StatusSaver.initializeAds().then((result) => result.initialized);
+  }
+
+  showAdBanner(placement: string, unitId: string): Promise<{ shown: boolean; reason?: string }> {
+    return StatusSaver.showAdBanner({ placement, unitId });
+  }
+
+  hideAdBanner(): Promise<void> {
+    return StatusSaver.hideAdBanner().then(() => undefined);
   }
 
   fileInfo(uri: string, mimeType: string | undefined, withDuration: boolean): Promise<MediaFileInfo> {

@@ -6,7 +6,7 @@ export const APP_BRAND = 'HD Status Saver';
 export const APP_BRAND_SHORT = 'HD';
 export const APP_TAGLINE = 'Save. Create. Share.';
 export const APP_VERSION = '1.0.0';
-export const APP_PHASE = 'Phase 4';
+export const APP_PHASE = 'Phase 5';
 
 /** localStorage namespaces — prefixed so they never collide on the web. */
 export const STORAGE_KEYS = {
@@ -17,5 +17,9 @@ export const STORAGE_KEYS = {
   saved: 'hds.saved',
   preferences: 'hds.preferences',
   collections: 'hds.collections',
+  collectionsV2: 'hds.collections.v2',
+  searchHistory: 'hds.search-history',
+  recentViews: 'hds.recent-views',
+  onboarding: 'hds.onboarding',
   navCollapsed: 'hds.nav-collapsed',
 } as const;

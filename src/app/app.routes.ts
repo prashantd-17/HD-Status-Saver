@@ -9,6 +9,12 @@ import { AppShell } from './layout/app-shell';
  */
 export const routes: Routes = [
   {
+    path: 'onboarding',
+    title: 'Welcome · HD Status Saver',
+    loadComponent: () =>
+      import('./features/onboarding/onboarding.page').then((m) => m.OnboardingPage),
+  },
+  {
     path: '',
     component: AppShell,
     children: [
@@ -29,6 +35,49 @@ export const routes: Routes = [
         title: 'Create · HD Status Saver',
         loadComponent: () =>
           import('./features/create/create-studio.page').then((m) => m.CreateStudioPage),
+      },
+      {
+        path: 'library/collections',
+        title: 'Collections · HD Status Saver',
+        loadComponent: () =>
+          import('./features/library/collections.page').then((m) => m.CollectionsPage),
+      },
+      {
+        path: 'library/trash',
+        title: 'Recently deleted · HD Status Saver',
+        loadComponent: () => import('./features/library/trash.page').then((m) => m.TrashPage),
+      },
+      {
+        path: 'library/downloads',
+        title: 'Downloads · HD Status Saver',
+        loadComponent: () =>
+          import('./features/library/downloads.page').then((m) => m.DownloadsPage),
+      },
+      {
+        path: 'settings/preferences',
+        title: 'Preferences · HD Status Saver',
+        loadComponent: () =>
+          import('./features/settings/preferences.page').then((m) => m.PreferencesPage),
+      },
+      {
+        path: 'settings/storage',
+        title: 'Storage · HD Status Saver',
+        loadComponent: () => import('./features/settings/storage.page').then((m) => m.StoragePage),
+      },
+      {
+        path: 'settings/privacy',
+        title: 'Privacy · HD Status Saver',
+        loadComponent: () => import('./features/settings/privacy.page').then((m) => m.PrivacyPage),
+      },
+      {
+        path: 'settings/help',
+        title: 'Help · HD Status Saver',
+        loadComponent: () => import('./features/settings/help.page').then((m) => m.HelpPage),
+      },
+      {
+        path: 'settings/about',
+        title: 'About · HD Status Saver',
+        loadComponent: () => import('./features/settings/help.page').then((m) => m.HelpPage),
       },
       {
         path: 'library',

@@ -195,3 +195,57 @@ export const EMPTY_FOLDER_ACCESS: FolderAccessState = {
   needsRegrant: false,
   selectedAt: null,
 };
+
+
+/* ── Phase 5 ─────────────────────────────────────────────────────────────── */
+
+/** A user collection. Metadata only — media bytes always stay where they are. */
+export interface CollectionRecordDto {
+  readonly id: string;
+  readonly name: string;
+  readonly coverUri: string | null;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+  readonly itemIds: readonly string[];
+}
+
+/** A file the user deleted from the app's Library, held in app-private storage. */
+export interface TrashRecordDto {
+  readonly id: string;
+  readonly downloadId: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly mediaType: MediaKind;
+  readonly fileSize: number;
+  readonly deletedAt: number;
+  readonly expiresAt: number;
+  /** True when the app still holds a copy it can restore. */
+  readonly recoverable: boolean;
+}
+
+export interface NotificationState {
+  readonly supported: boolean;
+  /** Android 13+ requires a runtime permission; earlier versions do not. */
+  readonly permissionRequired: boolean;
+  readonly granted: boolean;
+}
+
+export interface BiometricState {
+  readonly available: boolean;
+  readonly reason?: string;
+}
+
+export interface AdRuntimeState {
+  readonly enabled: boolean;
+  readonly configured: boolean;
+  readonly initialised: boolean;
+  readonly consentRequired: boolean;
+  readonly consentObtained: boolean;
+}
+
+export interface AdConsentOutcome {
+  readonly required: boolean;
+  readonly obtained: boolean;
+  /** False when the UMP dependency is not present in the build. */
+  readonly supported: boolean;
+}

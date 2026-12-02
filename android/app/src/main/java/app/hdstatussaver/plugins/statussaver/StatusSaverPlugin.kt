@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.result.ActivityResult
+import app.hdstatussaver.plugins.statussaver.db.CollectionRow
 import app.hdstatussaver.plugins.statussaver.db.DownloadRecord
 import app.hdstatussaver.plugins.statussaver.db.FavoriteRecord
 import app.hdstatussaver.plugins.statussaver.db.ImportRecord
@@ -48,6 +49,10 @@ import java.util.concurrent.Executors
         Permission(
             alias = StatusSaverPlugin.LEGACY_STORAGE_ALIAS,
             strings = [Manifest.permission.WRITE_EXTERNAL_STORAGE],
+        ),
+        Permission(
+            alias = StatusSaverPlugin.NOTIFICATIONS_ALIAS,
+            strings = [Manifest.permission.POST_NOTIFICATIONS],
         ),
     ],
 )
@@ -1036,6 +1041,339 @@ class StatusSaverPlugin : Plugin() {
         )
     }
 
+
+    /* ── Phase 5: collections ───────────────────────────────────────────── */
+
+    @PluginMethod
+    fun listCollections(call: PluginCall) {
+        io.execute {
+            try {
+                val items = JSArray()
+                for (row in db.listCollections()) {
+                    items.put(
+                        JSObject()
+                            .put("id", row.id)
+                            .put("name", row.name)
+                            .put("coverUri", row.coverUri)
+                            .put("createdAt", row.createdAt)
+                            .put("updatedAt", row.updatedAt)
+                            .put("itemIds", JSArray(row.itemIds)),
+                    )
+                }
+                call.resolve(JSObject().put("items", items))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun saveCollection(call: PluginCall) {
+        val id = call.getString("id")
+        val name = call.getString("name")
+        if (id.isNullOrBlank() || name.isNullOrBlank()) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Collection id and name are required"))
+            return
+        }
+        val itemIds = call.getArray("itemIds")?.toList()?.mapNotNull { it?.toString() } ?: emptyList()
+        io.execute {
+            try {
+                val now = System.currentTimeMillis()
+                val existing = db.listCollections().firstOrNull { it.id == id }
+                val saved = db.saveCollection(
+                    CollectionRow(
+                        id = id,
+                        name = name.take(60),
+                        coverUri = call.getString("coverUri"),
+                        createdAt = existing?.createdAt ?: now,
+                        updatedAt = now,
+                        itemIds = itemIds,
+                    ),
+                )
+                call.resolve(JSObject().put("saved", saved))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun deleteCollection(call: PluginCall) {
+        val id = call.getString("id")
+        if (id.isNullOrBlank()) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"id\""))
+            return
+        }
+        io.execute {
+            try {
+                call.resolve(JSObject().put("removed", db.deleteCollection(id)))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    /* ── Phase 5: recently deleted ──────────────────────────────────────── */
+
+    @PluginMethod
+    fun listTrash(call: PluginCall) {
+        io.execute {
+            try {
+                trashStore.purgeExpired()
+                val items = JSArray()
+                for (row in db.listTrash(System.currentTimeMillis())) {
+                    items.put(
+                        JSObject()
+                            .put("id", row.id)
+                            .put("downloadId", row.downloadId)
+                            .put("fileName", row.fileName)
+                            .put("mimeType", row.mimeType)
+                            .put("mediaType", row.mediaType)
+                            .put("fileSize", row.fileSize)
+                            .put("deletedAt", row.deletedAt)
+                            .put("expiresAt", row.expiresAt)
+                            .put("recoverable", row.recoverable),
+                    )
+                }
+                call.resolve(JSObject().put("items", items))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun trashDownload(call: PluginCall) {
+        val id = call.getString("id")
+        if (id.isNullOrBlank()) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"id\""))
+            return
+        }
+        val retention = call.getInt("retentionDays") ?: DEFAULT_TRASH_DAYS
+        io.execute {
+            try {
+                val row = trashStore.move(id, retention)
+                call.resolve(
+                    JSObject().put(
+                        "record",
+                        JSObject()
+                            .put("id", row.id)
+                            .put("downloadId", row.downloadId)
+                            .put("fileName", row.fileName)
+                            .put("mimeType", row.mimeType)
+                            .put("mediaType", row.mediaType)
+                            .put("fileSize", row.fileSize)
+                            .put("deletedAt", row.deletedAt)
+                            .put("expiresAt", row.expiresAt)
+                            .put("recoverable", row.recoverable),
+                    ),
+                )
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun restoreTrash(call: PluginCall) {
+        val id = call.getString("id")
+        if (id.isNullOrBlank()) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"id\""))
+            return
+        }
+        io.execute {
+            try {
+                call.resolve(JSObject().put("restored", trashStore.restore(id)))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun deleteTrash(call: PluginCall) {
+        val id = call.getString("id")
+        if (id.isNullOrBlank()) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"id\""))
+            return
+        }
+        io.execute {
+            try {
+                call.resolve(JSObject().put("deleted", trashStore.purge(id)))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    @PluginMethod
+    fun emptyTrash(call: PluginCall) {
+        io.execute {
+            try {
+                call.resolve(JSObject().put("deleted", trashStore.empty()))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            }
+        }
+    }
+
+    /* ── Phase 5: housekeeping, sharing, notifications ─────────────────── */
+
+    @PluginMethod
+    fun clearTemporaryFiles(call: PluginCall) {
+        io.execute {
+            var freed = 0L
+            val cacheDir = context.cacheDir
+            cacheDir.listFiles()?.forEach { file ->
+                val size = file.walkBottomUp().filter { it.isFile }.sumOf { it.length() }
+                if (file.deleteRecursively()) freed += size
+            }
+            call.resolve(JSObject().put("freedBytes", freed))
+        }
+    }
+
+    @PluginMethod
+    fun shareText(call: PluginCall) {
+        val text = call.getString("text")
+        if (text.isNullOrBlank()) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"text\""))
+            return
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+            call.getString("subject")?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
+        }
+        val chooser = Intent.createChooser(intent, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(chooser)
+            call.resolve(JSObject().put("shared", true))
+        } catch (_: Exception) {
+            call.rejectWith(PluginFailure(ErrorCode.NO_SHARE_TARGET, "No share target"))
+        }
+    }
+
+    @PluginMethod
+    fun notificationsState(call: PluginCall) {
+        AppNotifications.ensureChannels(context)
+        call.resolve(notificationStateObject())
+    }
+
+    @PluginMethod
+    fun requestNotificationPermission(call: PluginCall) {
+        if (!AppNotifications.permissionRequired() || AppNotifications.granted(context)) {
+            call.resolve(notificationStateObject())
+            return
+        }
+        requestPermissionForAlias(NOTIFICATIONS_ALIAS, call, "notificationsPermissionCallback")
+    }
+
+    @PermissionCallback
+    private fun notificationsPermissionCallback(call: PluginCall) {
+        AppNotifications.setEnabled(AppNotifications.granted(context))
+        call.resolve(notificationStateObject())
+    }
+
+    @PluginMethod
+    fun setNotificationsEnabled(call: PluginCall) {
+        val enabled = call.getBoolean("enabled") ?: false
+        AppNotifications.setEnabled(enabled)
+        call.resolve(JSObject().put("applied", AppNotifications.isEnabled()))
+    }
+
+    @PluginMethod
+    fun appLockAvailable(call: PluginCall) {
+        val host = activity
+        if (host == null) {
+            call.resolve(JSObject().put("available", false).put("reason", "no-activity"))
+            return
+        }
+        val (available, reason) = BiometricGate.availability(host)
+        call.resolve(JSObject().put("available", available).put("reason", reason))
+    }
+
+    @PluginMethod
+    fun appLockAuthenticate(call: PluginCall) {
+        val host = activity
+        if (host == null) {
+            call.resolve(JSObject().put("unlocked", false))
+            return
+        }
+        val started = BiometricGate.authenticate(
+            host,
+            call.getString("title") ?: "Unlock HD Status Saver",
+            call.getString("cancel") ?: "Cancel",
+        ) { unlocked -> call.resolve(JSObject().put("unlocked", unlocked)) }
+        if (!started) call.resolve(JSObject().put("unlocked", false))
+    }
+
+    /* ── Phase 5: advertising (compiled in, switched off) ───────────────── */
+
+    @PluginMethod
+    fun adsState(call: PluginCall) {
+        val controller = adsController()
+        call.resolve(JSObject(controller.state()))
+    }
+
+    @PluginMethod
+    fun requestAdConsent(call: PluginCall) {
+        val controller = adsController()
+        if (controller == null) {
+            call.resolve(
+                JSObject().put("required", false).put("obtained", false).put("supported", false),
+            )
+            return
+        }
+        controller.requestConsent { required, obtained, supported ->
+            call.resolve(
+                JSObject().put("required", required).put("obtained", obtained).put("supported", supported),
+            )
+        }
+    }
+
+    @PluginMethod
+    fun initializeAds(call: PluginCall) {
+        val controller = adsController()
+        if (controller == null) {
+            call.resolve(JSObject().put("initialized", false))
+            return
+        }
+        controller.initialize { initialized -> call.resolve(JSObject().put("initialized", initialized)) }
+    }
+
+    @PluginMethod
+    fun showAdBanner(call: PluginCall) {
+        val placement = call.getString("placement")
+        val unitId = call.getString("unitId")
+        val controller = adsController()
+        if (controller == null || placement.isNullOrBlank() || unitId.isNullOrBlank()) {
+            call.resolve(JSObject().put("shown", false).put("reason", "disabled"))
+            return
+        }
+        val shown = controller.showBanner(placement, unitId)
+        call.resolve(JSObject().put("shown", shown).put("reason", if (shown) "shown" else "unavailable"))
+    }
+
+    @PluginMethod
+    fun hideAdBanner(call: PluginCall) {
+        adsController()?.hideBanner()
+        call.resolve(JSObject().put("hidden", true))
+    }
+
+    private fun adsController(): AdsController? {
+        val host = activity ?: return null
+        if (adsControllerInstance == null) adsControllerInstance = AdsController(host)
+        return adsControllerInstance
+    }
+
+    private fun notificationStateObject(): JSObject = JSObject()
+        .put("supported", AppNotifications.supported())
+        .put("permissionRequired", AppNotifications.permissionRequired())
+        .put("granted", AppNotifications.granted(context))
+
+    private val trashStore: TrashStore
+        get() = TrashStore(context, db)
+
     private fun mediaUris(call: PluginCall): List<Pair<String, String>> {
         val single = call.getString("uri")
         if (!single.isNullOrBlank()) {
@@ -1172,6 +1510,10 @@ class StatusSaverPlugin : Plugin() {
 
     companion object {
         const val LEGACY_STORAGE_ALIAS = "storageLegacy"
+        const val NOTIFICATIONS_ALIAS = "notifications"
+        private const val DEFAULT_TRASH_DAYS = 7
+        @Volatile
+        private var adsControllerInstance: AdsController? = null
         private const val CREATION_VIDEO = "edited-video"
         private const val CREATION_PHOTO = "edited-photo"
     }
