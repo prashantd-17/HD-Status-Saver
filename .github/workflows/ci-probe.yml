@@ -1,0 +1,60 @@
+name: CI probe
+
+# Temporary diagnostic workflow: asks Google Maven which versions of the coordinates the
+# Android build declares actually exist, and writes the answer into the body of a
+# `ci-probe` release so it can be read without access to the run's logs.
+#
+# Triggered by pushing a `probe-*` tag. Delete this file (and the release) once the
+# dependency versions in android/app/build.gradle are confirmed.
+
+on:
+  push:
+    tags:
+      - 'probe-*'
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Query Google Maven
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          out="${RUNNER_TEMP}/probe.txt"
+          : > "$out"
+          for coord in \
+            com/google/android/ump/user-messaging-platform \
+            com/google/android/gms/play-services-ads \
+            com/google/mlkit/text-recognition \
+            com/google/mlkit/text-recognition-devanagari \
+            androidx/biometric/biometric \
+            androidx/core/core-splashscreen \
+            androidx/appcompat/appcompat ; do
+            echo "== $coord" >> "$out"
+            if body=$(curl -sf --max-time 30 "https://dl.google.com/dl/android/maven2/${coord}/maven-metadata.xml"); then
+              printf '%s\n' "$body" \
+                | grep -oE '<version>[^<]+</version>' \
+                | sed -e 's/<[^>]*>//g' \
+                | tail -n 15 \
+                | tr '\n' ' ' >> "$out"
+              echo >> "$out"
+            else
+              echo "(maven-metadata.xml not reachable)" >> "$out"
+            fi
+          done
+          echo "--- declared in build.gradle ---" >> "$out"
+          grep -E 'implementation\(?"(com\.google|androidx)' android/app/build.gradle >> "$out" || true
+          cat "$out"
+
+          gh release view ci-probe > /dev/null 2>&1 \
+            || gh release create ci-probe --prerelease --title "CI probe (temporary)" --notes "-"
+          gh release edit ci-probe --notes-file "$out"
+          gh release view ci-probe --json url --jq .url
