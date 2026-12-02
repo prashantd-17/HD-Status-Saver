@@ -1333,6 +1333,50 @@ class StatusSaverPlugin : Plugin() {
         if (!started) call.resolve(JSObject().put("unlocked", false))
     }
 
+    /* ── System bars ───────────────────────────────────────────────────── */
+
+    /**
+     * Paints the status and navigation bars to match the app theme and flips the icon
+     * brightness, so the clock, battery and gesture pill stay legible in both themes.
+     *
+     * From targetSdk 35 Android draws the WebView edge-to-edge; the web layer owns the top
+     * inset (env(safe-area-inset-top) on the header) and this owns appearance only. Called
+     * by SystemBarsService on every theme resolution, including at startup.
+     */
+    @PluginMethod
+    fun setSystemBars(call: PluginCall) {
+        val light = call.getBoolean("light") ?: true
+        activity?.runOnUiThread {
+            val host = activity ?: return@runOnUiThread
+            val window = host.window
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                @Suppress("DEPRECATION")
+                window.statusBarColor = android.graphics.Color.TRANSPARENT
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = applyBarFlags(
+                    window.decorView.systemUiVisibility,
+                    light,
+                )
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                @Suppress("DEPRECATION")
+                run { window.navigationBarColor = android.graphics.Color.TRANSPARENT }
+            }
+        }
+        call.resolve()
+    }
+
+    private fun applyBarFlags(current: Int, light: Boolean): Int {
+        var flags = current
+        val status = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        flags = if (light) flags or status else flags and status.inv()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val navigation = android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            flags = if (light) flags or navigation else flags and navigation.inv()
+        }
+        return flags
+    }
+
     /* ── Advertising: compiled in, switched off ────────────────────────── */
 
     // The controller is created lazily and may legitimately be absent (no activity attached).

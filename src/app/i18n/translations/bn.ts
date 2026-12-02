@@ -36,7 +36,6 @@ export const bn: TranslationDict = {
   'common.of': '{total}-এর {current}',
   'common.items': '{count}টি আইটেম',
   'common.demoBuild': 'ডেমো বিল্ড',
-  'common.phase': 'ধাপ ২',
 
   'nav.home': 'হোম',
   'nav.statuses': 'স্ট্যাটাস',
@@ -117,8 +116,6 @@ export const bn: TranslationDict = {
   'statuses.selectedCount': '{count}টি বাছা হয়েছে',
   'statuses.selectionHint': 'বাছতে আইটেমে ট্যাপ করুন',
   'statuses.downloadSelected': '{count}টি সেভ করুন',
-  'statuses.stateDemo': 'UI অবস্থা দেখুন',
-  'statuses.stateDemoHint': 'পর্যায় ১-এ নমুনা মিডিয়া আছে। প্রতিটি ডিজাইন করা অবস্থা দেখতে একটি বেছে নিন।',
   'statuses.state.ready': 'স্ট্যাটাস পাওয়া গেছে',
   'statuses.state.loading': 'লোড হচ্ছে',
   'statuses.state.empty': 'স্ট্যাটাস নেই',
@@ -351,11 +348,8 @@ export const bn: TranslationDict = {
   'settings.rateDesc': 'একটি ছোট রিভিউ অনেক সাহায্য করে।',
   'settings.about': 'অ্যাপ সম্পর্কে',
   'settings.version': 'অ্যাপ সংস্করণ',
-  'settings.versionValue': '1.0.0 · পর্যায় ১',
   'settings.whatsNew': 'নতুন কী আছে',
   'settings.licenses': 'ওপেন-সোর্স লাইসেন্স',
-  'settings.phaseNote':
-    'ধাপ ২: আসল স্ট্যাটাস শনাক্তকরণ, গ্যালারিতে সংরক্ষণ, শেয়ার এবং ডাউনলোড ইতিহাস। সম্পাদনার সরঞ্জাম পরের সংস্করণে আসবে।',
   'settings.demoNote': 'আপনার পছন্দ শুধু এই ডিভাইসে থাকে।',
   'settings.madeIn': 'ভারতে ডিজাইন ও তৈরি।',
   'settings.langChanged': 'ভাষা বদলেছে',
@@ -372,7 +366,7 @@ export const bn: TranslationDict = {
   'dialog.newCollectionTitle': 'নতুন কালেকশন',
   'dialog.newCollectionBody': 'পরে চেনা যাবে এমন একটি নাম দিন।',
   'dialog.createCollection': 'কালেকশন তৈরি করুন',
-  'dialog.whatsNewTitle': 'পর্যায় ১-এ নতুন কী',
+  'dialog.whatsNewTitle': 'নতুন কী আছে',
   'dialog.whatsNewBody':
     'আপনার স্ট্যাটাস ফোল্ডার বাছুন, আসল স্ট্যাটাস স্ক্যান করুন, ছবি ও ভিডিও দেখুন, অগ্রগতিসহ গ্যালারিতে সংরক্ষণ করুন, Android থেকে শেয়ার করুন এবং ফোনে ডাউনলোড ইতিহাস রাখুন।',
   'dialog.licensesTitle': 'ওপেন-সোর্স লাইসেন্স',

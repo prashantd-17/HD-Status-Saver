@@ -125,13 +125,24 @@ textarea {
 }
 
 /* -- Focus ---------------------------------------------------------------- */
+/*
+ * Focus — one technique for the whole product.
+ *
+ * Every focus indicator is an `outline` of `--focus-width` at `--focus-offset`, in
+ * `--c-focus-ring`. Components must not add a second ring (a box-shadow halo, or an outline
+ * on both a wrapper and its child): doubling is what produced the heavy dark borders around
+ * cards, chips and tool tiles in the device screenshots.
+ *
+ * `:focus` is cleared because Android leaves a tapped element focused; only
+ * `:focus-visible` (keyboard/AT) paints anything.
+ */
 :focus {
   outline: none;
 }
 
 :focus-visible {
-  outline: 2px solid var(--c-focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--c-focus-ring);
+  outline-offset: var(--focus-offset);
   border-radius: var(--r-xs);
 }
 
@@ -278,10 +289,23 @@ ion-modal::part(backdrop) {
   overflow: hidden;
 }
 
+/*
+ * Skip link.
+ *
+ * Defect (device screenshots): "Skip to main content" sat at the top of every screen.
+ * Cause: the link was revealed by `:focus-visible` alone, and Android's WebView gives
+ * initial focus to the first focusable element in the document — which is this link. So it
+ * matched `:focus-visible` on load, for every user, on every screen.
+ *
+ * It is now revealed by an explicit keyboard-modality flag (`html.is-keyboard`, set on the
+ * first Tab and cleared on any pointer input), never by focus alone. That keeps the link
+ * focusable and announced by screen readers — the accessibility contract — while making it
+ * impossible for a touch device to show it by accident.
+ */
 .u-skip-link {
   position: fixed;
-  inset-block-start: var(--sp-2);
-  inset-inline-start: var(--sp-2);
+  inset-block-start: calc(var(--sp-2) + env(safe-area-inset-top, 0px));
+  inset-inline-start: calc(var(--sp-2) + env(safe-area-inset-left, 0px));
   z-index: var(--z-toast);
   padding: var(--sp-2) var(--sp-4);
   border-radius: var(--r-pill);
@@ -289,11 +313,19 @@ ion-modal::part(backdrop) {
   color: var(--c-on-primary);
   font-size: var(--fs-sm);
   font-weight: var(--fw-semibold);
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  pointer-events: none;
   transform: translateY(-200%);
-  transition: transform var(--dur-2) var(--ease-out);
+  transition:
+    transform var(--dur-2) var(--ease-out),
+    opacity var(--dur-2) var(--ease-out);
 }
 
-.u-skip-link:focus-visible {
+html.is-keyboard .u-skip-link:focus,
+html.is-keyboard .u-skip-link:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
   transform: translateY(0);
 }
 
@@ -314,7 +346,8 @@ ion-modal::part(backdrop) {
   width: 100%;
   max-width: var(--content-max);
   margin-inline: auto;
-  padding-inline: var(--gutter);
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
+    max(var(--gutter), env(safe-area-inset-right, 0px));
   padding-block-end: clamp(var(--sp-8), 8vh, var(--sp-11));
 }
 

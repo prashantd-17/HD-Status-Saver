@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { APP_VERSION } from '../../core/constants';
 import { findTool } from '../../core/data/tools.data';
+import { MEDIA_ENGINE } from '../../core/engine/media-engine';
 import type { MediaItem } from '../../core/models/media.model';
 import type { Tool } from '../../core/models/tool.model';
 import { MediaStore } from '../../core/services/media-store';
@@ -48,6 +50,10 @@ const QUICK_UTILITIES: readonly { id: string; labelKey: TranslationKey }[] = [
 })
 export class HomePage {
   protected readonly i18n = inject(TranslationService);
+  protected readonly version = APP_VERSION;
+  private readonly engine = inject(MEDIA_ENGINE);
+  /** True only when the Kotlin engine is actually driving the app. */
+  protected readonly onDevice = computed(() => this.engine.isNative);
   protected readonly statuses = inject(StatusStore);
   protected readonly media = inject(MediaStore);
   private readonly preview = inject(PreviewService);

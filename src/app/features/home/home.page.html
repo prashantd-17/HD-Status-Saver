@@ -157,5 +157,14 @@
     <span>{{ i18n.t('home.privacyNote') }}</span>
   </p>
 
-  <p class="home__demo">{{ i18n.t('common.demoBuild') }} · {{ i18n.t('common.phase') }}</p>
+  <!--
+    Truthful footer. On Android the real native engine is running, so there is nothing to
+    disclaim and the version is the only useful line. "Demo build" appears only in a browser,
+    where sample media really is all there is — and never on the shipped app.
+  -->
+  @if (onDevice()) {
+    <p class="home__demo">{{ version }}</p>
+  } @else {
+    <p class="home__demo">{{ i18n.t('statuses.folder.demo') }}</p>
+  }
 </div>

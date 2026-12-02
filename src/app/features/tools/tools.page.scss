@@ -27,8 +27,17 @@
   overflow-x: auto;
   scrollbar-width: none;
   margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
+  /* Full-bleed strip: ends align with the page gutter, and the extra trailing space means
+     the last chip is never half-cut at the right edge. */
+  padding-inline: var(--gutter) calc(var(--gutter) + var(--sp-5));
   padding-block: 2px;
+  scroll-padding-inline: var(--gutter);
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.tools__chips > * {
+  scroll-snap-align: start;
 }
 
 .tools__chips::-webkit-scrollbar {

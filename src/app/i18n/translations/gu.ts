@@ -36,7 +36,6 @@ export const gu: TranslationDict = {
   'common.of': '{total} માંથી {current}',
   'common.items': '{count} આઇટમ',
   'common.demoBuild': 'ડેમો બિલ્ડ',
-  'common.phase': 'તબક્કો ૨',
 
   'nav.home': 'હોમ',
   'nav.statuses': 'સ્ટેટસ',
@@ -117,8 +116,6 @@ export const gu: TranslationDict = {
   'statuses.selectedCount': '{count} પસંદ કરેલા',
   'statuses.selectionHint': 'પસંદ કરવા આઇટમ પર ટેપ કરો',
   'statuses.downloadSelected': '{count} સાચવો',
-  'statuses.stateDemo': 'UI સ્થિતિઓ જુઓ',
-  'statuses.stateDemoHint': 'ફેઝ 1 માં નમૂનાનું મીડિયા છે. દરેક ડિઝાઇન કરેલી સ્થિતિ જોવા એક પસંદ કરો.',
   'statuses.state.ready': 'સ્ટેટસ ઉપલબ્ધ',
   'statuses.state.loading': 'લોડ થઈ રહ્યું છે',
   'statuses.state.empty': 'સ્ટેટસ નથી',
@@ -351,11 +348,8 @@ export const gu: TranslationDict = {
   'settings.rateDesc': 'એક નાનું રિવ્યૂ ઘણું મદદ કરે છે.',
   'settings.about': 'એપ વિશે',
   'settings.version': 'એપ આવૃત્તિ',
-  'settings.versionValue': '1.0.0 · ફેઝ 1',
   'settings.whatsNew': 'નવું શું છે',
   'settings.licenses': 'ઓપન-સોર્સ લાઇસન્સ',
-  'settings.phaseNote':
-    'તબક્કો ૨: ખરા સ્ટેટસની ઓળખ, ગેલેરીમાં સાચવવું, શેર કરવું અને ડાઉનલોડ ઇતિહાસ. સંપાદન સાધનો આગલી આવૃત્તિમાં આવશે.',
   'settings.demoNote': 'તમારી પસંદ ફક્ત આ ડિવાઇસ પર સચવાય છે.',
   'settings.madeIn': 'ભારતમાં ડિઝાઇન અને બનાવેલું.',
   'settings.langChanged': 'ભાષા બદલાઈ',
@@ -372,7 +366,7 @@ export const gu: TranslationDict = {
   'dialog.newCollectionTitle': 'નવું કલેક્શન',
   'dialog.newCollectionBody': 'પછી ઓળખી શકાય એવું નામ આપો.',
   'dialog.createCollection': 'કલેક્શન બનાવો',
-  'dialog.whatsNewTitle': 'ફેઝ 1 માં નવું શું છે',
+  'dialog.whatsNewTitle': 'નવું શું છે',
   'dialog.whatsNewBody':
     'તમારું સ્ટેટસ ફોલ્ડર પસંદ કરો, ખરા સ્ટેટસ સ્કેન કરો, ફોટા અને વિડિયો જુઓ, પ્રગતિ સાથે ગેલેરીમાં સાચવો, Android થી શેર કરો અને ફોનમાં ડાઉનલોડ ઇતિહાસ રાખો.',
   'dialog.licensesTitle': 'ઓપન-સોર્સ લાઇસન્સ',

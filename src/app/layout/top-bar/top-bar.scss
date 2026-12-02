@@ -10,8 +10,13 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--sp-3);
-  min-block-size: var(--topbar-h);
-  padding-inline: var(--gutter);
+  /* Android 15 enforces edge-to-edge for targetSdk 35, so the WebView draws under the
+     status bar. Without this inset the header sits beneath the clock and signal icons —
+     the "status icons overlap the app header" defect. */
+  min-block-size: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  padding-block-start: env(safe-area-inset-top, 0px);
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
+    max(var(--gutter), env(safe-area-inset-right, 0px));
   border-block-end: 1px solid var(--c-border);
   background: color-mix(in srgb, var(--c-bg) 92%, transparent);
   backdrop-filter: blur(12px);

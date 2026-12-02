@@ -36,7 +36,6 @@ export const mr: TranslationDict = {
   'common.of': '{total} पैकी {current}',
   'common.items': '{count} आयटम',
   'common.demoBuild': 'डेमो बिल्ड',
-  'common.phase': 'टप्पा २',
 
   'nav.home': 'होम',
   'nav.statuses': 'स्टेटस',
@@ -117,8 +116,6 @@ export const mr: TranslationDict = {
   'statuses.selectedCount': '{count} निवडले',
   'statuses.selectionHint': 'निवडण्यासाठी आयटमवर टॅप करा',
   'statuses.downloadSelected': '{count} सेव्ह करा',
-  'statuses.stateDemo': 'UI स्थिती पहा',
-  'statuses.stateDemoHint': 'फेज 1 मध्ये नमुना मीडिया आहे. प्रत्येक डिझाइन केलेली स्थिती पाहण्यासाठी एक निवडा.',
   'statuses.state.ready': 'स्टेटस उपलब्ध',
   'statuses.state.loading': 'लोड होत आहे',
   'statuses.state.empty': 'स्टेटस नाही',
@@ -351,11 +348,8 @@ export const mr: TranslationDict = {
   'settings.rateDesc': 'एक छोटा रिव्ह्यू खूप मदत करतो.',
   'settings.about': 'ॲपविषयी',
   'settings.version': 'ॲप आवृत्ती',
-  'settings.versionValue': '1.0.0 · फेज 1',
   'settings.whatsNew': 'नवीन काय आहे',
   'settings.licenses': 'ओपन-सोर्स परवाने',
-  'settings.phaseNote':
-    'टप्पा २: खऱ्या स्टेटसची ओळख, गॅलरीत साठवणे, शेअर करणे आणि डाउनलोड इतिहास. संपादन साधने पुढील आवृत्तीत येतील.',
   'settings.demoNote': 'तुमची निवड फक्त याच डिव्हाइसवर सेव्ह होते.',
   'settings.madeIn': 'भारतात डिझाइन आणि तयार केले.',
   'settings.langChanged': 'भाषा बदलली',
@@ -372,7 +366,7 @@ export const mr: TranslationDict = {
   'dialog.newCollectionTitle': 'नवीन कलेक्शन',
   'dialog.newCollectionBody': 'नंतर ओळखता येईल असे नाव द्या.',
   'dialog.createCollection': 'कलेक्शन तयार करा',
-  'dialog.whatsNewTitle': 'फेज 1 मध्ये नवीन काय आहे',
+  'dialog.whatsNewTitle': 'नवीन काय आहे',
   'dialog.whatsNewBody':
     'तुमचा स्टेटस फोल्डर निवडा, खऱ्या स्टेटस स्कॅन करा, फोटो आणि व्हिडिओ पहा, प्रगतीसह गॅलरीत साठवा, Android मधून शेअर करा आणि फोनमध्ये डाउनलोड इतिहास ठेवा.',
   'dialog.licensesTitle': 'ओपन-सोर्स परवाने',

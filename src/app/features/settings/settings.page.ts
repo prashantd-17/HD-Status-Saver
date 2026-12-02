@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { APP_BRAND, APP_PHASE, APP_VERSION } from '../../core/constants';
+import { APP_BRAND, APP_VERSION } from '../../core/constants';
 import { MEDIA_ENGINE } from '../../core/engine/media-engine';
 import { toEngineError } from '../../core/engine/engine-error';
 import { errorKeyFor } from '../../core/native/error-keys';
@@ -49,7 +49,6 @@ export class SettingsPage {
 
   protected readonly brand = APP_BRAND;
   protected readonly version = APP_VERSION;
-  protected readonly phase = APP_PHASE;
 
   protected readonly sheet = signal<SheetKind>(null);
   protected readonly feedbackText = signal('');

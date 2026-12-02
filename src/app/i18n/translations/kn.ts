@@ -36,7 +36,6 @@ export const kn: TranslationDict = {
   'common.of': '{total} ರಲ್ಲಿ {current}',
   'common.items': '{count} ಐಟಂಗಳು',
   'common.demoBuild': 'ಡೆಮೊ ಬಿಲ್ಡ್',
-  'common.phase': 'ಹಂತ 2',
 
   'nav.home': 'ಮುಖಪುಟ',
   'nav.statuses': 'ಸ್ಟೇಟಸ್',
@@ -117,8 +116,6 @@ export const kn: TranslationDict = {
   'statuses.selectedCount': '{count} ಆಯ್ಕೆಯಾಗಿದೆ',
   'statuses.selectionHint': 'ಆಯ್ಕೆಮಾಡಲು ಐಟಂ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ',
   'statuses.downloadSelected': '{count} ಉಳಿಸಿ',
-  'statuses.stateDemo': 'UI ಸ್ಥಿತಿಗಳನ್ನು ನೋಡಿ',
-  'statuses.stateDemoHint': 'ಹಂತ 1 ರಲ್ಲಿ ಮಾದರಿ ಮೀಡಿಯಾ ಇದೆ. ಪ್ರತಿ ವಿನ್ಯಾಸ ಸ್ಥಿತಿ ನೋಡಲು ಒಂದನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
   'statuses.state.ready': 'ಸ್ಟೇಟಸ್ ಲಭ್ಯ',
   'statuses.state.loading': 'ಲೋಡ್ ಆಗುತ್ತಿದೆ',
   'statuses.state.empty': 'ಸ್ಟೇಟಸ್ ಇಲ್ಲ',
@@ -351,11 +348,8 @@ export const kn: TranslationDict = {
   'settings.rateDesc': 'ಒಂದು ಚಿಕ್ಕ ವಿಮರ್ಶೆ ಬಹಳ ಸಹಾಯ ಮಾಡುತ್ತದೆ.',
   'settings.about': 'ಆ್ಯಪ್ ಬಗ್ಗೆ',
   'settings.version': 'ಆ್ಯಪ್ ಆವೃತ್ತಿ',
-  'settings.versionValue': '1.0.0 · ಹಂತ 1',
   'settings.whatsNew': 'ಹೊಸದೇನಿದೆ',
   'settings.licenses': 'ಓಪನ್-ಸೋರ್ಸ್ ಪರವಾನಗಿಗಳು',
-  'settings.phaseNote':
-    'ಹಂತ 2: ನಿಜವಾದ ಸ್ಟೇಟಸ್ ಪತ್ತೆ, ಗ್ಯಾಲರಿಯಲ್ಲಿ ಉಳಿಸುವಿಕೆ, ಹಂಚಿಕೆ ಮತ್ತು ಡೌನ್‌ಲೋಡ್ ಇತಿಹಾಸ. ಸಂಪಾದನಾ ಸಾಧನಗಳು ಮುಂದಿನ ಬಿಡುಗಡೆಯಲ್ಲಿ ಬರಲಿವೆ.',
   'settings.demoNote': 'ನಿಮ್ಮ ಆಯ್ಕೆಗಳು ಈ ಸಾಧನದಲ್ಲಿ ಮಾತ್ರ ಉಳಿಯುತ್ತವೆ.',
   'settings.madeIn': 'ಭಾರತದಲ್ಲಿ ವಿನ್ಯಾಸ ಮತ್ತು ತಯಾರಿ.',
   'settings.langChanged': 'ಭಾಷೆ ಬದಲಾಗಿದೆ',
@@ -372,7 +366,7 @@ export const kn: TranslationDict = {
   'dialog.newCollectionTitle': 'ಹೊಸ ಸಂಗ್ರಹ',
   'dialog.newCollectionBody': 'ನಂತರ ಗುರುತಿಸಬಹುದಾದ ಹೆಸರು ನೀಡಿ.',
   'dialog.createCollection': 'ಸಂಗ್ರಹ ರಚಿಸಿ',
-  'dialog.whatsNewTitle': 'ಹಂತ 1 ರಲ್ಲಿ ಹೊಸದೇನಿದೆ',
+  'dialog.whatsNewTitle': 'ಹೊಸದೇನಿದೆ',
   'dialog.whatsNewBody':
     'ನಿಮ್ಮ ಸ್ಟೇಟಸ್ ಫೋಲ್ಡರ್ ಆಯ್ಕೆಮಾಡಿ, ನಿಜವಾದ ಸ್ಟೇಟಸ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, ಚಿತ್ರ ಮತ್ತು ವೀಡಿಯೊ ನೋಡಿ, ಪ್ರಗತಿಯೊಂದಿಗೆ ಗ್ಯಾಲರಿಗೆ ಉಳಿಸಿ, Android ಮೂಲಕ ಹಂಚಿ ಮತ್ತು ಫೋನ್‌ನಲ್ಲಿ ಡೌನ್‌ಲೋಡ್ ಇತಿಹಾಸ ಇರಿಸಿ.',
   'dialog.licensesTitle': 'ಓಪನ್-ಸೋರ್ಸ್ ಪರವಾನಗಿಗಳು',
