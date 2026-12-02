@@ -1332,8 +1332,18 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun adsState(call: PluginCall) {
-        val controller = adsController()
-        call.resolve(JSObject(controller.state()))
+        // Ads are permanently disabled, so no controller is created; report that state
+        // explicitly instead of resolving a nullable call.
+        val state = adsController()?.state() ?: mapOf(
+            "enabled" to false,
+            "configured" to false,
+            "initialised" to false,
+            "consentRequired" to false,
+            "consentObtained" to false,
+        )
+        val result = JSObject()
+        state.forEach { (key, value) -> result.put(key, value) }
+        call.resolve(result)
     }
 
     @PluginMethod
