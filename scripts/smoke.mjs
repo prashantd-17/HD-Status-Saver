@@ -29,6 +29,15 @@ const ROUTES = [
   ['/studio/compress', 'Compress image'],
   ['/studio/convert', 'Convert image'],
   ['/studio/video', 'Video studio'],
+  ['/smart', 'Smart tools'],
+  ['/smart/ocr', 'Text from image'],
+  ['/smart/captions', 'Caption writer'],
+  ['/smart/description', 'Status description'],
+  ['/smart/hashtags', 'Hashtags'],
+  ['/smart/enhance', 'Enhance photo'],
+  ['/smart/background', 'Remove background'],
+  ['/smart/info', 'Media information'],
+  ['/smart/assistant', 'Status assistant'],
 ];
 
 let failures = 0;

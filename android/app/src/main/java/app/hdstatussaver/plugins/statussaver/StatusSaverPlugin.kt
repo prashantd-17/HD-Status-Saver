@@ -66,6 +66,7 @@ class StatusSaverPlugin : Plugin() {
     private lateinit var mediaInfo: MediaInfoReader
     private lateinit var creations: CreationExport
     private lateinit var videos: VideoStudio
+    private lateinit var ocr: OcrEngine
 
     private val io = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "hds-status-io").apply { isDaemon = true }
@@ -90,6 +91,7 @@ class StatusSaverPlugin : Plugin() {
         mediaInfo = MediaInfoReader(context)
         creations = CreationExport(context, db, downloads)
         videos = VideoStudio(context)
+        ocr = OcrEngine(context)
         io.execute { runCatching { creations.clearTemporaryFiles() } }
     }
 
@@ -766,6 +768,26 @@ class StatusSaverPlugin : Plugin() {
                 } finally {
                     temp?.delete()
                 }
+            }
+        }
+    }
+
+    @PluginMethod
+    fun recognizeText(call: PluginCall) {
+        val uri = call.uriArgument("uri") ?: return
+        io.execute {
+            try {
+                val outcome = ocr.recognize(uri)
+                call.resolve(
+                    JSObject()
+                        .put("text", outcome.text)
+                        .put("script", outcome.script)
+                        .put("languages", JSArray(outcome.languages)),
+                )
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.READ_FAILED, error.message))
             }
         }
     }

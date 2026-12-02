@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { TOOLS } from '../../core/data/tools.data';
 import {
@@ -7,6 +7,7 @@ import {
   type Tool,
   type ToolSection,
 } from '../../core/models/tool.model';
+import { toolRouteFor } from '../../core/smart/tool-routes';
 import { TranslationService } from '../../i18n/translation.service';
 import type { TranslationKey } from '../../i18n/translations/en';
 import { ListItem } from '../../shared/ui/list-item/list-item';
@@ -40,7 +41,7 @@ const SECTION_ORDER: readonly ToolSection[] = [
 @Component({
   selector: 'app-tools-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Chip, ListItem, PageHeader, SearchField, StateView],
+  imports: [Chip, ListItem, PageHeader, RouterLink, SearchField, StateView],
   templateUrl: './tools.page.html',
   styleUrl: './tools.page.scss',
 })
@@ -109,7 +110,8 @@ export class ToolsPage {
   }
 
   protected open(tool: Tool): void {
-    void this.router.navigate(['/tools', tool.id]);
+    const route = toolRouteFor(tool.id);
+    void this.router.navigate([route ?? `/tools/${tool.id}`]);
   }
 
   private haystack(tool: Tool): string {

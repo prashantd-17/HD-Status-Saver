@@ -15,7 +15,7 @@ import type {
   StatusMediaDto,
   StorageUsage,
 } from './status-saver.types';
-import type { DownloadRecordDto } from './status-saver.types';
+import type { DownloadRecordDto, OcrResultDto } from './status-saver.types';
 import type {
   CreationExportBegin,
   CreationExportHandle,
@@ -43,6 +43,9 @@ export interface StatusSaverPlugin {
   compressVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
   muteVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
   captureVideoFrame(options: FrameCaptureRequest): Promise<DownloadRecordDto>;
+
+  /** Phase 4: offline OCR using the ML Kit models bundled in the APK. */
+  recognizeText(options: { uri: string }): Promise<OcrResultDto>;
 
   getEngineInfo(): Promise<EngineInfo>;
   probeStatusFolders(): Promise<FolderProbeResult>;

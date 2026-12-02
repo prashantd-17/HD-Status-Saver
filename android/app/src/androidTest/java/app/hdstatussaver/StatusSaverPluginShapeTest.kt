@@ -50,6 +50,7 @@ class StatusSaverPluginShapeTest {
         "compressVideo",
         "muteVideo",
         "captureVideoFrame",
+        "recognizeText",
     )
 
     @Test

@@ -120,6 +120,50 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'smart',
+        loadComponent: () => import('./features/smart/smart-home.page').then((m) => m.SmartHomePage),
+      },
+      {
+        path: 'smart/ocr',
+        loadComponent: () => import('./features/smart/smart-ocr.page').then((m) => m.SmartOcrPage),
+      },
+      {
+        path: 'smart/captions',
+        data: { mode: 'captions' },
+        loadComponent: () =>
+          import('./features/smart/smart-captions.page').then((m) => m.SmartCaptionsPage),
+      },
+      {
+        path: 'smart/description',
+        data: { mode: 'description' },
+        loadComponent: () =>
+          import('./features/smart/smart-captions.page').then((m) => m.SmartCaptionsPage),
+      },
+      {
+        path: 'smart/hashtags',
+        loadComponent: () =>
+          import('./features/smart/smart-hashtags.page').then((m) => m.SmartHashtagsPage),
+      },
+      {
+        path: 'smart/enhance',
+        loadComponent: () =>
+          import('./features/smart/smart-enhance.page').then((m) => m.SmartEnhancePage),
+      },
+      {
+        path: 'smart/background',
+        loadComponent: () =>
+          import('./features/smart/smart-background.page').then((m) => m.SmartBackgroundPage),
+      },
+      {
+        path: 'smart/info',
+        loadComponent: () => import('./features/smart/smart-info.page').then((m) => m.SmartInfoPage),
+      },
+      {
+        path: 'smart/assistant',
+        loadComponent: () =>
+          import('./features/smart/smart-assistant.page').then((m) => m.SmartAssistantPage),
+      },
+      {
         path: 'settings',
         title: 'Settings · HD Status Saver',
         loadComponent: () =>

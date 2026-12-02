@@ -10,9 +10,14 @@ A media companion for WhatsApp statuses, built as one Angular codebase that ship
 - **Phase 2 — native engine (done, merged).** Folder access through the Storage Access Framework,
   status scanning, image/video preview, download engine with MediaStore writes, SQLite history,
   favourites, native sharing.
-- **Phase 3 — Creative Studio (this branch).** Photo editor, video studio (Android), status,
+- **Phase 3 — Creative Studio (done, merged).** Photo editor, video studio (Android), status,
   quote and meme creators, collage maker and image utilities — all offline, all free, all
   integrated with the Library. See [`docs/PHASE-3-REPORT.md`](docs/PHASE-3-REPORT.md).
+- **Phase 4 — Smart Tools & on-device AI (this branch).** Text from image (bundled ML Kit,
+  English/Hindi/Marathi only), background cut-out, smart enhancement, caption and hashtag
+  generators (built-in templates, not a language model), media information with duplicate and
+  similarity checks, and a status assistant that hands over to the existing creators. Nothing
+  uploads; nothing downloads; no paid API. See [`docs/PHASE-4-REPORT.md`](docs/PHASE-4-REPORT.md).
 
 > **Demo mode.** The web build cannot read an Android status folder, so it runs a clearly
 > labelled demo engine with sample media. Nothing in demo mode ever claims a file was written,
@@ -66,13 +71,15 @@ src/
       models/             MediaItem, Collection, Tool — typed, no `any`
       native/             typed bridge: DTOs, plugin interface, error-code map
       engine/             MediaEngine seam: native adapter, demo adapter, mapper, errors
+      smart/              Phase 4 engines: captions, hashtags, matting, enhancement,
+                          perceptual hashing, EXIF facts, OCR bridge, text export
       services/           stores and device services (see below)
       utils/              search matching
     i18n/                 languages, per-locale dictionaries, runtime translator
     shared/icons.ts       Lucide registry keyed by semantic name
     shared/ui/            reusable component set (button, sheet, tile, …)
     layout/               app shell, top bar, bottom nav, rail, sidebar
-    features/             one folder per destination, lazy loaded
+    features/             one folder per destination, lazy loaded (incl. `smart/`)
   styles/                 tokens, base, layout primitives
   assets/images/          photographic media used by the demo engine only
 android/                  Capacitor Android project + the StatusSaver Kotlin plugin
@@ -80,6 +87,7 @@ public/                   PWA manifest, app icons
 scripts/verify.mjs        repository self-checks
 scripts/test.mjs          unit checks (bundled with esbuild, run on Node)
 docs/PHASE-2-REPORT.md    Phase 2 deliverable report: files, permissions, limitations, test plan
+docs/PHASE-4-REPORT.md    Phase 4 deliverable report: model evaluation, tests, device test list
 ```
 
 ### Native plugin (`android/app/src/main/java/app/hdstatussaver/plugins/statussaver/`)
@@ -132,8 +140,16 @@ docs/PHASE-2-REPORT.md    Phase 2 deliverable report: files, permissions, limita
 | `/studio/collage` | Collage maker | 2–9 images, 13 layouts, spacing/radius/background, per-frame reposition |
 | `/studio/resize` · `/studio/compress` · `/studio/convert` | Image utilities | Presets, ratio lock, quality, format conversion with output size |
 | `/studio/video` | Video studio | Android: trim, mute, compress, frame capture. Web: info + frame capture, the rest disabled with a reason |
+| `/smart` | Smart tools | Four groups (text, photo fixes, file details, assistant) with rule-based vs on-device-model labels |
+| `/smart/ocr` | Text from image | Extract, edit, copy, share or save recognised text; unsupported scripts listed instead of guessed |
+| `/smart/captions` · `/smart/description` | Caption writer | 12 categories × 6 tones × 3 lengths from built-in templates |
+| `/smart/hashtags` | Hashtags | Bundled tag sets, no trending claims |
+| `/smart/enhance` | Enhance photo | Auto settings from the histogram, six manual sliders, hold-to-compare, PNG/JPEG export |
+| `/smart/background` | Remove background | Colour cut-out, transparent PNG or new background, honest edge warnings |
+| `/smart/info` | Media information | Dimensions, ratio, size, colour, EXIF, SHA-256, duplicates and similar files; read-only |
+| `/smart/assistant` | Status assistant | Suggests a line, then opens the existing status creator or photo editor |
 | `/library` | Library | All/Images/Videos/Favourites/Recent from real download records, search, sort, multi-select, remove-from-history vs delete-file, share, favourite |
-| `/tools` | Tools | Searchable directory (23 tools, all "soon") |
+| `/tools` | Tools | Searchable directory (23 tools, 17 ready), "soon" badge only on the ones that are not built |
 | `/tools/:id` | Tool detail | Honest "arrives next release" state |
 | `/settings` | Settings | Theme, text size, language, download prefs, **status folder card** (choose/change/remove access), storage breakdown |
 | `/settings/language` | Language | 11 languages in their own script, instant switch, persisted, RTL for Urdu |
@@ -141,8 +157,8 @@ docs/PHASE-2-REPORT.md    Phase 2 deliverable report: files, permissions, limita
 ## Internationalisation
 
 - **11 locales** — English, Hindi, Marathi, Bengali, Telugu, Tamil, Gujarati, Kannada, Malayalam,
-  Punjabi, Urdu. One flat, typed key namespace (**643 keys**) per language, including all Phase 2
-  and Phase 3 copy: folder instructions, permission explanations, scanning, empty states, download progress,
+  Punjabi, Urdu. One flat, typed key namespace (**813 keys**) per language, including all Phase 2,
+  Phase 3 and Phase 4 copy: folder instructions, permission explanations, scanning, empty states, download progress,
   storage errors, preview controls, confirmations, manual import.
 - **No hardcoded UI copy.** `npm run verify` fails on literal text, literal
   `placeholder`/`aria-label`/`title`/`alt` values, or unknown keys.
@@ -192,7 +208,10 @@ Saves go through `MediaStore` into `Pictures/HD Status Saver/` (images) and
 | Native sharing | **Real on Android** — Sharesheet with content URIs and temporary grants |
 | Photo editing, status/quote/meme creation, collages, resize/compress/convert | **Real** — canvas-based, offline, saved as new files (Android via MediaStore, web via IndexedDB); device-run still pending |
 | Video trim/mute/compress | **Real on Android** — `MediaExtractor`/`MediaMuxer`/`MediaCodec`; the browser reports the capability as unavailable and disables the buttons |
-| AI tools, vault, ads, accounts, cloud | **Not implemented** — Phase 3 is explicitly free and offline only |
+| Text from image (OCR) | **Real on Android only** — bundled ML Kit Latin + Devanagari, offline; the browser shows a real unsupported state and produces no text |
+| Background removal, enhancement, media facts, duplicates, captions, hashtags | **Real everywhere** — canvas and plain TypeScript; captions and hashtags are built-in templates, labelled as such, never called AI |
+| Local model download / model manager | **Not implemented** — nothing is ever downloaded; the OCR models ship inside the APK |
+| AI tools, vault, ads, accounts, cloud | **Not implemented** — the app is free and offline only; Phase 4's text tools are local templates, and the only model is ML Kit's offline OCR |
 
 The browser build keeps the demo engine so the UI can be reviewed without a device. It always
 shows the demo label in statuses, preview and settings, and reports simulated saves as simulated.
@@ -236,12 +255,22 @@ cd android && ./gradlew assembleDebug          # or: ./gradlew testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## Known limitations (Phase 3)
+## Known limitations (Phase 4)
 
-- **No Android build or device run was possible here** either; all Phase 3 Kotlin
-  (`CreationExport.kt`, `VideoStudio.kt`, the 9 new plugin methods, DB v2) is compiler-unverified.
-  Every editor is *implemented but untested on a device* — see the status buckets in
-  `docs/PHASE-3-REPORT.md`.
+- **No Android build or device run was possible here**; all Kotlin, including the new
+  `OcrEngine.kt` and the ML Kit dependency resolution, is compiler-unverified. OCR is
+  *implemented but untested on a device* — see the status buckets in
+  `docs/PHASE-4-REPORT.md` and its pending-device-test list.
+- **OCR reads only Latin and Devanagari** (English, Hindi, Marathi). The eight other scripts are
+  listed as unsupported in the UI; no text is guessed for them.
+- **Background removal is colour math, not segmentation.** Busy backgrounds leave edges; the page
+  warns before export and never substitutes a blur. Export is capped at 3000 px on the long edge.
+- **Enhancement cannot restore detail** and does not change resolution; the copy says so.
+- **Captions and hashtags are built-in templates.** No language model, no trending data. Only
+  English, Hindi and Marathi have their own banks — the other locales show a notice and fall back.
+- **Video frame rate and audio-track presence are not available**; the media-info page shows
+  "Not available" instead of estimating them.
+- **No model manager**: nothing is ever downloaded, so there is nothing to download, verify or remove.
 - **Video trimming/compression on the web is disabled on purpose.** A re-encoder the browser can
   be trusted with (ffmpeg.wasm) would add ~25 MB and break offline-first, so the buttons explain
   instead of pretending.

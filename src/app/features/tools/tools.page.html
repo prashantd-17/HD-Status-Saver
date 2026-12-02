@@ -1,6 +1,11 @@
 <div class="page tools">
   <hds-page-header [title]="i18n.t('tools.title')" [subtitle]="i18n.t('tools.subtitle')" />
 
+  <a class="tools__smart" routerLink="/smart">
+    <span class="tools__smartTitle">{{ i18n.t('smart.entryTitle') }}</span>
+    <span class="tools__smartDesc">{{ i18n.t('smart.entryDesc') }}</span>
+  </a>
+
   <div class="tools__controls">
     <hds-search-field
       [value]="query()"
@@ -31,7 +36,7 @@
               [icon]="tool.icon"
               [title]="i18n.t(tool.nameKey)"
               [description]="i18n.t(tool.descKey)"
-              [badge]="i18n.t('studio.toolSoon')"
+              [badge]="tool.status === 'soon' ? i18n.t('studio.toolSoon') : ''"
               (pressed)="open(tool)"
             />
             @if (!$last) {
