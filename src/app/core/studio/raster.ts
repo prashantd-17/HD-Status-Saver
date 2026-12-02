@@ -1,3 +1,4 @@
+import { EngineError } from '../engine/engine-error';
 import { effectiveCrop, filterChain, orientedSize, type PhotoEditState } from './photo-edit';
 
 /**
@@ -14,6 +15,24 @@ export interface LoadedImage {
   readonly height: number;
   readonly url: string;
   close(): void;
+}
+
+/**
+ * Decode budget.
+ *
+ * A status folder can contain a deliberately hostile file. The WebView decodes bitmaps in
+ * the app process, so a 30000 × 30000 "image" would be a one-file denial of service. These
+ * limits reject that before a canvas is allocated; the native thumbnail path already samples
+ * down, and the studio re-encodes at a bounded size.
+ */
+export const MAX_IMAGE_EDGE = 12_000;
+export const MAX_IMAGE_PIXELS = 50_000_000;
+
+export function assertDecodable(width: number, height: number): void {
+  if (width <= 0 || height <= 0) throw new EngineError('SOURCE_MISSING');
+  if (width > MAX_IMAGE_EDGE || height > MAX_IMAGE_EDGE || width * height > MAX_IMAGE_PIXELS) {
+    throw new EngineError('UNSUPPORTED_FORMAT', `${width}x${height}`);
+  }
 }
 
 export interface CanvasSize {
@@ -34,6 +53,12 @@ export async function loadImageFromUrl(url: string): Promise<LoadedImage> {
       const response = await fetch(url);
       const blob = await response.blob();
       const bitmap = await createImageBitmap(blob);
+      try {
+        assertDecodable(bitmap.width, bitmap.height);
+      } catch (error) {
+        bitmap.close();
+        throw error;
+      }
       return {
         source: bitmap,
         width: bitmap.width,
@@ -41,14 +66,23 @@ export async function loadImageFromUrl(url: string): Promise<LoadedImage> {
         url,
         close: () => bitmap.close(),
       };
-    } catch {
+    } catch (error) {
+      // A refused decode budget is final — do not retry it on the slower path.
+      if (error instanceof EngineError) throw error;
       // Fall through to the <img> path (older WebViews, data URLs).
     }
   }
   return new Promise<LoadedImage>((resolve, reject) => {
     const image = new Image();
     image.decoding = 'async';
-    image.onload = () =>
+    image.onload = () => {
+      try {
+        assertDecodable(image.naturalWidth, image.naturalHeight);
+      } catch (error) {
+        image.src = '';
+        reject(error);
+        return;
+      }
       resolve({
         source: image,
         width: image.naturalWidth,
@@ -58,6 +92,7 @@ export async function loadImageFromUrl(url: string): Promise<LoadedImage> {
           image.src = '';
         },
       });
+    };
     image.onerror = () => reject(new Error('IMAGE_DECODE_FAILED'));
     image.src = url;
   });

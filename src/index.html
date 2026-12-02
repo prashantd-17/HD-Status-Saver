@@ -33,45 +33,25 @@
     <meta property="og:image" content="icons/app-icon-512.png" />
     <meta name="twitter:card" content="summary" />
 
-    <script>
-      /*
-       * First-paint shell (no FOUC):
-       * applies the persisted theme, text scale, language and direction before Angular
-       * boots, so a returning Urdu + dark-theme user never sees a flash of English/LTR.
-       */
-      (function () {
-        var LANGS = ['en', 'hi', 'mr', 'bn', 'te', 'ta', 'gu', 'kn', 'ml', 'pa', 'ur'];
-        var RTL = ['ur'];
-        var root = document.documentElement;
-        try {
-          var mode = localStorage.getItem('hds.theme') || 'system';
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
-          root.setAttribute('data-theme', theme);
+    <!--
+      Content-Security-Policy — defence in depth against the one class of bug this app must
+      not have: media is untrusted, and a rendering mistake must not become script execution
+      or exfiltration.
 
-          var scale = localStorage.getItem('hds.text-scale') || 'default';
-          root.setAttribute('data-text-scale', scale);
+      script-src 'self'      no inline script, no eval, no third-party bundle (the boot script
+                             below is an external same-origin file for exactly this reason)
+      style-src  'unsafe-inline'  required: Angular/Ionic inject component styles at runtime
+      connect-src 'self' blob: data:  media is read from object URLs, never from a host
+      object/frame/base/form  locked down: no plugins, no framing, no base rewrite, no posts
 
-          var lang = localStorage.getItem('hds.lang');
-          if (LANGS.indexOf(lang) === -1) {
-            var candidates = navigator.languages || [navigator.language || 'en'];
-            lang = 'en';
-            for (var i = 0; i < candidates.length; i++) {
-              var code = String(candidates[i]).toLowerCase().split('-')[0];
-              if (LANGS.indexOf(code) !== -1) {
-                lang = code;
-                break;
-              }
-            }
-          }
-          root.setAttribute('lang', lang);
-          root.setAttribute('dir', RTL.indexOf(lang) !== -1 ? 'rtl' : 'ltr');
-        } catch (e) {
-          root.setAttribute('lang', 'en');
-          root.setAttribute('dir', 'ltr');
-        }
-      })();
-    </script>
+      A host that can set response headers should also send
+      `frame-ancestors 'none'; base-uri 'self'` (meta CSP ignores those directives).
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+    />
+    <script src="boot-theme.js"></script>
   </head>
   <body>
     <app-root>

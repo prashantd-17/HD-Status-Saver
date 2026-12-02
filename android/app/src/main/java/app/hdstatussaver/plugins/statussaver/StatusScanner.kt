@@ -95,7 +95,7 @@ class StatusScanner(
                 try {
                     Folder(label = directory.displayName, documents = enumerator.listChildren(treeUri, directory.documentId))
                 } catch (error: Exception) {
-                    Log.w(TAG, "Skipping unreadable sub-folder ${directory.displayName}: ${error.message}")
+                    Log.w(TAG, "Skipping an unreadable sub-folder: ${error.message}")
                     null
                 }
             }
@@ -110,7 +110,7 @@ class StatusScanner(
     private fun isReadable(uri: Uri): Boolean = try {
         resolver.openInputStream(uri)?.use { true } ?: false
     } catch (error: Exception) {
-        Log.w(TAG, "Unreadable document $uri: ${error.message}")
+        Log.w(TAG, "Unreadable document: ${error.message}")
         false
     }
 

@@ -1,0 +1,582 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:50fe1228-5c15-403c-8f2a-c7c83d4eae2c",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-02T06:27:42.790Z",
+    "tools": [
+      {
+        "name": "hd-status-saver/scripts/sbom.mjs"
+      }
+    ],
+    "component": {
+      "type": "application",
+      "name": "HD Status Saver",
+      "version": "1.0.0",
+      "scope": "required"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@angular/common",
+      "version": "20.3.35",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@angular/common@20.3.35"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@angular/core",
+      "version": "20.3.35",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@angular/core@20.3.35"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "rxjs",
+      "version": "7.8.2",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/rxjs@7.8.2"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "tslib",
+      "version": "2.9.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "0BSD"
+          }
+        }
+      ],
+      "purl": "pkg:npm/tslib@2.9.1"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@angular/compiler",
+      "version": "20.3.35",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@angular/compiler@20.3.35"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "zone.js",
+      "version": "0.15.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/zone.js@0.15.1"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@angular/platform-browser",
+      "version": "20.3.35",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@angular/platform-browser@20.3.35"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@angular/router",
+      "version": "20.3.35",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@angular/router@20.3.35"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@capacitor/core",
+      "version": "7.6.11",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@capacitor/core@7.6.11"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-arabic",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-arabic@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-bengali",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-bengali@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-devanagari",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-devanagari@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-gujarati",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-gujarati@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-gurmukhi",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-gurmukhi@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-kannada",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-kannada@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-malayalam",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-malayalam@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-tamil",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-tamil@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans-telugu",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans-telugu@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@fontsource/noto-sans",
+      "version": "5.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@fontsource/noto-sans@5.3.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@ionic/angular",
+      "version": "8.8.21",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@ionic/angular@8.8.21"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@angular/forms",
+      "version": "20.3.35",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@angular/forms@20.3.35"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@ionic/core",
+      "version": "8.8.21",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@ionic/core@8.8.21"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@stencil/core",
+      "version": "4.45.5",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@stencil/core@4.45.5"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@rollup/rollup-linux-x64-gnu",
+      "version": "4.44.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@rollup/rollup-linux-x64-gnu@4.44.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "@rollup/rollup-linux-x64-musl",
+      "version": "4.44.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/@rollup/rollup-linux-x64-musl@4.44.0"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "ionicons",
+      "version": "8.1.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/ionicons@8.1.1"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "jsonc-parser",
+      "version": "3.3.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:npm/jsonc-parser@3.3.1"
+    },
+    {
+      "type": "library",
+      "group": "npm",
+      "name": "lucide-angular",
+      "version": "0.577.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ],
+      "purl": "pkg:npm/lucide-angular@0.577.0"
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "androidx.appcompat:appcompat",
+      "version": "1.7.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "androidx.core:core-splashscreen",
+      "version": "1.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "androidx.biometric:biometric",
+      "version": "1.1.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "com.google.mlkit:text-recognition",
+      "version": "16.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "LicenseRef-Google-MLKit-Terms"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "com.google.android.gms:play-services-ads",
+      "version": "23.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "LicenseRef-Google-Android-SDK-Terms"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "com.google.android.ump:user-messaging-platform",
+      "version": "3.0.1",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "LicenseRef-Google-Android-SDK-Terms"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "org.jetbrains.kotlin:kotlin-stdlib",
+      "version": "2.0.21",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    }
+  ]
+}

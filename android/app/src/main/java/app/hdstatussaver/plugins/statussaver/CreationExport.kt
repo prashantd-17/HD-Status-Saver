@@ -78,6 +78,12 @@ class CreationExport(
     fun append(uploadId: String, chunk: String): Long {
         val session = sessions[uploadId]
             ?: throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "Unknown upload $uploadId")
+        // Bound the decode before it happens: a huge base64 string would be expanded in
+        // memory first, which is a trivial way to exhaust the heap from the web layer.
+        if (chunk.length > MAX_CHUNK_ENCODED_LENGTH) {
+            abort(uploadId)
+            throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "Chunk exceeds $MAX_CHUNK_BYTES bytes")
+        }
         val bytes = try {
             Base64.decode(chunk, Base64.DEFAULT)
         } catch (error: IllegalArgumentException) {
@@ -165,6 +171,9 @@ class CreationExport(
     companion object {
         private const val TAG = "HdsCreationExport"
         const val MAX_CHUNK_BYTES = 96 * 1024
+
+        /** base64 inflates by 4/3; allow the padding plus one line of tolerance. */
+        private const val MAX_CHUNK_ENCODED_LENGTH = (MAX_CHUNK_BYTES / 3 + 1) * 4 + 8
         private const val MAX_EXPORT_BYTES = 64L * 1024 * 1024
         private const val MAX_CONCURRENT = 4
         private const val TEMP_FOLDER = "studio-export"

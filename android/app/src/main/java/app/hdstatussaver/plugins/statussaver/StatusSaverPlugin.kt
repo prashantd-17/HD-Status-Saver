@@ -72,6 +72,7 @@ class StatusSaverPlugin : Plugin() {
     private lateinit var creations: CreationExport
     private lateinit var videos: VideoStudio
     private lateinit var ocr: OcrEngine
+    private lateinit var uriGuard: MediaUriGuard
 
     private val io = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "hds-status-io").apply { isDaemon = true }
@@ -97,6 +98,7 @@ class StatusSaverPlugin : Plugin() {
         creations = CreationExport(context, db, downloads)
         videos = VideoStudio(context)
         ocr = OcrEngine(context)
+        uriGuard = MediaUriGuard(context, grants, db)
         io.execute { runCatching { creations.clearTemporaryFiles() } }
     }
 
@@ -377,11 +379,7 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun getMediaFileInformation(call: PluginCall) {
-        val uri = call.getString("uri")?.let(Uri::parse)
-        if (uri == null) {
-            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uri\""))
-            return
-        }
+        val uri = call.authorizedUri("uri") ?: return
         val withDuration = call.getBoolean("withDuration", false) ?: false
         io.execute {
             try {
@@ -403,11 +401,7 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun getMediaThumbnail(call: PluginCall) {
-        val uri = call.getString("uri")?.let(Uri::parse)
-        if (uri == null) {
-            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uri\""))
-            return
-        }
+        val uri = call.authorizedUri("uri") ?: return
         val mediaType = parseMediaType(call.getString("mediaType")) ?: MediaType.IMAGE
         val version = call.getLong("version") ?: 0L
         io.execute {
@@ -455,6 +449,11 @@ class StatusSaverPlugin : Plugin() {
     fun downloadMultipleStatuses(call: PluginCall) {
         val array = call.getArray("items") ?: run {
             call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"items\""))
+            return
+        }
+        if (array.length() > MAX_BATCH_DOWNLOADS) {
+            // Bounded work: an unbounded batch is a denial-of-service on the I/O queue.
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Too many items in one batch"))
             return
         }
         val requests = ArrayList<DownloadEngine.Request>()
@@ -577,13 +576,22 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun shareMedia(call: PluginCall) {
-        val uris = mediaUris(call)
-        if (uris.isEmpty()) {
+        val entries = mediaUris(call)
+        if (entries.isEmpty()) {
             call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "No media to share"))
             return
         }
+        if (entries.size > MAX_SHARE_ITEMS) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Too many items to share"))
+            return
+        }
         call.guard {
-            sharing.share(uris.map { Uri.parse(it.first) }, uris.map { it.second })
+            // Every URI is authorised before anything leaves the app: a share grant is the
+            // one operation that hands a file to another application.
+            val authorized = entries.map { (raw, mime) ->
+                uriGuard.require(raw, "\"uri\"") to sanitizedMimeType(mime)
+            }
+            sharing.share(authorized.map { it.first }, authorized.map { it.second })
             call.resolve(JSObject().put("shared", true))
         }
     }
@@ -595,12 +603,9 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun openInPlayer(call: PluginCall) {
-        val uri = call.getString("uri") ?: run {
-            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uri\""))
-            return
-        }
+        val uri = call.authorizedUri("uri") ?: return
         call.guard {
-            sharing.openInPlayer(Uri.parse(uri), call.getString("mimeType") ?: "video/mp4")
+            sharing.openInPlayer(uri, sanitizedMimeType(call.getString("mimeType"), "video/mp4"))
             call.resolve(JSObject().put("opened", true))
         }
     }
@@ -627,7 +632,6 @@ class StatusSaverPlugin : Plugin() {
             }
         }
     }
-
 
     /* ── Creative Studio (Phase 3) ─────────────────────────────────────── */
 
@@ -708,7 +712,7 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun getVideoInfo(call: PluginCall) {
-        val uri = call.uriArgument("uri") ?: return
+        val uri = call.authorizedUri("uri") ?: return
         io.execute {
             try {
                 val media = videos.info(uri)
@@ -755,7 +759,7 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun captureVideoFrame(call: PluginCall) {
-        val uri = call.uriArgument("uri") ?: return
+        val uri = call.authorizedUri("uri") ?: return
         val fileName = call.getString("fileName") ?: "video"
         val atMs = call.getLong("atMs") ?: 0L
         runWithLegacyStoragePermission(call) {
@@ -779,7 +783,7 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun recognizeText(call: PluginCall) {
-        val uri = call.uriArgument("uri") ?: return
+        val uri = call.authorizedUri("uri") ?: return
         io.execute {
             try {
                 val outcome = ocr.recognize(uri)
@@ -798,7 +802,7 @@ class StatusSaverPlugin : Plugin() {
     }
 
     private fun runVideoEdit(call: PluginCall, tool: String, mute: Boolean, preset: String) {
-        val uri = call.uriArgument("uri") ?: return
+        val uri = call.authorizedUri("uri") ?: return
         val fileName = call.getString("fileName") ?: "video"
         val startMs = call.getLong("startMs") ?: 0L
         val endMs = call.getLong("endMs") ?: 0L
@@ -909,17 +913,31 @@ class StatusSaverPlugin : Plugin() {
         "video"
     }
 
-    private fun PluginCall.uriArgument(key: String): Uri? {
+    /**
+     * A URI argument that has passed [MediaUriGuard]: only user-granted trees, files this app
+     * wrote, imported documents and app-private paths survive. Everything else is rejected
+     * with INVALID_ARGUMENT instead of reaching ContentResolver.
+     */
+    private fun PluginCall.authorizedUri(key: String): Uri? {
         val raw = getString(key) ?: run {
             rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"$key\""))
             return null
         }
-        val parsed = runCatching { Uri.parse(raw) }.getOrNull()
-        if (parsed == null) {
-            rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Unparseable \"$key\""))
-            return null
+        return try {
+            uriGuard.require(raw, "\"$key\"")
+        } catch (failure: PluginFailure) {
+            rejectWith(failure)
+            null
         }
-        return parsed
+    }
+
+    /** Only media MIME types reach the Sharesheet or an external player. */
+    private fun sanitizedMimeType(raw: String?, fallback: String = "*/*"): String {
+        val mime = raw?.trim()?.lowercase().orEmpty()
+        return when {
+            mime.startsWith("image/") || mime.startsWith("video/") -> mime
+            else -> fallback
+        }
     }
 
     /* ── Favourites ────────────────────────────────────────────────────── */
@@ -1040,7 +1058,6 @@ class StatusSaverPlugin : Plugin() {
             fileSizeHint = call.getLong("fileSize") ?: 0L,
         )
     }
-
 
     /* ── Phase 5: collections ───────────────────────────────────────────── */
 
@@ -1514,6 +1531,8 @@ class StatusSaverPlugin : Plugin() {
         private const val DEFAULT_TRASH_DAYS = 7
         @Volatile
         private var adsControllerInstance: AdsController? = null
+        private const val MAX_BATCH_DOWNLOADS = 50
+        private const val MAX_SHARE_ITEMS = 20
         private const val CREATION_VIDEO = "edited-video"
         private const val CREATION_PHOTO = "edited-photo"
     }

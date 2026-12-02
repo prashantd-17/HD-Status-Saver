@@ -75,7 +75,7 @@ class DownloadEngine(
             else -> false
         }
     } catch (error: Exception) {
-        Log.w(TAG, "Could not delete ${record.savedUri}: ${error.message}")
+        Log.w(TAG, "Could not delete a stored copy: ${error.message}")
         false
     }
 

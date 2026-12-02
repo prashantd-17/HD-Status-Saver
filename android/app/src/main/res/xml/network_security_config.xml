@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  No plaintext HTTP, ever.
+
+  The app has no backend: the WebView is served from Capacitor's local `https://localhost`
+  origin and every user file is read through a content:// URI. Nothing in the product needs
+  cleartext, so it is refused globally and the platform trust anchors are the only ones
+  accepted (no custom CAs, no user-installed CAs, no certificate pinning shortcut).
+
+  `domain-config` entries are deliberately absent: there is no host this app talks to.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
