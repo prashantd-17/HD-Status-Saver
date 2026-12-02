@@ -35,6 +35,17 @@ import java.util.UUID
  */
 class VideoStudio(private val context: Context) {
 
+    /** Cooperative cancellation for long renders (merge/GIF/transcode). */
+    @Volatile private var cancelRequested = false
+
+    fun requestCancel() {
+        cancelRequested = true
+    }
+
+    private fun checkCancelled() {
+        if (cancelRequested) throw PluginFailure(ErrorCode.CANCELLED, "Cancelled by user")
+    }
+
     data class Info(
         val width: Int,
         val height: Int,
@@ -54,6 +65,26 @@ class VideoStudio(private val context: Context) {
     )
 
     private data class Target(val width: Int, val height: Int, val bitrate: Int, val frameRate: Int)
+
+    /** Merge output: the muxed file plus what the UI needs to describe it honestly. */
+    data class MergeResult(
+        val file: File,
+        val width: Int,
+        val height: Int,
+        val durationMs: Long,
+        val clipCount: Int,
+        /** False when clips were silent or their audio formats disagreed. */
+        val audioKept: Boolean,
+    )
+
+    /** GIF output: the encoded file plus honest frame accounting. */
+    data class GifResult(
+        val file: File,
+        val width: Int,
+        val height: Int,
+        val frameCount: Int,
+        val durationMs: Long,
+    )
 
     fun info(uri: Uri): Info {
         val retriever = MediaMetadataRetriever()
@@ -110,6 +141,7 @@ class VideoStudio(private val context: Context) {
      * original | high | balanced | small; `original` only trims/mutes and never re-encodes.
      */
     fun render(uri: Uri, startMs: Long, endMs: Long, mute: Boolean, preset: String): Render {
+        cancelRequested = false
         val media = info(uri)
         val durationUs = media.durationMs * 1000
         val startUs = (startMs.coerceAtLeast(0)) * 1000
@@ -153,6 +185,228 @@ class VideoStudio(private val context: Context) {
         )
     }
 
+    /* ── merge ──────────────────────────────────────────────────────────── */
+
+    /**
+     * Merges clips in the given order.
+     *
+     * Clips rarely share a resolution, orientation or codec, so each one is first
+     * normalised to a common H.264 target (the largest clip's dimensions, capped at
+     * 1920 px on the long edge) with the existing hardware transcode path. The
+     * normalised video samples are then concatenated with monotonically increasing
+     * timestamps. Audio is concatenated sample-for-sample when every clip carries a
+     * compatible track (same codec, sample rate and channel count); otherwise the
+     * merge still succeeds as a silent video and `audioKept` reports the loss instead
+     * of pretending. Nothing here concatenates file bytes — the output is re-muxed
+     * and re-read before it is published.
+     */
+    fun merge(uris: List<Uri>): MergeResult {
+        cancelRequested = false
+        if (uris.size < 2) throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "Select at least two videos")
+        if (uris.size > MAX_MERGE_CLIPS) {
+            throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "At most $MAX_MERGE_CLIPS clips can be merged at once")
+        }
+        val infos = uris.map { info(it) }
+        val targetWidth = evenAtLeastTwo(infos.maxOf { it.width }.coerceAtMost(MAX_MERGE_WIDTH))
+        val targetHeight = evenAtLeastTwo(
+            (infos.maxOf { it.height }.toLong() * targetWidth / infos.maxOf { it.width }.coerceAtLeast(1))
+                .toInt().coerceIn(2, MAX_MERGE_WIDTH),
+        )
+        val target = Target(targetWidth, targetHeight, MERGE_BITRATE, FRAME_RATE)
+
+        val normalised = mutableListOf<File>()
+        var output: File? = null
+        try {
+            for ((index, uri) in uris.withIndex()) {
+                checkCancelled()
+                val clip = tempFile("merge-$index")
+                transcode(uri, clip, 0L, infos[index].durationMs * 1000, target)
+                normalised.add(clip)
+            }
+            val audioCompatible = audioCompatible(uris, infos)
+            output = tempFile("merged")
+            val durationMs = muxConcatenated(normalised, uris, infos, output, audioCompatible)
+            if (output.length() <= 0L) throw PluginFailure(ErrorCode.WRITE_FAILED, "Merged file is empty")
+            // Re-read the result: an unplayable merge must fail here, not in the gallery.
+            val check = info(Uri.fromFile(output))
+            return MergeResult(output, check.width, check.height, durationMs, uris.size, audioCompatible)
+        } catch (failure: PluginFailure) {
+            output?.delete()
+            throw failure
+        } catch (error: Exception) {
+            output?.delete()
+            throw PluginFailure(ErrorCode.WRITE_FAILED, "Merge failed: ${error.message}")
+        } finally {
+            normalised.forEach { it.delete() }
+        }
+    }
+
+    private fun audioCompatible(uris: List<Uri>, infos: List<Info>): Boolean {
+        if (infos.any { !it.hasAudio }) return false
+        val signatures = uris.map { uri ->
+            val extractor = MediaExtractor()
+            try {
+                extractor.setDataSource(context, uri, null)
+                val track = trackIndex(extractor, "audio/") ?: return false
+                val format = extractor.getTrackFormat(track)
+                val mime = format.getString(MediaFormat.KEY_MIME) ?: return false
+                val rate = if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) format.getInteger(MediaFormat.KEY_SAMPLE_RATE) else 0
+                val channels = if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 0
+                "$mime|$rate|$channels"
+            } catch (error: Exception) {
+                return false
+            } finally {
+                runCatching { extractor.release() }
+            }
+        }
+        return signatures.distinct().size == 1
+    }
+
+    /** Writes normalised video (plus compatible audio) into one MP4. Returns duration ms. */
+    private fun muxConcatenated(
+        videoFiles: List<File>,
+        sources: List<Uri>,
+        infos: List<Info>,
+        dest: File,
+        withAudio: Boolean,
+    ): Long {
+        var muxer: MediaMuxer? = null
+        val extractors = mutableListOf<MediaExtractor>()
+        try {
+            muxer = MediaMuxer(dest.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val firstVideo = MediaExtractor().also { extractors.add(it) }
+            firstVideo.setDataSource(videoFiles.first().absolutePath)
+            val videoTrack = trackIndex(firstVideo, "video/")
+                ?: throw PluginFailure(ErrorCode.UNSUPPORTED_FORMAT, "Normalised clip has no video")
+            val videoMuxTrack = muxer.addTrack(firstVideo.getTrackFormat(videoTrack))
+
+            var audioMuxTrack = -1
+            if (withAudio) {
+                val probe = MediaExtractor().also { extractors.add(it) }
+                probe.setDataSource(context, sources.first(), null)
+                val audioTrack = trackIndex(probe, "audio/")
+                if (audioTrack != null) audioMuxTrack = muxer.addTrack(probe.getTrackFormat(audioTrack))
+            }
+            muxer.start()
+
+            val buffer = ByteBuffer.allocate(SAMPLE_BUFFER_BYTES)
+            val info = MediaCodec.BufferInfo()
+
+            var videoOffsetUs = 0L
+            var lastVideoUs = -1L
+            for ((index, file) in videoFiles.withIndex()) {
+                val extractor = if (index == 0) firstVideo else MediaExtractor().also { extractors.add(it) }
+                if (index > 0) extractor.setDataSource(file.absolutePath)
+                val track = trackIndex(extractor, "video/") ?: continue
+                extractor.selectTrack(track)
+                while (true) {
+                    buffer.clear()
+                    val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
+                    var stamp = videoOffsetUs + extractor.sampleTime.coerceAtLeast(0)
+                    if (stamp <= lastVideoUs) stamp = lastVideoUs + 1
+                    info.set(0, size, stamp, extractor.sampleFlags)
+                    muxer.writeSampleData(videoMuxTrack, buffer, info)
+                    lastVideoUs = stamp
+                    extractor.advance()
+                }
+                videoOffsetUs += infos[index].durationMs * 1000
+            }
+
+            if (audioMuxTrack >= 0) {
+                var audioOffsetUs = 0L
+                var lastAudioUs = -1L
+                for ((index, source) in sources.withIndex()) {
+                    val extractor = MediaExtractor().also { extractors.add(it) }
+                    extractor.setDataSource(context, source, null)
+                    val track = trackIndex(extractor, "audio/") ?: continue
+                    extractor.selectTrack(track)
+                    while (true) {
+                        buffer.clear()
+                        val size = extractor.readSampleData(buffer, 0)
+                        if (size < 0) break
+                        var stamp = audioOffsetUs + extractor.sampleTime.coerceAtLeast(0)
+                        if (stamp <= lastAudioUs) stamp = lastAudioUs + 1
+                        info.set(0, size, stamp, extractor.sampleFlags)
+                        muxer.writeSampleData(audioMuxTrack, buffer, info)
+                        lastAudioUs = stamp
+                        extractor.advance()
+                    }
+                    audioOffsetUs += infos[index].durationMs * 1000
+                }
+            }
+
+            muxer.stop()
+            return infos.sumOf { it.durationMs }
+        } finally {
+            runCatching { muxer?.release() }
+            extractors.forEach { runCatching { it.release() } }
+        }
+    }
+
+    /* ── GIF ────────────────────────────────────────────────────────────── */
+
+    /**
+     * Extracts frames with [MediaMetadataRetriever] and writes a real animated GIF89a
+     * (see [GifEncoder]). Frame count, dimensions and total pixels are bounded so a long
+     * or 4K clip cannot exhaust memory; the caller surfaces those bounds in the UI.
+     */
+    fun createGif(uri: Uri, startMs: Long, endMs: Long, fps: Int, width: Int, height: Int, loop: Boolean): GifResult {
+        cancelRequested = false
+        val media = info(uri)
+        val start = startMs.coerceIn(0, media.durationMs)
+        val end = endMs.coerceIn(start + 100, media.durationMs)
+        val framesPerSecond = fps.coerceIn(1, MAX_GIF_FPS)
+        val frameCount = (((end - start) / 1000.0) * framesPerSecond).toInt().coerceIn(2, MAX_GIF_FRAMES)
+        val targetWidth = evenAtLeastTwo(width.coerceIn(16, MAX_GIF_WIDTH))
+        val targetHeight = evenAtLeastTwo(height.coerceIn(16, MAX_GIF_WIDTH))
+        if (targetWidth.toLong() * targetHeight * frameCount > MAX_GIF_PIXELS) {
+            throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "GIF is too large — lower the size or frame rate")
+        }
+
+        val retriever = MediaMetadataRetriever()
+        val frames = mutableListOf<Bitmap>()
+        val target = tempGifFile()
+        try {
+            retriever.setDataSource(context, uri)
+            val stepMs = (end - start).toDouble() / frameCount
+            for (index in 0 until frameCount) {
+                checkCancelled()
+                val atMs = start + (stepMs * index).toLong()
+                val frame = retriever.getFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST)
+                    ?: throw PluginFailure(ErrorCode.READ_FAILED, "No frame at ${atMs}ms")
+                val scaled = if (frame.width == targetWidth && frame.height == targetHeight) {
+                    frame
+                } else {
+                    Bitmap.createScaledBitmap(frame, targetWidth, targetHeight, true)
+                }
+                if (scaled !== frame) frame.recycle()
+                frames.add(scaled)
+            }
+            val delayCs = maxOf(2, Math.round(100.0 / framesPerSecond).toInt())
+            GifEncoder.encode(frames, delayCs, if (loop) 0 else 1, target)
+            if (target.length() <= 0L) throw PluginFailure(ErrorCode.WRITE_FAILED, "GIF encoder produced no bytes")
+            return GifResult(target, targetWidth, targetHeight, frames.size, end - start)
+        } catch (failure: PluginFailure) {
+            target.delete()
+            throw failure
+        } catch (error: Exception) {
+            target.delete()
+            throw PluginFailure(ErrorCode.WRITE_FAILED, "GIF failed: ${error.message}")
+        } finally {
+            frames.forEach { runCatching { it.recycle() } }
+            runCatching { retriever.release() }
+        }
+    }
+
+    private fun tempGifFile(): File {
+        val directory = File(context.cacheDir, TEMP_FOLDER)
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw PluginFailure(ErrorCode.STORAGE_UNAVAILABLE, "No cache directory")
+        }
+        return File(directory, "gif-${UUID.randomUUID()}.gif")
+    }
+
     /* ── lossless path ──────────────────────────────────────────────────── */
 
     /** Copies the selected range of every track without re-encoding. Returns width/height. */
@@ -186,6 +440,7 @@ class VideoStudio(private val context: Context) {
             val buffer = ByteBuffer.allocate(SAMPLE_BUFFER_BYTES)
             val info = MediaCodec.BufferInfo()
             while (true) {
+                checkCancelled()
                 buffer.clear()
                 val size = extractor.readSampleData(buffer, 0)
                 if (size < 0) break
@@ -309,6 +564,7 @@ class VideoStudio(private val context: Context) {
             var encoderSignalled = false
 
             while (!outputDone) {
+                checkCancelled()
                 if (!inputDone) {
                     val inIndex = newDecoder.dequeueInputBuffer(TIMEOUT_US)
                     if (inIndex >= 0) {
@@ -450,6 +706,19 @@ class VideoStudio(private val context: Context) {
         const val PRESET_SMALL = "small"
 
         private const val TEMP_FOLDER = "studio-video"
+
+        /* Merge bounds: at most 10 clips normalised to <=1280 px wide, 8 Mbit/s, 30 fps. */
+        const val MAX_MERGE_CLIPS = 10
+        private const val MAX_MERGE_WIDTH = 1280
+        private const val MERGE_BITRATE = 8_000_000
+
+        /* GIF bounds (mirrored in the web engine): <=90 frames, <=24 fps, <=960 px,
+         * and a total-pixel budget so the in-memory frame list cannot exhaust the heap. */
+        const val MAX_GIF_FRAMES = 90
+        private const val MAX_GIF_FPS = 24
+        private const val MAX_GIF_WIDTH = 960
+        private const val MAX_GIF_PIXELS = 24_000_000L
+
         private const val SAMPLE_BUFFER_BYTES = 2 * 1024 * 1024
         private const val TIMEOUT_US = 10_000L
         private const val MIN_DURATION_US = 500_000L

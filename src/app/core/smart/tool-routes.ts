@@ -14,6 +14,10 @@ const SMART_ROUTES: Record<string, string> = {
   bgremove: '/smart/background',
   duplicates: '/smart/info',
   enhance: '/smart/enhance',
+  search: '/smart/search',
+  downloader: '/smart/import',
+  vault: '/smart/vault',
+  storage: '/settings/storage',
 };
 
 export function smartRouteFor(toolId: string): string | null {

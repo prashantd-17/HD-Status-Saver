@@ -16,7 +16,7 @@ export interface Tool {
   readonly icon: IconName;
   readonly nameKey: TranslationKey;
   readonly descKey: TranslationKey;
-  /** Phase 1 ships the destination screen, not the media engine. */
+  /** Every catalogue entry resolves to a working route; `toolRouteFor` is the check. */
   readonly status: ToolStatus;
   /** Shown as a larger, featured card in the studio. */
   readonly featured?: boolean;

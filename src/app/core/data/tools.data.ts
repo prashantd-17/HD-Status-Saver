@@ -76,7 +76,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'merge',
     nameKey: 'tool.merge.name',
     descKey: 'tool.merge.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['join', 'combine', 'clips'],
   },
   {
@@ -96,7 +96,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'gif',
     nameKey: 'tool.gif.name',
     descKey: 'tool.gif.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['loop', 'sticker', 'animation'],
   },
   {
@@ -202,7 +202,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'smartSearch',
     nameKey: 'tool.search.name',
     descKey: 'tool.search.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['find', 'photo', 'ai'],
   },
 
@@ -214,7 +214,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'downloader',
     nameKey: 'tool.downloader.name',
     descKey: 'tool.downloader.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['link', 'save', 'video'],
   },
   {
@@ -224,7 +224,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'vault',
     nameKey: 'tool.vault.name',
     descKey: 'tool.vault.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['lock', 'pin', 'hidden'],
   },
   {
@@ -244,7 +244,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'storage',
     nameKey: 'tool.storage.name',
     descKey: 'tool.storage.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['space', 'size', 'clean'],
   },
 ];

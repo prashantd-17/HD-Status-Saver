@@ -2,7 +2,7 @@
   <header class="studio__head">
     <hds-icon-button icon="back" variant="ghost" [label]="i18n.t('common.back')" (pressed)="goBack()" />
     <div class="studio__grow">
-      <h1 class="studio__title">{{ i18n.t('studio.video.title') }}</h1>
+      <h1 class="studio__title">{{ modeTitle() }}</h1>
       @if (info(); as meta) {
         <p class="studio__sub">
           {{ i18n.t('studio.video.meta', { width: meta.width, height: meta.height, duration: i18n.formatDuration(meta.durationMs / 1000) }) }}
@@ -109,11 +109,108 @@
           (pressed)="captureFrame()">{{ i18n.t('studio.video.frame') }}</hds-button>
       </div>
 
+      @if (mode() === 'gif') {
+        <div class="studio__row">
+          <label class="studio__hint">{{ i18n.t('studio.video.gifFps') }}
+            <select [value]="gifFps()" (change)="setGifFps($event)">
+              <option [value]="5">5</option>
+              <option [value]="10">10</option>
+              <option [value]="15">15</option>
+              <option [value]="20">20</option>
+            </select>
+          </label>
+          <label class="studio__hint">{{ i18n.t('studio.video.gifWidth') }}
+            <select [value]="gifWidth()" (change)="setGifWidth($event)">
+              <option [value]="320">320</option>
+              <option [value]="480">480</option>
+              <option [value]="720">720</option>
+            </select>
+          </label>
+          <label class="studio__hint">
+            <input type="checkbox" [checked]="gifLoop()" (change)="gifLoop.set(!gifLoop())" />
+            {{ i18n.t('studio.video.gifLoop') }}
+          </label>
+        </div>
+        <p class="studio__hint">{{ i18n.t('studio.video.gifSizeNote', { width: gifWidth(), height: gifHeight() }) }}</p>
+        @if (!gifSupported) {
+          <p class="studio__hint">{{ i18n.t('studio.video.unsupportedGif') }}</p>
+        }
+        <div class="studio__row">
+          <hds-button size="sm" icon="gif" [disabled]="!gifSupported || processing()" (pressed)="exportGif()">
+            {{ i18n.t('studio.video.gifExport') }}
+          </hds-button>
+        </div>
+      }
+
+      @if (mode() === 'convert') {
+        <p class="studio__hint">{{ i18n.t('studio.video.convertNote') }}</p>
+        @if (!convertSupported) {
+          <p class="studio__hint">{{ i18n.t('studio.video.unsupportedConvert') }}</p>
+        }
+        <div class="studio__row">
+          <hds-button size="sm" icon="converter" [disabled]="!convertSupported || processing()" (pressed)="convert()">
+            {{ i18n.t('studio.video.convertExport') }}
+          </hds-button>
+        </div>
+      }
+
       <p class="studio__hint">{{ i18n.t('studio.video.audioNote') }}</p>
     } @else {
       <p class="studio__hint">{{ i18n.t('studio.video.hint') }}</p>
     }
   </div>
+
+  @if (mode() === 'merge') {
+    <div class="studio__panel">
+      <h2 class="studio__title">{{ i18n.t('studio.video.mergeTitle') }}</h2>
+      <p class="studio__hint">{{ i18n.t('studio.video.mergeBody') }}</p>
+      @if (!mergeSupported) {
+        <p class="studio__hint">{{ i18n.t('studio.video.unsupportedMerge') }}</p>
+      }
+      <div class="studio__row">
+        <hds-button size="sm" icon="folderOpen" [disabled]="processing()" (pressed)="pickClips()">
+          {{ i18n.t('studio.video.mergeAdd') }}
+        </hds-button>
+        <hds-button size="sm" variant="secondary" icon="image" [disabled]="processing()" (pressed)="pickerOpen.set(true)">
+          {{ i18n.t('editor.fromLibrary') }}
+        </hds-button>
+      </div>
+      @for (clip of clips(); track clip.id; let index = $index) {
+        <div class="studio__stat">
+          <span>{{ index + 1 }} · {{ clip.fileName }}</span>
+          <span class="studio__statValue">{{ i18n.formatBytes(clip.sizeBytes) }}</span>
+        </div>
+        <div class="studio__row">
+          <hds-button size="sm" variant="ghost" [disabled]="index === 0 || processing()" (pressed)="moveClip(index, -1)">
+            {{ i18n.t('studio.video.moveUp') }}
+          </hds-button>
+          <hds-button size="sm" variant="ghost" [disabled]="index === clips().length - 1 || processing()" (pressed)="moveClip(index, 1)">
+            {{ i18n.t('studio.video.moveDown') }}
+          </hds-button>
+          <hds-button size="sm" variant="ghost" [disabled]="processing()" (pressed)="removeClip(index)">
+            {{ i18n.t('common.delete') }}
+          </hds-button>
+        </div>
+      } @empty {
+        <p class="studio__hint">{{ i18n.t('studio.video.mergeEmpty') }}</p>
+      }
+      @if (mergeNote()) {
+        <p class="studio__hint">{{ i18n.t(mergeNote() ?? 'studio.video.mergeAudioDropped') }}</p>
+      }
+      <div class="studio__row">
+        <hds-button icon="merge" [disabled]="!mergeSupported || clips().length < 2 || processing()" (pressed)="merge()">
+          {{ i18n.t('studio.video.mergeExport') }}
+        </hds-button>
+      </div>
+    </div>
+  }
+
+  @if (processing()) {
+    <div class="studio__bar">
+      <span class="studio__hint">{{ i18n.t('studio.video.working') }}</span>
+      <hds-button variant="secondary" (pressed)="cancelProcessing()">{{ i18n.t('common.cancel') }}</hds-button>
+    </div>
+  }
 
   <div class="studio__bar">
     <span class="studio__grow"></span>
@@ -125,7 +222,7 @@
   [description]="i18n.t('editor.pickLibraryHint')">
   <div class="picker">
     @for (item of libraryVideos(); track item.id) {
-      <button type="button" class="picker__item" (click)="openLibrary(item.id)">
+      <button type="button" class="picker__item" (click)="mode() === 'merge' ? addLibraryClip(item.id) : openLibrary(item.id)">
         <img [src]="item.thumbnailSrc ?? item.src" alt="" />
       </button>
     } @empty {

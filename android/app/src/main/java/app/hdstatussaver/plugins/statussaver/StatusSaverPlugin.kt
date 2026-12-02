@@ -73,6 +73,10 @@ class StatusSaverPlugin : Plugin() {
     private lateinit var videos: VideoStudio
     private lateinit var ocr: OcrEngine
     private lateinit var uriGuard: MediaUriGuard
+    private lateinit var vault: VaultStore
+
+    /** URIs from an ACTION_SEND / ACTION_SEND_MULTIPLE launch, awaiting the web layer. */
+    private val pendingShared = mutableListOf<Uri>()
 
     private val io = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "hds-status-io").apply { isDaemon = true }
@@ -102,12 +106,57 @@ class StatusSaverPlugin : Plugin() {
         videos = VideoStudio(context)
         ocr = OcrEngine(context)
         uriGuard = MediaUriGuard(context, grants, db)
+        vault = VaultStore(context)
+        activity?.intent?.let { captureSharedIntent(it) }
         io.execute { runCatching { creations.clearTemporaryFiles() } }
     }
 
     override fun handleOnDestroy() {
+        runCatching { vault.lock() }
         io.shutdownNow()
         super.handleOnDestroy()
+    }
+
+    /** The vault re-locks whenever the app leaves the foreground. */
+    override fun handleOnStop() {
+        runCatching { vault.lock() }
+        super.handleOnStop()
+    }
+
+    override fun handleOnNewIntent(intent: Intent) {
+        super.handleOnNewIntent(intent)
+        captureSharedIntent(intent)
+    }
+
+    /**
+     * Share-sheet intake (ACTION_SEND and ACTION_SEND_MULTIPLE for image and video media).
+     *
+     * URIs arrive with a temporary read grant for this activity. They are remembered here
+     * and handed to the web layer through `getSharedMedia`, which records them as imports
+     * (persisting the grant through the normal document flow where Android allows it) and
+     * saves them through the verified download pipeline. Non-media shares are ignored.
+     */
+    private fun captureSharedIntent(intent: Intent?) {
+        if (intent == null) return
+        val uris = mutableListOf<Uri>()
+        when (intent.action) {
+            Intent.ACTION_SEND -> {
+                @Suppress("DEPRECATION")
+                (intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))?.let { uris.add(it) }
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                @Suppress("DEPRECATION")
+                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.let { uris.addAll(it) }
+            }
+            else -> return
+        }
+        val media = uris.filter { uri ->
+            val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull() ?: ""
+            mime.startsWith("image/") || mime.startsWith("video/")
+        }
+        if (media.isEmpty()) return
+        synchronized(pendingShared) { pendingShared.addAll(media) }
+        notifyListeners("sharedMedia", JSObject().put("count", media.size), true)
     }
 
     /* ── Engine information ─────────────────────────────────────────────── */
@@ -761,6 +810,121 @@ class StatusSaverPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun convertVideo(call: PluginCall) {
+        val preset = when (call.getString("preset")) {
+            VideoStudio.PRESET_HIGH -> VideoStudio.PRESET_HIGH
+            VideoStudio.PRESET_SMALL -> VideoStudio.PRESET_SMALL
+            VideoStudio.PRESET_ORIGINAL -> VideoStudio.PRESET_ORIGINAL
+            else -> VideoStudio.PRESET_BALANCED
+        }
+        runVideoEdit(call, tool = "video-convert", mute = call.getBoolean("mute") ?: false, preset = preset)
+    }
+
+    @PluginMethod
+    fun mergeVideos(call: PluginCall) {
+        val array = call.getArray("uris") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uris\""))
+            return
+        }
+        val uris = mutableListOf<Uri>()
+        for (index in 0 until array.length()) {
+            val raw = array.optString(index, "")
+            if (raw.isBlank()) continue
+            val uri = try {
+                uriGuard.require(raw, "\"uris\"")
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+                return
+            }
+            uris.add(uri)
+        }
+        if (uris.size < 2) {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Select at least two videos"))
+            return
+        }
+        val fileName = call.getString("fileName") ?: "merged-video.mp4"
+        runWithLegacyStoragePermission(call) {
+            io.execute {
+                var result: VideoStudio.MergeResult? = null
+                try {
+                    result = videos.merge(uris)
+                    val record = publishVideo(
+                        VideoStudio.Render(result.file, result.width, result.height, result.durationMs, true),
+                        fileName,
+                        "video-merge",
+                    )
+                    call.resolve(
+                        JSObject()
+                            .put("record", record.toJsObject())
+                            .put("audioKept", result.audioKept)
+                            .put("clipCount", result.clipCount),
+                    )
+                } catch (failure: PluginFailure) {
+                    call.rejectWith(failure)
+                } catch (error: Exception) {
+                    call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+                } finally {
+                    result?.file?.delete()
+                }
+            }
+        }
+    }
+
+    @PluginMethod
+    fun createGif(call: PluginCall) {
+        val uri = call.authorizedUri("uri") ?: return
+        val fileName = call.getString("fileName") ?: "animation.gif"
+        val startMs = call.getLong("startMs") ?: 0L
+        val endMs = call.getLong("endMs") ?: 0L
+        val fps = call.getInt("fps") ?: 10
+        val width = call.getInt("width") ?: 480
+        val height = call.getInt("height") ?: 270
+        val loop = call.getBoolean("loop") ?: true
+        runWithLegacyStoragePermission(call) {
+            io.execute {
+                var result: VideoStudio.GifResult? = null
+                try {
+                    result = videos.createGif(uri, startMs, endMs, fps, width, height, loop)
+                    val outcome = downloads.save(
+                        DownloadEngine.Request(
+                            id = UUID.randomUUID().toString(),
+                            sourceUri = Uri.fromFile(result.file).toString(),
+                            fileName = FileNamePolicy.sanitize(fileName),
+                            mimeType = "image/gif",
+                            mediaType = MediaType.IMAGE,
+                            sourceApplication = CreationExport.SOURCE_APPLICATION,
+                            fileSizeHint = result.file.length(),
+                        ),
+                    )
+                    val record = outcome.record.copy(creationCategory = CREATION_PHOTO, tool = "gif-creator")
+                    if (!db.saveDownload(record)) {
+                        throw PluginFailure(ErrorCode.DATABASE_FAILED, "Could not record the GIF")
+                    }
+                    call.resolve(
+                        JSObject()
+                            .put("record", record.toJsObject())
+                            .put("frameCount", result.frameCount)
+                            .put("durationMs", result.durationMs),
+                    )
+                } catch (failure: PluginFailure) {
+                    call.rejectWith(failure)
+                } catch (error: Exception) {
+                    call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+                } finally {
+                    result?.file?.delete()
+                }
+            }
+        }
+    }
+
+    /** Cooperative cancellation for the running video render/merge/GIF job. */
+    @PluginMethod
+    fun cancelMediaJobs(call: PluginCall) {
+        videos.requestCancel()
+        call.resolve(JSObject().put("cancelled", true))
+    }
+
+    @PluginMethod
     fun captureVideoFrame(call: PluginCall) {
         val uri = call.authorizedUri("uri") ?: return
         val fileName = call.getString("fileName") ?: "video"
@@ -1375,6 +1539,275 @@ class StatusSaverPlugin : Plugin() {
             flags = if (light) flags or navigation else flags and navigation.inv()
         }
         return flags
+    }
+
+    /* ── Share-sheet intake ─────────────────────────────────────────────── */
+
+    /**
+     * Returns shared-in URIs once (they are consumed). Each entry is also recorded as an
+     * import so the URI stays authorised for the download pipeline afterwards.
+     */
+    @PluginMethod
+    fun getSharedMedia(call: PluginCall) {
+        val drained = synchronized(pendingShared) {
+            val copy = pendingShared.toList()
+            pendingShared.clear()
+            copy
+        }
+        call.guard {
+            val items = JSArray()
+            for (uri in drained) {
+                runCatching { context.grantUriPermission(context.packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                val meta = importMetadata(uri)
+                if (MediaClassifier.mediaTypeOf(meta.first, meta.third) == null) continue
+                val id = MediaIds.forUri(uri.toString() + "#shared")
+                db.saveImport(
+                    ImportRecord(id, uri.toString(), meta.first, meta.second, meta.fourth, System.currentTimeMillis()),
+                )
+                items.put(importedMedia(ImportRecord(id, uri.toString(), meta.first, meta.second, meta.fourth, System.currentTimeMillis())).toJsObject())
+            }
+            call.resolve(JSObject().put("items", items))
+        }
+    }
+
+    /* ── Private Vault ──────────────────────────────────────────────────── */
+
+    private fun VaultStore.Item.toJsObject(): JSObject = JSObject()
+        .put("id", id)
+        .put("fileName", fileName)
+        .put("mimeType", mimeType)
+        .put("mediaType", mediaType)
+        .put("sizeBytes", sizeBytes)
+        .put("encryptedBytes", encryptedBytes)
+        .put("createdAt", createdAt)
+
+    private fun vaultStateObject(): JSObject {
+        val host = activity
+        val biometric = host?.let { BiometricGate.availability(it).first } ?: false
+        return JSObject()
+            .put("configured", vault.isConfigured)
+            .put("unlocked", vault.isUnlocked)
+            .put("biometricAvailable", biometric)
+            .put("itemCount", vault.itemCount)
+            .put("totalBytes", vault.totalBytes())
+    }
+
+    @PluginMethod
+    fun vaultState(call: PluginCall) {
+        call.resolve(vaultStateObject())
+    }
+
+    @PluginMethod
+    fun vaultSetup(call: PluginCall) {
+        val pin = call.getString("pin") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"pin\""))
+            return
+        }
+        io.execute {
+            try {
+                vault.setup(pin)
+                call.resolve(vaultStateObject())
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun vaultUnlock(call: PluginCall) {
+        val pin = call.getString("pin") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"pin\""))
+            return
+        }
+        io.execute {
+            try {
+                if (vault.unlock(pin)) call.resolve(vaultStateObject())
+                else call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Wrong PIN"))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun vaultUnlockBiometric(call: PluginCall) {
+        val host = activity ?: run {
+            call.resolve(JSObject().put("unlocked", false))
+            return
+        }
+        val started = BiometricGate.authenticate(
+            host,
+            call.getString("title") ?: "Unlock vault",
+            call.getString("cancel") ?: "Cancel",
+        ) { ok ->
+            if (ok) {
+                io.execute {
+                    val unlocked = runCatching { vault.unlockBiometric() }.getOrDefault(false)
+                    call.resolve(JSObject().put("unlocked", unlocked))
+                }
+            } else {
+                call.resolve(JSObject().put("unlocked", false))
+            }
+        }
+        if (!started) call.resolve(JSObject().put("unlocked", false))
+    }
+
+    @PluginMethod
+    fun vaultLock(call: PluginCall) {
+        vault.lock()
+        call.resolve(vaultStateObject())
+    }
+
+    @PluginMethod
+    fun vaultChangePin(call: PluginCall) {
+        val current = call.getString("currentPin") ?: ""
+        val next = call.getString("newPin") ?: ""
+        io.execute {
+            try {
+                vault.changePin(current, next)
+                call.resolve(vaultStateObject())
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun vaultReset(call: PluginCall) {
+        io.execute {
+            vault.reset()
+            call.resolve(vaultStateObject())
+        }
+    }
+
+    @PluginMethod
+    fun vaultList(call: PluginCall) {
+        io.execute {
+            try {
+                val items = JSArray()
+                for (item in vault.list(call.getString("query") ?: "")) items.put(item.toJsObject())
+                call.resolve(JSObject().put("items", items).put("state", vaultStateObject()))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun vaultAdd(call: PluginCall) {
+        val downloadId = call.getString("downloadId")
+        val rawUri = call.getString("uri")
+        io.execute {
+            try {
+                val item = when {
+                    !downloadId.isNullOrBlank() -> {
+                        val record = db.findDownload(downloadId)
+                            ?: throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "Unknown library item")
+                        vault.add(
+                            Uri.parse(record.savedUri),
+                            record.savedFileName,
+                            record.mimeType,
+                            record.mediaType,
+                            record.id,
+                        )
+                    }
+                    !rawUri.isNullOrBlank() -> {
+                        val uri = uriGuard.require(rawUri, "\"uri\"")
+                        val meta = importMetadata(uri)
+                        val type = parseMediaTypeFromName(meta.first, meta.second)
+                            ?: throw PluginFailure(ErrorCode.UNSUPPORTED_FORMAT, "Not media")
+                        vault.add(uri, meta.first, meta.second, type.value, null)
+                    }
+                    else -> throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing media")
+                }
+                call.resolve(JSObject().put("item", item.toJsObject()).put("state", vaultStateObject()))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun vaultPreview(call: PluginCall) {
+        val id = call.getString("id") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"id\""))
+            return
+        }
+        io.execute {
+            try {
+                val file = vault.previewFile(id)
+                call.resolve(JSObject().put("uri", Uri.fromFile(file).toString()))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun vaultRemove(call: PluginCall) {
+        val id = call.getString("id") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"id\""))
+            return
+        }
+        io.execute {
+            try {
+                vault.remove(id)
+                call.resolve(vaultStateObject())
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    /** Decrypts back into the gallery through the verified writer, then drops the vault copy. */
+    @PluginMethod
+    fun vaultRestore(call: PluginCall) {
+        val id = call.getString("id") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"id\""))
+            return
+        }
+        runWithLegacyStoragePermission(call) {
+            io.execute {
+                var temp: File? = null
+                try {
+                    val item = vault.find(id)
+                    temp = vault.decryptedTemp(id)
+                    val outcome = downloads.save(
+                        DownloadEngine.Request(
+                            id = UUID.randomUUID().toString(),
+                            sourceUri = Uri.fromFile(temp).toString(),
+                            fileName = item.fileName,
+                            mimeType = item.mimeType,
+                            mediaType = parseMediaType(item.mediaType) ?: MediaType.IMAGE,
+                            sourceApplication = "vault",
+                            fileSizeHint = temp.length(),
+                        ),
+                    )
+                    vault.remove(id)
+                    call.resolve(JSObject().put("record", outcome.record.toJsObject()))
+                } catch (failure: PluginFailure) {
+                    call.rejectWith(failure)
+                } catch (error: Exception) {
+                    call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+                } finally {
+                    temp?.delete()
+                }
+            }
+        }
     }
 
     /* ── Advertising: compiled in, switched off ────────────────────────── */

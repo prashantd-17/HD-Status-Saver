@@ -12,6 +12,7 @@ import { PreferencesService, type DownloadQuality } from '../../core/services/pr
 import { ThemeService, type TextScale, type ThemeMode } from '../../core/services/theme.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../i18n/translation.service';
+import { shareTextFallback } from '../../core/utils/text-share';
 import { BrandMark } from '../../shared/ui/brand-mark/brand-mark';
 import { AppIcon } from '../../shared/ui/icon/app-icon';
 import { Button } from '../../shared/ui/button/button';
@@ -227,13 +228,31 @@ export class SettingsPage {
     this.feedbackText.set((event.target as HTMLTextAreaElement).value);
   }
 
+  /**
+   * Feedback leaves through the system share sheet: the app has no backend, so the message
+   * goes wherever the user chooses (mail, chat) instead of into a void. On Android the
+   * native share chooser is used; in a browser the Web Share API / clipboard is used.
+   */
   protected sendFeedback(): void {
+    const text = this.feedbackText().trim();
+    if (!text) {
+      this.toast.show('toast.feedbackEmpty', { tone: 'info' });
+      return;
+    }
     this.sheet.set(null);
     this.feedbackText.set('');
-    this.toast.show('toast.soon', { tone: 'info' });
+    void shareTextFallback(text, this.i18n.t('settings.feedback')).then((shared) => {
+      if (shared) this.toast.show('toast.feedbackShared');
+    });
   }
 
+  /** Shares a short description of the app through the system share sheet. */
   protected openRate(): void {
-    this.toast.show('toast.soon', { tone: 'info' });
+    void shareTextFallback(
+      this.i18n.t('settings.shareText'),
+      this.i18n.t('settings.rate'),
+    ).then((shared) => {
+      if (shared) this.toast.show('toast.feedbackShared');
+    });
   }
 }

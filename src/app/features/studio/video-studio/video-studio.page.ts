@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import type { TranslationKey } from '../../../i18n/translations/en';
 import { MediaStore } from '../../../core/services/media-store';
@@ -22,6 +22,8 @@ import { AppIcon } from '../../../shared/ui/icon/app-icon';
 import { IconButton } from '../../../shared/ui/icon-button/icon-button';
 import { Button } from '../../../shared/ui/button/button';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
+
+type VideoMode = 'edit' | 'merge' | 'gif' | 'convert';
 
 interface PresetOption {
   readonly id: VideoPreset;
@@ -48,8 +50,10 @@ const PRESETS: readonly PresetOption[] = [
   templateUrl: './video-studio.page.html',
   styleUrl: './video-studio.page.scss',
 })
+
 export class VideoStudioPage implements OnDestroy {
   protected readonly i18n = inject(TranslationService);
+  private readonly route = inject(ActivatedRoute);
   protected readonly media = inject(MediaStore);
   private readonly imports = inject(MediaImportService);
   private readonly studio = inject(STUDIO_ENGINE);
@@ -72,6 +76,37 @@ export class VideoStudioPage implements OnDestroy {
   protected readonly preset = signal<VideoPreset>('balanced');
   protected readonly pickerOpen = signal(false);
   protected readonly processing = signal(false);
+
+  /* ── Completion modes (merge / GIF / convert share this studio) ─────── */
+  protected readonly mode = signal<VideoMode>(
+    ((this.route.snapshot.data['mode'] as VideoMode | undefined) ?? 'edit'),
+  );
+  protected readonly modeTitle = computed(() => {
+    switch (this.mode()) {
+      case 'merge':
+        return this.i18n.t('tool.merge.name');
+      case 'gif':
+        return this.i18n.t('tool.gif.name');
+      case 'convert':
+        return this.i18n.t('tool.converter.name');
+      default:
+        return this.i18n.t('studio.video.title');
+    }
+  });
+  protected readonly mergeSupported = this.capabilities.videoMerge;
+  protected readonly gifSupported = this.capabilities.videoGif;
+  protected readonly convertSupported = this.capabilities.videoConvert;
+  protected readonly clips = signal<readonly ImportedMedia[]>([]);
+  protected readonly mergeNote = signal<TranslationKey | null>(null);
+  protected readonly gifFps = signal(10);
+  protected readonly gifWidth = signal(480);
+  protected readonly gifLoop = signal(true);
+  protected readonly gifHeight = computed(() => {
+    const info = this.info();
+    if (!info || !info.width) return 270;
+    const height = Math.round((this.gifWidth() * info.height) / info.width);
+    return Math.max(16, height - (height % 2));
+  });
 
   protected readonly trimSupported = this.capabilities.videoTrim;
   protected readonly compressSupported = this.capabilities.videoCompress;
@@ -98,11 +133,126 @@ export class VideoStudioPage implements OnDestroy {
 
   ngOnDestroy(): void {
     this.source()?.release();
+    for (const clip of this.clips()) clip.release();
   }
 
   protected async pickFile(): Promise<void> {
     const files = await this.imports.pickFiles('video', false).catch(() => []);
     if (files[0]) await this.adopt(files[0]);
+  }
+
+  /* ── merge ──────────────────────────────────────────────────────────── */
+
+  protected async pickClips(): Promise<void> {
+    const files = await this.imports.pickFiles('video', true).catch(() => []);
+    if (files.length) {
+      this.clips.update((current) => [...current, ...files].slice(0, 10));
+      this.mergeNote.set(null);
+    }
+  }
+
+  protected async addLibraryClip(id: string): Promise<void> {
+    this.pickerOpen.set(false);
+    const item = this.media.item(id);
+    if (!item) return;
+    const imported = await this.imports.fromLibrary(item).catch(() => null);
+    if (imported) {
+      this.clips.update((current) => [...current, imported].slice(0, 10));
+      this.mergeNote.set(null);
+    }
+  }
+
+  protected moveClip(index: number, direction: -1 | 1): void {
+    const next = [...this.clips()];
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    [next[index], next[target]] = [next[target], next[index]];
+    this.clips.set(next);
+  }
+
+  protected removeClip(index: number): void {
+    const next = [...this.clips()];
+    const [removed] = next.splice(index, 1);
+    removed?.release();
+    this.clips.set(next);
+  }
+
+  protected async merge(): Promise<void> {
+    const clips = this.clips();
+    if (clips.length < 2 || this.processing()) return;
+    this.processing.set(true);
+    this.mergeNote.set(null);
+    try {
+      const outcome = await this.studio.mergeVideos({
+        uris: clips.map((clip) => clip.uri),
+        fileName: 'HDS-MERGED.mp4',
+      });
+      this.exporter.adopt(outcome);
+      this.mergeNote.set(outcome.audioKept ? null : 'studio.video.mergeAudioDropped');
+    } catch (error) {
+      this.exporter.reportFailure(error);
+    } finally {
+      this.processing.set(false);
+    }
+  }
+
+  /* ── GIF / convert / cancel ─────────────────────────────────────────── */
+
+  protected async exportGif(): Promise<void> {
+    const source = this.source();
+    if (!source || this.processing()) return;
+    this.processing.set(true);
+    try {
+      const outcome = await this.studio.createGif({
+        uri: source.uri,
+        url: source.url,
+        fileName: 'HDS-GIF.gif',
+        startMs: this.startMs(),
+        endMs: this.endMs(),
+        fps: this.gifFps(),
+        width: this.gifWidth(),
+        height: this.gifHeight(),
+        loop: this.gifLoop(),
+      });
+      this.exporter.adopt(outcome);
+    } catch (error) {
+      this.exporter.reportFailure(error);
+    } finally {
+      this.processing.set(false);
+    }
+  }
+
+  protected async convert(): Promise<void> {
+    const source = this.source();
+    if (!source || this.processing()) return;
+    this.processing.set(true);
+    try {
+      const outcome = await this.studio.convertVideo({
+        url: source.url,
+        uri: source.uri,
+        fileName: source.fileName,
+        startMs: this.startMs(),
+        endMs: this.endMs(),
+        preset: this.preset(),
+      });
+      this.exporter.adopt(outcome);
+    } catch (error) {
+      this.exporter.reportFailure(error);
+    } finally {
+      this.processing.set(false);
+    }
+  }
+
+  protected async cancelProcessing(): Promise<void> {
+    await this.studio.cancelVideoWork();
+  }
+
+  protected setGifFps(event: Event): void {
+    this.gifFps.set(Number((event.target as HTMLSelectElement).value) || 10);
+  }
+
+  protected setGifWidth(event: Event): void {
+    this.gifWidth.set(Number((event.target as HTMLSelectElement).value) || 480);
   }
 
   protected async openLibrary(id: string): Promise<void> {

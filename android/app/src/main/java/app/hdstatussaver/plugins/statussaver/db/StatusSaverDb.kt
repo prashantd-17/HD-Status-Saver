@@ -22,7 +22,13 @@ import java.util.UUID
 class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     override fun onCreate(db: SQLiteDatabase) {
-        MIGRATIONS[1]?.invoke(db)
+        // A fresh install must reach the current schema: run every migration in order.
+        // (Previously only v1 ran, so new installs had no collections/trash tables.)
+        for (version in 1..DATABASE_VERSION) {
+            val migration = MIGRATIONS[version]
+                ?: throw PluginFailure(ErrorCode.DATABASE_FAILED, "Missing migration $version")
+            migration.invoke(db)
+        }
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

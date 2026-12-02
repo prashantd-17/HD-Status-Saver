@@ -16,8 +16,8 @@ const STUDIO_ROUTES: Record<string, string> = {
   meme: '/studio/meme',
   trim: '/studio/video',
   compress: '/studio/video',
-  // `merge` is deliberately absent: joining clips needs a multi-track timeline, which the
-  // brief keeps out of Phase 3. The Tools directory still shows it as "coming soon".
+  merge: '/studio/merge',
+  gif: '/studio/gif',
 };
 
 export function studioRouteFor(toolId: string): string | null {

@@ -22,6 +22,8 @@ import type {
   StatusMediaDto,
   StorageUsage,
   TrashRecordDto,
+  VaultItemDto,
+  VaultStateDto,
 } from '../native/status-saver.types';
 import { DemoMediaEngine } from './demo-media.engine';
 import { NativeMediaEngine } from './native-media.engine';
@@ -94,6 +96,24 @@ export interface MediaEngine {
 
   fileInfo(uri: string, mimeType: string | undefined, withDuration: boolean): Promise<MediaFileInfo>;
   url(uri: string): string;
+
+  /* ── Completion pass ────────────────────────────────────────────────── */
+  /** Media shared into the app via the Android share sheet (consumed once read). */
+  sharedMedia(): Promise<ImportedSelection>;
+  onSharedMedia(listener: (count: number) => void): () => void;
+
+  vaultState(): Promise<VaultStateDto>;
+  vaultSetup(pin: string): Promise<VaultStateDto>;
+  vaultUnlock(pin: string): Promise<VaultStateDto>;
+  vaultUnlockBiometric(): Promise<boolean>;
+  vaultLock(): Promise<VaultStateDto>;
+  vaultChangePin(currentPin: string, newPin: string): Promise<VaultStateDto>;
+  vaultReset(): Promise<VaultStateDto>;
+  vaultList(query: string): Promise<readonly VaultItemDto[]>;
+  vaultAdd(input: { downloadId?: string; uri?: string }): Promise<VaultItemDto>;
+  vaultPreview(id: string): Promise<string>;
+  vaultRemove(id: string): Promise<VaultStateDto>;
+  vaultRestore(id: string): Promise<DownloadRecordDto>;
 
   /** True when the engine writes real files. The UI uses this to label simulated saves. */
   readonly writesFiles: boolean;

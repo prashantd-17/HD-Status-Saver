@@ -167,14 +167,15 @@ brand/                    Editable SVG sources, generators and PNG exports for t
 | `/home` | Home | Status hero with real counts and scan, recently saved from the library, collections |
 | `/statuses` | Statuses | Real scan of the chosen folder, All/Images/Videos + counts, search, refresh, multi-select, bulk download, every state (scanning, refreshing, empty, no permission, folder unavailable, scan error) |
 | `/preview/:id` | Media preview | Full-screen image (pinch/zoom where the platform allows, prev/next, swipe) and real `<video>` playback; save, share, favourite, details |
-| `/create` | Create Studio | Tool grid with real destinations, ready/soon badges, recent creations |
+| `/create` | Create Studio | Tool grid with real destinations — all 23 tools implemented, recent creations |
 | `/studio/photo` | Photo editor | Crop, rotate, flip, 7 adjustments, 8 filters, compare, undo/redo, JPEG/PNG/WEBP export |
 | `/studio/status` | Status creator | 9:16 canvas (plus 4:5, 1:1, 16:9), backgrounds, text/image/shape/sticker layers, 8 templates |
 | `/studio/quote` | Quote card | Text + author attribution on editable backgrounds |
 | `/studio/meme` | Meme | Top/bottom text layouts |
 | `/studio/collage` | Collage maker | 2–9 images, 13 layouts, spacing/radius/background, per-frame reposition |
 | `/studio/resize` · `/studio/compress` · `/studio/convert` | Image utilities | Presets, ratio lock, quality, format conversion with output size |
-| `/studio/video` | Video studio | Android: trim, mute, compress, frame capture. Web: info + frame capture, the rest disabled with a reason |
+| `/studio/video` | Video studio | Android: trim, mute, compress, frame capture. Web: info + frame capture, the rest explained as Android-only |
+| `/studio/merge` · `/studio/gif` · `/studio/convert` | Merge / GIF / converter | Merge: 2–10 clips with reorder + cancellation (Android). GIF: real animated GIF89a on Android and in the browser. Convert: MP4 (H.264) transcode (Android) |
 | `/smart` | Smart tools | Four groups (text, photo fixes, file details, assistant) with rule-based vs on-device-model labels |
 | `/smart/ocr` | Text from image | Extract, edit, copy, share or save recognised text; unsupported scripts listed instead of guessed |
 | `/smart/captions` · `/smart/description` | Caption writer | 12 categories × 6 tones × 3 lengths from built-in templates |
@@ -184,15 +185,18 @@ brand/                    Editable SVG sources, generators and PNG exports for t
 | `/smart/info` | Media information | Dimensions, ratio, size, colour, EXIF, SHA-256, duplicates and similar files; read-only |
 | `/smart/assistant` | Status assistant | Suggests a line, then opens the existing status creator or photo editor |
 | `/library` | Library | All/Images/Videos/Favourites/Recent from real download records, search, sort, multi-select, remove-from-history vs delete-file, share, favourite |
-| `/tools` | Tools | Searchable directory (23 tools, 17 ready), "soon" badge only on the ones that are not built |
-| `/tools/:id` | Tool detail | Honest "arrives next release" state |
+| `/tools` | Tools | Searchable directory of all 23 tools, every one opening its real screen |
+| `/smart/search` | Smart Search | Deterministic search over Library + scanned statuses (name/date/size/tags/collection/stored OCR text), filters, sorts, search history |
+| `/smart/vault` | Private Vault | AES-256-GCM encrypted media, Android-Keystore key, PIN (PBKDF2 verifier) + biometric unlock, auto-lock; Android-only, explained in the browser |
+| `/smart/import` | Import | Share-sheet (`ACTION_SEND`/`SEND_MULTIPLE`) and file-picker intake through the verified save pipeline; links are validated, never fetched |
+| `/tools/:id` | Tool detail | Redirects to the tool's real screen; only unknown ids show a fallback |
 | `/settings` | Settings | Theme, text size, language, download prefs, **status folder card** (choose/change/remove access), storage breakdown |
 | `/settings/language` | Language | 11 languages in their own script, instant switch, persisted, RTL for Urdu |
 
 ## Internationalisation
 
 - **11 locales** — English, Hindi, Marathi, Bengali, Telugu, Tamil, Gujarati, Kannada, Malayalam,
-  Punjabi, Urdu. One flat, typed key namespace (**1053 keys**) per language, including all Phase 2,
+  Punjabi, Urdu. One flat, typed key namespace (**1150 keys**) per language, including all Phase 2,
   Phase 3 and Phase 4 copy: folder instructions, permission explanations, scanning, empty states, download progress,
   storage errors, preview controls, confirmations, manual import.
 - **No hardcoded UI copy.** `npm run verify` fails on literal text, literal
@@ -317,8 +321,9 @@ release build and can never touch a real library. Sideloading, signing and CI de
 - **Video trimming/compression on the web is disabled on purpose.** A re-encoder the browser can
   be trusted with (ffmpeg.wasm) would add ~25 MB and break offline-first, so the buttons explain
   instead of pretending.
-- **Merging clips is not implemented** (needs a multi-track timeline, out of Phase 3 scope); the
-  tool stays marked "soon".
+- **Merging clips is implemented** (v1.1.0): up to 10 clips, normalised then
+  sample-concatenated natively with reorder, progress and cancellation. If the clips'
+  audio formats disagree, the output is silent and the UI says so.
 - Filters and blur/sharpness need `ctx.filter`; on a WebView without it those stages are identity
   rather than a wrong-looking render.
 - No size estimate is shown for video compression: a reliable number does not exist before the

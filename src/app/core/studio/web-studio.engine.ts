@@ -4,12 +4,17 @@ import type { DownloadRecordDto } from '../native/status-saver.types';
 import { registerBlobUrl, forgetBlobUrl } from './blob-registry';
 import { canvasBlob, createCanvas } from './raster';
 import { unsupported, type StudioEngine, type StudioExportOutcome } from './studio-engine';
+import { encodeGif, type GifFrame } from './gif-encoder';
 import type {
   FrameCaptureRequest,
+  GifOutcome,
+  GifRequest,
   StudioCapabilities,
   StudioProgress,
   VideoEditRequest,
   VideoInfo,
+  VideoMergeOutcome,
+  VideoMergeRequest,
 } from './studio-types';
 
 const DB_NAME = 'hds-studio';
@@ -38,6 +43,9 @@ export class WebStudioEngine implements StudioEngine {
       videoCompress: false,
       videoMute: false,
       videoFrame: true,
+      videoMerge: false,
+      videoGif: true,
+      videoConvert: false,
     };
   }
 
@@ -115,6 +123,58 @@ export class WebStudioEngine implements StudioEngine {
 
   async muteVideo(_request: VideoEditRequest & { url: string }): Promise<StudioExportOutcome> {
     throw unsupported('browser cannot re-encode video');
+  }
+
+  async convertVideo(_request: VideoEditRequest & { url: string }): Promise<StudioExportOutcome> {
+    throw unsupported('browser cannot re-encode video');
+  }
+
+  async mergeVideos(_request: VideoMergeRequest): Promise<VideoMergeOutcome> {
+    throw unsupported('video merge needs the Android media codecs');
+  }
+
+  /**
+   * Real GIF export in the browser: frames are drawn from the video element onto a
+   * canvas and encoded as an animated GIF89a (see gif-encoder.ts). The result is a
+   * genuine GIF kept in IndexedDB like every other web creation.
+   */
+  async createGif(request: GifRequest): Promise<GifOutcome> {
+    const video = await loadVideo(request.url);
+    try {
+      const fps = Math.min(24, Math.max(1, request.fps));
+      const durationMs = Math.max(200, request.endMs - request.startMs);
+      const frameCount = Math.min(90, Math.max(2, Math.round((durationMs / 1000) * fps)));
+      const width = Math.max(16, request.width);
+      const height = Math.max(16, request.height);
+      const canvas = createCanvas(width, height);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw unsupported('canvas unavailable');
+      const frames: GifFrame[] = [];
+      for (let index = 0; index < frameCount; index++) {
+        const atMs = request.startMs + (durationMs / frameCount) * index;
+        await seekTo(video.element, atMs / 1000);
+        ctx.drawImage(video.element, 0, 0, width, height);
+        frames.push({ width, height, rgba: ctx.getImageData(0, 0, width, height).data });
+      }
+      const blob = encodeGif(frames, Math.max(2, Math.round(100 / fps)), request.loop);
+      const outcome = await this.exportCreation({
+        category: 'edited-photo',
+        tool: 'gif-creator',
+        fileName: request.fileName,
+        mimeType: 'image/gif',
+        kind: 'image',
+        width,
+        height,
+        blob,
+      });
+      return { ...outcome, frameCount };
+    } finally {
+      video.release();
+    }
+  }
+
+  async cancelVideoWork(): Promise<void> {
+    /* Browser GIF export runs frame-by-frame in the page; nothing to interrupt remotely. */
   }
 
   async captureFrame(

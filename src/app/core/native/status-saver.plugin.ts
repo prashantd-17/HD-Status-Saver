@@ -17,6 +17,8 @@ import type {
   ScanOutcome,
   ShareItem,
   StatusMediaDto,
+  VaultItemDto,
+  VaultStateDto,
   NotificationState,
   StorageUsage,
   TrashRecordDto,
@@ -47,8 +49,24 @@ export interface StatusSaverPlugin {
   getVideoInfo(options: { uri: string }): Promise<VideoInfo>;
   trimVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
   compressVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
+  convertVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
+  mergeVideos(options: {
+    uris: readonly string[];
+    fileName: string;
+  }): Promise<{ record: DownloadRecordDto; audioKept: boolean; clipCount: number }>;
+  createGif(options: {
+    uri: string;
+    fileName: string;
+    startMs: number;
+    endMs: number;
+    fps: number;
+    width: number;
+    height: number;
+    loop: boolean;
+  }): Promise<{ record: DownloadRecordDto; frameCount: number; durationMs: number }>;
   muteVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
   captureVideoFrame(options: FrameCaptureRequest): Promise<DownloadRecordDto>;
+  cancelMediaJobs(): Promise<{ cancelled: boolean }>;
 
   /** Phase 4: offline OCR using the ML Kit models bundled in the APK. */
   recognizeText(options: { uri: string }): Promise<OcrResultDto>;
@@ -153,9 +171,30 @@ export interface StatusSaverPlugin {
   showAdBanner(options: { placement: string; unitId: string }): Promise<{ shown: boolean; reason?: string }>;
   hideAdBanner(): Promise<{ hidden: boolean }>;
 
+  /** Media another app shared into HD Status Saver (recorded as imports). */
+  getSharedMedia(): Promise<ImportedSelection>;
+
+  /* ── Private Vault (AES-256-GCM, Android Keystore, PBKDF2 PIN verifier) ── */
+  vaultState(): Promise<VaultStateDto>;
+  vaultSetup(options: { pin: string }): Promise<VaultStateDto>;
+  vaultUnlock(options: { pin: string }): Promise<VaultStateDto>;
+  vaultUnlockBiometric(options?: { title?: string; cancel?: string }): Promise<{ unlocked: boolean }>;
+  vaultLock(): Promise<VaultStateDto>;
+  vaultChangePin(options: { currentPin: string; newPin: string }): Promise<VaultStateDto>;
+  vaultReset(): Promise<VaultStateDto>;
+  vaultList(options?: { query?: string }): Promise<{ items: readonly VaultItemDto[]; state: VaultStateDto }>;
+  vaultAdd(options: { downloadId?: string; uri?: string }): Promise<{ item: VaultItemDto; state: VaultStateDto }>;
+  vaultPreview(options: { id: string }): Promise<{ uri: string }>;
+  vaultRemove(options: { id: string }): Promise<VaultStateDto>;
+  vaultRestore(options: { id: string }): Promise<{ record: DownloadRecordDto }>;
+
   addListener(
     eventName: 'downloadProgress',
     listener: (event: DownloadProgressEvent) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'sharedMedia',
+    listener: (event: { count: number }) => void,
   ): Promise<PluginListenerHandle>;
   removeAllListeners(): Promise<void>;
 }

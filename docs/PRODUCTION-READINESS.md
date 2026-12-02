@@ -69,9 +69,9 @@ Legend — **V** verified in this environment (build/tests/assets) · **U** impl
 | Audio in trim | Copied track, kept unless muted; mute = video-only mux | U | `VideoStudio.kt` |
 | Frame capture | `MediaMetadataRetriever` → JPEG | U | `VideoStudio.kt:32` |
 | Collage / quote / meme / status creator | Canvas composition, native export | U | `studio/collage-maker/*`, `creation-export` |
-| Video merge, GIF, downloader | **Not built.** Listed as `soon`; no fake route, no mock data | N | `tools.data.ts` (`status: 'soon'`), `studio.toolSoon` badge |
-| Smart search | Not built (catalogue `soon`) | N | `tools.data.ts` |
-| Private vault | Biometric gate exists (`BiometricGate.kt`) for gated areas; a separate encrypted vault is **not** built | P | `BiometricGate.kt` |
+| Video merge, GIF, downloader/import | **Built in v1.1.0-preview.1** — see `docs/FEATURE-COMPLETION-23-TOOLS.md` | U | `VideoStudio.kt` (merge/GIF), `GifEncoder.kt`, `/smart/import`, share intents in `AndroidManifest.xml` |
+| Smart search | **Built in v1.1.0-preview.1** — deterministic field search over real Library/status items + stored OCR text | U | `core/smart/search-index.ts`, `/smart/search` |
+| Private vault | **Built in v1.1.0-preview.1** — AES-256-GCM + Android Keystore key, PBKDF2 PIN verifier, biometric after PIN, auto-lock | U | `VaultStore.kt`, `/smart/vault` |
 | Storage manager | Native `StorageStats.kt` + library/storage screen (breakdown + cleanup), partial vs. full manager | P | `StorageStats.kt`, `settings/storage` |
 | OCR | **Real on-device ML Kit**, bundled models: **Latin + Devanagari only** (English and Devanagari-script languages). Other scripts fall back to no text, and the UI says so | U | `OcrEngine.kt:15-62`, `com.google.mlkit:text-recognition(-devanagari):16.0.1` |
 | Captions / descriptions / hashtags | **Templates, not generative AI** — deterministic assembly from a curated bank, offline, no model | U | `caption-engine.ts`, `text-data.ts`, `hashtag-engine.ts` |
@@ -192,7 +192,31 @@ These are the acceptance items a phone must confirm — none of them is claimed 
 - No APK built in this environment (no JDK/SDK) — CI only.
 - Device behaviour of D-01…D-06 is designed and gated statically, **not** observed on a phone.
 - Engine/plugin diagnostic UI not built yet (§4).
-- Video merge, GIF export, downloader, smart search remain **not implemented** and are labelled as such.
+- ~~Video merge, GIF export, downloader, smart search not implemented~~ — implemented in v1.1.0-preview.1 (§10); still device-unverified.
 - Background removal is classical matting; OCR supports Latin + Devanagari only; captions/hashtags are templates. This is stated in the UI, not hidden.
 - `settings.versionValue`-style dead keys are gone, but other unused keys may remain (harmless, parity-gated).
 - Pre-existing, accepted: NG8107 in `collage-maker.page.html`, English route titles, CI "debug APK declares debuggable" warning, `flatDir`/`aaptOptions` deprecations.
+
+---
+
+## 10. Addendum — v1.1.0-preview.1 (this branch)
+
+Implemented since the 1.0.0 report above, all items class **U** (implemented, not yet
+device-verified) unless noted:
+
+- All 23 catalogue tools `status: 'ready'` and routed; `toolSoon`/"Coming Soon" removed
+  from every page and replaced by a permanent UI gate (`scripts/tests/ui.test.ts`).
+- Smart Search (`/smart/search`), Private Vault (`/smart/vault`, AES-256-GCM,
+  Keystore key, PBKDF2 verifier), lawful Import (`/smart/import`, share-intent intake),
+  video Merge / GIF / Convert studio modes with cooperative cancellation.
+- Share-sheet integration: `SEND`/`SEND_MULTIPLE` image/video filters (cold + warm),
+  validated by `MediaUriGuard`, saved through the verified pipeline.
+- Fixed `StatusSaverDb.onCreate` to run migrations 1..3 on fresh installs.
+- Settings feedback/share are real (system share sheet; there is no backend).
+- New unit gates: search scoring, Indic/Arabic tokenisation, GIF89a loop behaviour,
+  TS↔Kotlin bridge parity, vault crypto contract (`scripts/tests/search.test.ts`).
+- Automated results for this tag: `docs/TESTING-REPORT.md`. Device checklist now has
+  30 items (`docs/QA-CHECKLIST.md`). Android CI on tag `v1.1.0-preview.5` is GREEN:
+  debug + signed release APKs are on the GitHub Release. This environment still has no
+  JDK/SDK, so no local Gradle build was run; APKs are delivered via the Release (the
+  asset host is unreachable from the sandbox), not inside the source ZIP.
