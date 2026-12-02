@@ -111,6 +111,27 @@ into the YAML. See `docs/RELEASE.md`.
 
 ---
 
+## "It fails with errors that were already fixed"
+
+That means the working tree is stale — a folder copied from a zip, an un-pulled clone, or a
+detached checkout. Gradle only reports the symptom, at line numbers that no longer exist in
+the current sources. `npm run doctor` answers it directly:
+
+```
+$ npm run doctor
+  commit    a3080e4  Merge pull request #11 …
+  working   0 uncommitted change(s)
+  AdsController.kt       afd6f56b9c012b11…
+  …
+verdict: sources are current — `cd android && gradlew.bat assembleDebug` should compile.
+```
+
+It checks the exact patterns that appear in a failing log (UMP parameters in the form call,
+a trailing lambda against `maxAttempts`, `JSArray.toList()`, the nullable track index, the
+unqualified `BANNER_HEIGHT_DP`, the missing `FileOutputStream` import), prints a SHA-256 of
+each native source so two machines can be compared, and exits non-zero with the recovery
+commands when the tree is stale.
+
 ## Verified state (2026-12-02)
 
 `assembleDebug` **and** `assembleRelease` succeed on CI and produce signed APKs. Before that run the
