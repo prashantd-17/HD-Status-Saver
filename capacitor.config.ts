@@ -16,6 +16,15 @@ const config: CapacitorConfig = {
     allowMixedContent: false,
     backgroundColor: '#F5F5F0',
   },
+  // The WebView is served from Capacitor's local `https://localhost` origin, never from a
+  // remote host and never over cleartext. Stated explicitly so a future edit cannot switch
+  // the scheme (or add an allow-list entry) without a reviewer noticing; the Android
+  // network-security config refuses cleartext independently.
+  server: {
+    androidScheme: 'https',
+    cleartext: false,
+    allowNavigation: [],
+  },
   plugins: {
     SplashScreen: {
       // One brand launch surface: @drawable/splash (per density + orientation, with a

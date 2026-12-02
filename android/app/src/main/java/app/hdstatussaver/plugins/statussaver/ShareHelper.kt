@@ -40,7 +40,7 @@ class ShareHelper(private val context: Context) {
                 try {
                     context.grantUriPermission(packageName, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 } catch (error: SecurityException) {
-                    Log.w(TAG, "Could not grant $uri to $packageName: ${error.message}")
+                    Log.w(TAG, "Could not grant a share URI to $packageName: ${error.message}")
                 }
             }
         }

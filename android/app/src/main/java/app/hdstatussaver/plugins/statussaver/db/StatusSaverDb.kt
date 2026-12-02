@@ -88,6 +88,16 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
         db.delete(TABLE_DOWNLOADS, "$COL_ID = ?", arrayOf(id)) > 0
     }
 
+    /**
+     * True when this exact URI is a file this app wrote (MediaStore row or legacy path).
+     * Used by [app.hdstatussaver.plugins.statussaver.MediaUriGuard] to authorise sharing.
+     */
+    fun hasSavedUri(uri: String): Boolean = read { db ->
+        db.query(TABLE_DOWNLOADS, arrayOf(COL_ID), "saved_uri = ?", arrayOf(uri), null, null, null).use {
+            it.count > 0
+        }
+    }
+
     /* ── Favourites ─────────────────────────────────────────────────────── */
 
     @Synchronized
@@ -198,6 +208,14 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
         db.delete(TABLE_IMPORTS, "$COL_ID = ?", arrayOf(id)) > 0
     }
 
+    /** True when this exact URI is a document the user imported through the app. */
+    @Synchronized
+    fun hasImportUri(uri: String): Boolean = read { db ->
+        db.query(TABLE_IMPORTS, arrayOf(COL_ID), "uri = ?", arrayOf(uri), null, null, null).use {
+            it.count > 0
+        }
+    }
+
     @Synchronized
     fun clearImports(): Boolean = write { db ->
         db.delete(TABLE_IMPORTS, null, null) >= 0
@@ -268,13 +286,6 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
     }
 
     /* ── Phase 5: collections, trash, restored downloads ──────────────────── */
-
-    @Synchronized
-    fun findDownload(id: String): DownloadRecord? = read { db ->
-        db.query(TABLE_DOWNLOADS, null, "$COL_ID = ?", arrayOf(id), null, null, null).use { cursor ->
-            if (cursor.moveToFirst()) cursor.toDownloadRecord() else null
-        }
-    }
 
     @Synchronized
     fun insertRestoredDownload(

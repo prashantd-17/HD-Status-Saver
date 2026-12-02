@@ -26,7 +26,15 @@ PWA icons ([`docs/BRAND.md`](docs/BRAND.md)).
   lock, onboarding, help centre with 14 FAQ topics, privacy/terms screens, and an AdMob
   architecture that ships **fully disabled** (banner only, four placements, no ids, no SDK
   initialisation). See [`docs/PHASE-5-REPORT.md`](docs/PHASE-5-REPORT.md).
-- **Phase 6 — brand identity, hardening and release preparation (this phase).** Final logo and
+- **Phase 7 — security audit and hardening (this phase).** A 30-category security review of the
+  whole stack with 11 findings fixed: native URI authorisation for every file the bridge
+  touches (`MediaUriGuard`), backup/device-transfer exclusion, an explicit no-cleartext
+  network policy, a strict CSP with the boot script externalised, bounded export chunks and
+  batch sizes, MIME allow-lists for intents, web decode budgets, URL allow-lists, log hygiene,
+  and a duplicate Kotlin declaration that would have broken the release build. Plus 14
+  automated security gates and a generated SBOM. See
+  [`docs/SECURITY-AUDIT.md`](docs/SECURITY-AUDIT.md).
+- **Phase 6 — brand identity, hardening and release preparation (merged).** Final logo and
   full asset set (SVG sources + PNG exports), adaptive launcher icon with a monochrome layer,
   light/dark splash incl. the Android 12+ theme, web favicons and PWA metadata, branding wired
   through the shell, engineering audit with 15 fixed defects, R8 + signing configuration,
@@ -108,6 +116,8 @@ docs/PHASE-6-REPORT.md    Phase 6 deliverable report: brand system, audit, QA, r
 docs/BRAND.md             Brand identity: concept, geometry, palette, variants, regeneration
 docs/RELEASE.md           Build, sign, verify and publish Android + web artefacts
 docs/QA-CHECKLIST.md      The 20-item real-device checklist (all items PENDING)
+docs/SECURITY-AUDIT.md    Security audit: trust boundaries, findings, 30-category matrix, risks
+docs/sbom.cdx.json        Software bill of materials (CycloneDX) for shipped components
 brand/                    Editable SVG sources, generators and PNG exports for the identity
 ```
 

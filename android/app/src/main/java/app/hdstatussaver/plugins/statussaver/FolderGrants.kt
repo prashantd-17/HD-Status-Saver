@@ -31,7 +31,7 @@ class FolderGrants(private val resolver: ContentResolver) {
         resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         true
     } catch (error: SecurityException) {
-        Log.w(TAG, "Could not persist read access for $uri: ${error.message}")
+        Log.w(TAG, "Could not persist read access: ${error.message}")
         false
     }
 
@@ -39,7 +39,7 @@ class FolderGrants(private val resolver: ContentResolver) {
         try {
             resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         } catch (error: SecurityException) {
-            Log.w(TAG, "Grant already gone for $uri: ${error.message}")
+            Log.w(TAG, "Grant already gone: ${error.message}")
         }
     }
 
@@ -67,7 +67,7 @@ class FolderGrants(private val resolver: ContentResolver) {
     } catch (failure: PluginFailure) {
         false
     } catch (error: Exception) {
-        Log.w(TAG, "Enumeration failed for $treeUri: ${error.message}")
+        Log.w(TAG, "Enumeration failed: ${error.message}")
         false
     }
 

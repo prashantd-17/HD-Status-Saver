@@ -36,7 +36,7 @@ class ThumbnailCache(
         val bitmap = try {
             if (mediaType == MediaType.VIDEO) videoFrame(uri) else imageBitmap(uri)
         } catch (error: Exception) {
-            Log.w(TAG, "Thumbnail failed for $uri: ${error.message}")
+            Log.w(TAG, "Thumbnail failed: ${error.message}")
             null
         } ?: return null
 
@@ -46,7 +46,7 @@ class ThumbnailCache(
             }
             "file://${cacheFile.absolutePath}"
         } catch (error: Exception) {
-            Log.w(TAG, "Could not cache thumbnail for $uri: ${error.message}")
+            Log.w(TAG, "Could not cache a thumbnail: ${error.message}")
             null
         } finally {
             bitmap.recycle()

@@ -13,7 +13,9 @@
     "cap:sync": "cap sync android",
     "cap:android": "cap open android",
     "test": "node scripts/test.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "sbom": "node scripts/sbom.mjs",
+    "security": "node scripts/test.mjs"
   },
   "prettier": {
     "printWidth": 100,

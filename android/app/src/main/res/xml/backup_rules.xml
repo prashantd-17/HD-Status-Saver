@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and below (android:fullBackupContent).
+
+  The app stores media metadata, favourite statuses, collections, download history and the
+  user's authorised folder URI in a private SQLite database. None of that belongs in a cloud
+  backup or a device-to-device copy that the user did not ask for, so every domain is
+  excluded. `android:allowBackup="false"` in the manifest already disables backup entirely;
+  these rules keep the intent explicit if that attribute is ever changed.
+-->
+<full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
+    <exclude domain="sharedpref" path="." />
+    <exclude domain="external" path="." />
+</full-backup-content>

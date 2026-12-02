@@ -114,7 +114,14 @@ export class MediaImportService {
     });
   }
 
-  /** Validates and wraps an arbitrary URL (used by "replace image" in the collage maker). */
+  /**
+   * Wraps a URL that is already known to be local.
+   *
+   * Only blob:, data:, same-origin and app-relative URLs are accepted: an http(s) URL that
+   * points at another host has no legitimate use in an app that never talks to a backend,
+   * and allowing one would turn this method into an SSRF-ish image loader. Dimensions and
+   * type are checked by `probe()` (#assertDecodable / #validateFile).
+   */
   async fromUrl(
     url: string,
     meta: {
@@ -126,6 +133,7 @@ export class MediaImportService {
       uri?: string;
     },
   ): Promise<ImportedMedia> {
+    assertImportableUrl(url);
     return this.probe({
       id: `url-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       url,
@@ -176,6 +184,19 @@ export class MediaImportService {
       },
     };
   }
+}
+
+/**
+ * True for URLs that cannot leave the device: object URLs, data URLs, and same-origin
+ * application paths. Anything with another host is refused before it is fetched.
+ */
+export function assertImportableUrl(url: string): void {
+  if (!url) throw new EngineError('SOURCE_MISSING');
+  if (url.startsWith('blob:') || url.startsWith('data:')) return;
+  if (/^\/(?!\/)|^\.\.?\//.test(url)) return;
+  const origin = typeof location === 'undefined' ? '' : location.origin;
+  if (origin && url.startsWith(origin + '/')) return;
+  throw new EngineError('UNSUPPORTED_FORMAT', 'url');
 }
 
 export function validateFile(file: { name: string; type: string; size: number }): void {

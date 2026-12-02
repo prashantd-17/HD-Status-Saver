@@ -42,7 +42,7 @@ class MediaInfoReader(private val context: Context) {
                 }
             }
         } catch (error: Exception) {
-            Log.w(TAG, "Metadata query failed for $uri: ${error.message}")
+            Log.w(TAG, "Metadata query failed: ${error.message}")
         }
 
         if (!exists) {
@@ -78,7 +78,7 @@ class MediaInfoReader(private val context: Context) {
             retriever.setDataSource(context, uri)
             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
         } catch (error: Exception) {
-            Log.w(TAG, "Duration unavailable for $uri: ${error.message}")
+            Log.w(TAG, "Duration unavailable: ${error.message}")
             null
         } finally {
             runCatching { retriever.release() }
