@@ -41,7 +41,6 @@ export const ur: TranslationDict = {
   'common.of': '{total} میں سے {current}',
   'common.items': '{count} آئٹمز',
   'common.demoBuild': 'ڈیمو بلڈ',
-  'common.phase': 'مرحلہ 2',
 
   'nav.home': 'ہوم',
   'nav.statuses': 'اسٹیٹس',
@@ -122,8 +121,6 @@ export const ur: TranslationDict = {
   'statuses.selectedCount': '{count} منتخب',
   'statuses.selectionHint': 'منتخب کرنے کے لیے آئٹم پر ٹیپ کریں',
   'statuses.downloadSelected': '{count} محفوظ کریں',
-  'statuses.stateDemo': 'UI حالتیں دیکھیں',
-  'statuses.stateDemoHint': 'مرحلہ 1 میں نمونہ میڈیا ہے۔ ہر ڈیزائن شدہ حالت دیکھنے کے لیے ایک منتخب کریں۔',
   'statuses.state.ready': 'اسٹیٹس دستیاب',
   'statuses.state.loading': 'لوڈ ہو رہا ہے',
   'statuses.state.empty': 'کوئی اسٹیٹس نہیں',
@@ -356,11 +353,8 @@ export const ur: TranslationDict = {
   'settings.rateDesc': 'ایک چھوٹا ریویو بہت مدد دیتا ہے۔',
   'settings.about': 'ایپ کے بارے میں',
   'settings.version': 'ایپ ورژن',
-  'settings.versionValue': '1.0.0 · مرحلہ 1',
   'settings.whatsNew': 'نیا کیا ہے',
   'settings.licenses': 'اوپن سورس لائسنس',
-  'settings.phaseNote':
-    'مرحلہ 2: اصل اسٹیٹس کی شناخت، گیلری میں محفوظ کرنا، شیئر کرنا اور ڈاؤن لوڈ کی تاریخ۔ ایڈیٹنگ کے اوزار اگلی ریلیز میں آئیں گے۔',
   'settings.demoNote': 'آپ کی ترجیحات صرف اسی ڈیوائس پر محفوظ ہوتی ہیں۔',
   'settings.madeIn': 'بھارت میں ڈیزائن اور تیار کیا گیا۔',
   'settings.langChanged': 'زبان تبدیل ہو گئی',
@@ -377,7 +371,7 @@ export const ur: TranslationDict = {
   'dialog.newCollectionTitle': 'نیا کلیکشن',
   'dialog.newCollectionBody': 'ایسا نام دیں جو بعد میں پہچان سکیں۔',
   'dialog.createCollection': 'کلیکشن بنائیں',
-  'dialog.whatsNewTitle': 'مرحلہ 1 میں نیا کیا ہے',
+  'dialog.whatsNewTitle': 'نیا کیا ہے',
   'dialog.whatsNewBody':
     'اپنا اسٹیٹس فولڈر منتخب کریں، اصل اسٹیٹس اسکین کریں، تصاویر اور ویڈیوز دیکھیں، پیش رفت کے ساتھ گیلری میں محفوظ کریں، اینڈرائیڈ سے شیئر کریں اور فون میں ڈاؤن لوڈ کی تاریخ رکھیں۔',
   'dialog.licensesTitle': 'اوپن سورس لائسنس',

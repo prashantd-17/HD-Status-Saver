@@ -12,13 +12,14 @@
   overflow: hidden;
   background: var(--c-surface-sunken);
   isolation: isolate;
-  transition: outline-color var(--dur-1) var(--ease-standard);
-  outline: 2px solid transparent;
-  outline-offset: 2px;
+  /* Selection is an inset ring, focus is an outline. Two outlines on one card is exactly
+     the "thick double border" seen on device. */
+  box-shadow: inset 0 0 0 0 transparent;
+  transition: box-shadow var(--dur-1) var(--ease-standard);
 }
 
 .tile.is-selected {
-  outline-color: var(--c-primary);
+  box-shadow: inset 0 0 0 3px var(--c-primary);
 }
 
 .tile__open {
@@ -34,8 +35,9 @@
 }
 
 .tile__open:focus-visible {
+  /* Inside the tile because the tile clips its overflow; still a single ring. */
+  outline: var(--focus-width) solid var(--c-focus-ring);
   outline-offset: -3px;
-  outline-color: var(--c-focus-ring);
   border-radius: var(--r-md);
 }
 
@@ -177,8 +179,10 @@
 }
 
 .tile__select:focus-visible .tile__selectDot {
-  outline: 2px solid #ffffff;
-  outline-offset: 1px;
+  /* One ring, plus a hairline of the page colour so it reads on a bright photo. */
+  box-shadow:
+    0 0 0 1px var(--c-bg),
+    0 0 0 calc(1px + var(--focus-width)) var(--c-focus-ring);
 }
 
 .tile__selectDot.is-on {

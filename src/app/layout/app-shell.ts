@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs';
 
@@ -6,6 +13,7 @@ import { AdBanner } from '../shared/ui/ad-banner/ad-banner';
 import type { AdPlacement } from '../core/ads/ad-config';
 
 import { StorageService } from '../core/services/storage.service';
+import { SystemBarsService } from '../core/services/system-bars.service';
 import { ViewportService } from '../core/services/viewport.service';
 import { STORAGE_KEYS } from '../core/constants';
 import { TranslationService } from '../i18n/translation.service';
@@ -59,9 +67,31 @@ import { TopBar } from './top-bar/top-bar';
   styleUrl: './app-shell.scss',
 })
 export class AppShell {
+  /**
+   * Keyboard modality, for the skip link only.
+   *
+   * `:focus-visible` is not a reliable signal here: Android's WebView focuses the first
+   * focusable element on load, so the skip link matched it and stayed pinned to the top of
+   * every screen. A real Tab press is unambiguous, and any pointer input clears it again.
+   */
+  @HostListener('window:keydown', ['$event'])
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Tab' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      document.documentElement.classList.add('is-keyboard');
+    }
+  }
+
+  @HostListener('window:pointerdown')
+  @HostListener('window:touchstart')
+  protected onPointer(): void {
+    document.documentElement.classList.remove('is-keyboard');
+  }
+
   protected readonly i18n = inject(TranslationService);
   private readonly router = inject(Router);
   protected readonly viewport = inject(ViewportService);
+  /** Constructed for its side effect: system bar appearance follows the theme. */
+  private readonly systemBars = inject(SystemBarsService);
   private readonly storage = inject(StorageService);
 
   protected readonly collapsed = signal(this.storage.read(STORAGE_KEYS.navCollapsed) === 'true');

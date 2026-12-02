@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
-import { APP_PHASE, APP_VERSION } from '../../core/constants';
+import { APP_VERSION } from '../../core/constants';
 import { MEDIA_ENGINE } from '../../core/engine/media-engine';
 import { FAQ_ENTRIES } from '../../core/support/faq.data';
 import { SUPPORT_CONFIG, SUPPORT_MAILTO_READY } from '../../core/support/support.config';
@@ -152,8 +152,8 @@ export class HelpPage implements AfterViewInit {
   protected readonly openId = signal<string | null>(null);
   protected readonly mailReady = SUPPORT_MAILTO_READY;
   protected readonly year = SUPPORT_CONFIG.copyrightYear;
-  protected readonly versionLine = `${APP_VERSION} · ${APP_PHASE}`;
-  protected readonly buildLine = `${APP_VERSION} (${APP_PHASE})`;
+  protected readonly versionLine = `v${APP_VERSION}`;
+  protected readonly buildLine = APP_VERSION;
 
   /** `/settings/about` deep-links into the About card of this page. */
   private readonly focusedOnAbout = this.route.snapshot.data['focus'] === 'about';

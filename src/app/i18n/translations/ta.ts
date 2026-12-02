@@ -36,7 +36,6 @@ export const ta: TranslationDict = {
   'common.of': '{total}ல் {current}',
   'common.items': '{count} உருப்படிகள்',
   'common.demoBuild': 'டெமோ பதிப்பு',
-  'common.phase': 'கட்டம் 2',
 
   'nav.home': 'முகப்பு',
   'nav.statuses': 'ஸ்டேட்டஸ்',
@@ -117,8 +116,6 @@ export const ta: TranslationDict = {
   'statuses.selectedCount': '{count} தேர்ந்தெடுக்கப்பட்டது',
   'statuses.selectionHint': 'தேர்ந்தெடுக்க உருப்படியைத் தட்டுங்கள்',
   'statuses.downloadSelected': '{count} சேமி',
-  'statuses.stateDemo': 'UI நிலைகளைப் பார்',
-  'statuses.stateDemoHint': 'படி 1ல் மாதிரி மீடியா உள்ளது. ஒவ்வொரு வடிவமைப்பு நிலையையும் பார்க்க ஒன்றைத் தேர்ந்தெடுங்கள்.',
   'statuses.state.ready': 'ஸ்டேட்டஸ்கள் உள்ளன',
   'statuses.state.loading': 'ஏற்றுகிறது',
   'statuses.state.empty': 'ஸ்டேட்டஸ் இல்லை',
@@ -351,11 +348,8 @@ export const ta: TranslationDict = {
   'settings.rateDesc': 'ஒரு சிறிய விமர்சனம் பெரிதும் உதவும்.',
   'settings.about': 'ஆப் பற்றி',
   'settings.version': 'ஆப் பதிப்பு',
-  'settings.versionValue': '1.0.0 · படி 1',
   'settings.whatsNew': 'புதியது என்ன',
   'settings.licenses': 'திறந்த மூல உரிமங்கள்',
-  'settings.phaseNote':
-    'கட்டம் 2: உண்மையான ஸ்டேட்டஸ் கண்டறிதல், கேலரியில் சேமிப்பு, பங்கிடுதல் மற்றும் பதிவிறக்க வரலாறு. எடிட்டிங் கருவிகள் அடுத்த வெளியீட்டில் வரும்.',
   'settings.demoNote': 'உங்கள் தேர்வுகள் இந்தச் சாதனத்தில் மட்டுமே சேமிக்கப்படும்.',
   'settings.madeIn': 'இந்தியாவில் வடிவமைக்கப்பட்டு உருவாக்கப்பட்டது.',
   'settings.langChanged': 'மொழி மாற்றப்பட்டது',
@@ -372,7 +366,7 @@ export const ta: TranslationDict = {
   'dialog.newCollectionTitle': 'புதிய தொகுப்பு',
   'dialog.newCollectionBody': 'பிறகு அடையாளம் காணக்கூடிய பெயரைக் கொடுங்கள்.',
   'dialog.createCollection': 'தொகுப்பை உருவாக்கு',
-  'dialog.whatsNewTitle': 'படி 1ல் புதியது என்ன',
+  'dialog.whatsNewTitle': 'புதியது என்ன',
   'dialog.whatsNewBody':
     'உங்கள் ஸ்டேட்டஸ் கோப்புறையைத் தேர்ந்தெடுங்கள், உண்மையான ஸ்டேட்டஸ்களை ஸ்கேன் செய்யுங்கள், படங்களையும் வீடியோக்களையும் பாருங்கள், முன்னேற்றத்துடன் கேலரியில் சேமியுங்கள், Android வழியாகப் பங்கிடுங்கள், ஃபோனில் பதிவிறக்க வரலாற்றை வையுங்கள்.',
   'dialog.licensesTitle': 'திறந்த மூல உரிமங்கள்',

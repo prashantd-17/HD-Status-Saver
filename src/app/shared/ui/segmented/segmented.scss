@@ -17,6 +17,19 @@
   display: none;
 }
 
+/* Below ~400px the labels cannot all fit and `flex: 1 0 auto` pushed them off the right
+   edge. Wrap rather than clip: every filter stays readable and tappable. */
+@media (max-width: 420px) {
+  .segmented {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .segmented__item {
+    flex: 1 1 auto;
+  }
+}
+
 .segmented__item {
   display: inline-flex;
   align-items: center;

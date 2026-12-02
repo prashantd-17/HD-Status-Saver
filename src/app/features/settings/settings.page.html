@@ -163,7 +163,7 @@
       [title]="i18n.t('settings.localOnly')"
       [description]="i18n.t('settings.localOnlyDesc')"
     >
-      <span class="pill"><hds-icon name="check" [size]="13" />{{ i18n.t('common.phase') }}</span>
+      <span class="pill"><hds-icon name="check" [size]="13" />{{ i18n.t('settings.localOnly') }}</span>
     </hds-setting-row>
 
     <hds-setting-row
@@ -220,7 +220,7 @@
     </hds-setting-row>
 
     <hds-setting-row icon="settings" [title]="i18n.t('settings.version')">
-      <span class="valueText">{{ version }} · {{ phase }}</span>
+      <span class="valueText">{{ version }}</span>
     </hds-setting-row>
   </section>
 
@@ -229,7 +229,7 @@
     <hds-brand-mark class="about__mark" [size]="44" />
     <p class="about__name">{{ brand }}</p>
     <p class="about__tag">{{ i18n.t('common.tagline') }}</p>
-    <p class="about__note">{{ i18n.t('settings.phaseNote') }}</p>
+    <p class="about__note">{{ version }} · {{ i18n.t('settings.localOnlyDesc') }}</p>
     <p class="about__made">{{ i18n.t('settings.madeIn') }}</p>
     <p class="about__demo">{{ i18n.t('settings.demoNote') }}</p>
   </section>

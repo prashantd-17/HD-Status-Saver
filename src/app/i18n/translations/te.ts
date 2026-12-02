@@ -36,7 +36,6 @@ export const te: TranslationDict = {
   'common.of': '{total}లో {current}',
   'common.items': '{count} అంశాలు',
   'common.demoBuild': 'డెమో బిల్డ్',
-  'common.phase': 'దశ 2',
 
   'nav.home': 'హోమ్',
   'nav.statuses': 'స్టేటస్‌లు',
@@ -117,8 +116,6 @@ export const te: TranslationDict = {
   'statuses.selectedCount': '{count} ఎంచుకున్నారు',
   'statuses.selectionHint': 'ఎంచుకోవడానికి అంశంపై నొక్కండి',
   'statuses.downloadSelected': '{count} సేవ్ చేయండి',
-  'statuses.stateDemo': 'UI స్థితులు చూడండి',
-  'statuses.stateDemoHint': 'దశ 1లో నమూనా మీడియా ఉంది. ప్రతి రూపకల్పన స్థితిని చూడటానికి ఒకటి ఎంచుకోండి.',
   'statuses.state.ready': 'స్టేటస్‌లు ఉన్నాయి',
   'statuses.state.loading': 'లోడ్ అవుతోంది',
   'statuses.state.empty': 'స్టేటస్‌లు లేవు',
@@ -351,11 +348,8 @@ export const te: TranslationDict = {
   'settings.rateDesc': 'ఒక చిన్న రివ్యూ చాలా సహాయపడుతుంది.',
   'settings.about': 'యాప్ గురించి',
   'settings.version': 'యాప్ వెర్షన్',
-  'settings.versionValue': '1.0.0 · దశ 1',
   'settings.whatsNew': 'కొత్తది ఏమిటి',
   'settings.licenses': 'ఓపెన్-సోర్స్ లైసెన్స్‌లు',
-  'settings.phaseNote':
-    'దశ 2: నిజమైన స్టేటస్ గుర్తింపు, గ్యాలరీలో సేవ్, షేర్ చేయడం మరియు డౌన్‌లోడ్ చరిత్ర. ఎడిటింగ్ సాధనాలు తదుపరి విడుదలలో వస్తాయి.',
   'settings.demoNote': 'మీ ఎంపికలు ఈ పరికరంలోనే నిల్వ ఉంటాయి.',
   'settings.madeIn': 'భారతదేశంలో రూపకల్పన మరియు తయారీ.',
   'settings.langChanged': 'భాష మారింది',
@@ -372,7 +366,7 @@ export const te: TranslationDict = {
   'dialog.newCollectionTitle': 'కొత్త కలెక్షన్',
   'dialog.newCollectionBody': 'తర్వాత గుర్తించగలిగే పేరు పెట్టండి.',
   'dialog.createCollection': 'కలెక్షన్ సృష్టించండి',
-  'dialog.whatsNewTitle': 'దశ 1లో కొత్తది ఏమిటి',
+  'dialog.whatsNewTitle': 'కొత్తది ఏమిటి',
   'dialog.whatsNewBody':
     'మీ స్టేటస్ ఫోల్డర్‌ను ఎంచుకోండి, నిజమైన స్టేటస్‌లను స్కాన్ చేయండి, చిత్రాలు మరియు వీడియోలను చూడండి, పురోగతితో గ్యాలరీలో సేవ్ చేయండి, Android ద్వారా షేర్ చేయండి మరియు ఫోన్‌లో డౌన్‌లోడ్ చరిత్ర ఉంచండి.',
   'dialog.licensesTitle': 'ఓపెన్-సోర్స్ లైసెన్స్‌లు',

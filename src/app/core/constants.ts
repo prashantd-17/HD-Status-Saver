@@ -3,8 +3,15 @@
  */
 export const APP_BRAND = 'HD Status Saver';
 export const APP_TAGLINE = 'Save. Create. Share.';
+/**
+ * The single source of truth for the shipped version. Anything user-visible that names a
+ * version (About, Settings, share-sheet text) reads this — never a literal.
+ *
+ * A second constant used to print a build-stage number next to it, while the copy elsewhere
+ * still said "Phase 1"/"Phase 2". A shipped product does not advertise its build stages, so
+ * the concept is gone and this is the only place a version exists.
+ */
 export const APP_VERSION = '1.0.0';
-export const APP_PHASE = 'Phase 6';
 export const APP_ANDROID_ID = 'app.hdstatussaver';
 
 /**

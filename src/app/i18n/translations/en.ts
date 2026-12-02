@@ -42,7 +42,6 @@ export const en = {
   'common.of': '{current} of {total}',
   'common.items': '{count} items',
   'common.demoBuild': 'Demo build',
-  'common.phase': 'Phase 2',
 
   // ── Navigation ───────────────────────────────────────────────────────────
   'nav.home': 'Home',
@@ -127,9 +126,6 @@ export const en = {
   'statuses.selectedCount': '{count} selected',
   'statuses.selectionHint': 'Tap media to select it',
   'statuses.downloadSelected': 'Save {count}',
-  'statuses.stateDemo': 'Preview UI states',
-  'statuses.stateDemoHint':
-    'Phase 1 uses mock media. Choose a state to review every designed screen.',
   'statuses.state.ready': 'Statuses available',
   'statuses.state.loading': 'Loading',
   'statuses.state.empty': 'No statuses',
@@ -369,11 +365,8 @@ export const en = {
   'settings.rateDesc': 'A quick review helps more than you think.',
   'settings.about': 'About',
   'settings.version': 'App version',
-  'settings.versionValue': '1.0.0 · Phase 1',
   'settings.whatsNew': "What's new",
   'settings.licenses': 'Open-source licences',
-  'settings.phaseNote':
-    'Phase 2: real status detection, gallery saving, sharing and download history. Editing tools arrive in the next release.',
   'settings.demoNote': 'Preferences are stored on this device only.',
   'settings.madeIn': 'Designed and built in India.',
   'settings.langChanged': 'Language updated',
@@ -392,7 +385,7 @@ export const en = {
   'dialog.newCollectionTitle': 'New collection',
   'dialog.newCollectionBody': 'Give the collection a name you will recognise later.',
   'dialog.createCollection': 'Create collection',
-  'dialog.whatsNewTitle': "What's new in Phase 1",
+  'dialog.whatsNewTitle': "What's new",
   'dialog.whatsNewBody':
     'Choose your status folder, scan real statuses, preview images and videos, save to your gallery with progress, share through Android and keep a download history on your phone.',
   'dialog.licensesTitle': 'Open-source licences',

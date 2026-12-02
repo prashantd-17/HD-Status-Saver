@@ -36,7 +36,6 @@ export const ml: TranslationDict = {
   'common.of': '{total}-ൽ {current}',
   'common.items': '{count} ഇനങ്ങൾ',
   'common.demoBuild': 'ഡെമോ ബിൽഡ്',
-  'common.phase': 'ഘട്ടം 2',
 
   'nav.home': 'ഹോം',
   'nav.statuses': 'സ്റ്റാറ്റസ്',
@@ -117,8 +116,6 @@ export const ml: TranslationDict = {
   'statuses.selectedCount': '{count} തിരഞ്ഞെടുത്തു',
   'statuses.selectionHint': 'തിരഞ്ഞെടുക്കാൻ ഇനത്തിൽ ടാപ്പ് ചെയ്യുക',
   'statuses.downloadSelected': '{count} സേവ് ചെയ്യുക',
-  'statuses.stateDemo': 'UI അവസ്ഥകൾ കാണുക',
-  'statuses.stateDemoHint': 'ഘട്ടം 1-ൽ മാതൃകാ മീഡിയയാണ്. ഓരോ രൂപകൽപ്പന അവസ്ഥയും കാണാൻ ഒന്ന് തിരഞ്ഞെടുക്കുക.',
   'statuses.state.ready': 'സ്റ്റാറ്റസ് ലഭ്യം',
   'statuses.state.loading': 'ലോഡ് ചെയ്യുന്നു',
   'statuses.state.empty': 'സ്റ്റാറ്റസ് ഇല്ല',
@@ -351,11 +348,8 @@ export const ml: TranslationDict = {
   'settings.rateDesc': 'ഒരു ചെറിയ റിവ്യൂ വളരെ സഹായിക്കും.',
   'settings.about': 'ആപ്പിനെക്കുറിച്ച്',
   'settings.version': 'ആപ്പ് പതിപ്പ്',
-  'settings.versionValue': '1.0.0 · ഘട്ടം 1',
   'settings.whatsNew': 'പുതിയത് എന്ത്',
   'settings.licenses': 'ഓപ്പൺ-സോഴ്സ് ലൈസൻസുകൾ',
-  'settings.phaseNote':
-    'ഘട്ടം 2: യഥാർത്ഥ സ്റ്റാറ്റസ് കണ്ടെത്തൽ, ഗാലറിയിൽ സൂക്ഷിക്കൽ, പങ്കിടൽ, ഡൗൺലോഡ് ചരിത്രം. എഡിറ്റിംഗ് ഉപകരണങ്ങൾ അടുത്ത പതിപ്പിൽ വരും.',
   'settings.demoNote': 'നിങ്ങളുടെ തിരഞ്ഞെടുപ്പുകൾ ഈ ഉപകരണത്തിൽ മാത്രം സൂക്ഷിക്കുന്നു.',
   'settings.madeIn': 'ഇന്ത്യയിൽ രൂപകൽപ്പന ചെയ്ത് നിർമ്മിച്ചത്.',
   'settings.langChanged': 'ഭാഷ മാറി',
@@ -372,7 +366,7 @@ export const ml: TranslationDict = {
   'dialog.newCollectionTitle': 'പുതിയ കളക്ഷൻ',
   'dialog.newCollectionBody': 'പിന്നീട് തിരിച്ചറിയാവുന്ന പേര് നൽകുക.',
   'dialog.createCollection': 'കളക്ഷൻ ഉണ്ടാക്കുക',
-  'dialog.whatsNewTitle': 'ഘട്ടം 1-ൽ പുതിയത് എന്ത്',
+  'dialog.whatsNewTitle': 'പുതിയത് എന്ത്',
   'dialog.whatsNewBody':
     'നിങ്ങളുടെ സ്റ്റാറ്റസ് ഫോൾഡർ തിരഞ്ഞെടുക്കുക, യഥാർത്ഥ സ്റ്റാറ്റസുകൾ സ്കാൻ ചെയ്യുക, ചിത്രങ്ങളും വീഡിയോകളും കാണുക, പുരോഗതിയോടെ ഗാലറിയിൽ സൂക്ഷിക്കുക, Android വഴി പങ്കിടുക, ഫോണിൽ ഡൗൺലോഡ് ചരിത്രം സൂക്ഷിക്കുക.',
   'dialog.licensesTitle': 'ഓപ്പൺ-സോഴ്സ് ലൈസൻസുകൾ',

@@ -36,7 +36,6 @@ export const pa: TranslationDict = {
   'common.of': '{total} ਵਿੱਚੋਂ {current}',
   'common.items': '{count} ਆਈਟਮਾਂ',
   'common.demoBuild': 'ਡੈਮੋ ਬਿਲਡ',
-  'common.phase': 'ਪੜਾਅ 2',
 
   'nav.home': 'ਹੋਮ',
   'nav.statuses': 'ਸਟੇਟਸ',
@@ -117,8 +116,6 @@ export const pa: TranslationDict = {
   'statuses.selectedCount': '{count} ਚੁਣੇ',
   'statuses.selectionHint': 'ਚੁਣਨ ਲਈ ਆਈਟਮ ਤੇ ਟੈਪ ਕਰੋ',
   'statuses.downloadSelected': '{count} ਸੰਭਾਲੋ',
-  'statuses.stateDemo': 'UI ਹਾਲਤਾਂ ਵੇਖੋ',
-  'statuses.stateDemoHint': 'ਪੜਾਅ 1 ਵਿੱਚ ਨਮੂਨਾ ਮੀਡੀਆ ਹੈ। ਹਰ ਡਿਜ਼ਾਈਨ ਕੀਤੀ ਹਾਲਤ ਵੇਖਣ ਲਈ ਇੱਕ ਚੁਣੋ।',
   'statuses.state.ready': 'ਸਟੇਟਸ ਉਪਲਬਧ',
   'statuses.state.loading': 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ',
   'statuses.state.empty': 'ਕੋਈ ਸਟੇਟਸ ਨਹੀਂ',
@@ -351,11 +348,8 @@ export const pa: TranslationDict = {
   'settings.rateDesc': 'ਇੱਕ ਛੋਟਾ ਰਿਵਿਊ ਬਹੁਤ ਮਦਦ ਕਰਦਾ ਹੈ।',
   'settings.about': 'ਐਪ ਬਾਰੇ',
   'settings.version': 'ਐਪ ਵਰਜ਼ਨ',
-  'settings.versionValue': '1.0.0 · ਪੜਾਅ 1',
   'settings.whatsNew': 'ਨਵਾਂ ਕੀ ਹੈ',
   'settings.licenses': 'ਓਪਨ-ਸੋਰਸ ਲਾਇਸੈਂਸ',
-  'settings.phaseNote':
-    'ਪੜਾਅ 2: ਅਸਲੀ ਸਟੇਟਸ ਖੋਜ, ਗੈਲਰੀ ਵਿੱਚ ਸੰਭਾਲਣਾ, ਸਾਂਝਾ ਕਰਨਾ ਅਤੇ ਡਾਊਨਲੋਡ ਇਤਿਹਾਸ। ਸੋਧ ਦੇ ਸੰਦ ਅਗਲੀ ਰਿਲੀਜ਼ ਵਿੱਚ ਆਉਣਗੇ।',
   'settings.demoNote': 'ਤੁਹਾਡੀ ਚੋਣ ਸਿਰਫ਼ ਇਸ ਡਿਵਾਈਸ ਤੇ ਸੰਭਾਲੀ ਜਾਂਦੀ ਹੈ।',
   'settings.madeIn': 'ਭਾਰਤ ਵਿੱਚ ਡਿਜ਼ਾਈਨ ਤੇ ਬਣਾਇਆ।',
   'settings.langChanged': 'ਭਾਸ਼ਾ ਬਦਲ ਗਈ',
@@ -372,7 +366,7 @@ export const pa: TranslationDict = {
   'dialog.newCollectionTitle': 'ਨਵਾਂ ਕਲੈਕਸ਼ਨ',
   'dialog.newCollectionBody': 'ਬਾਅਦ ਵਿੱਚ ਪਛਾਣਿਆ ਜਾਣ ਵਾਲਾ ਨਾਮ ਦਿਓ।',
   'dialog.createCollection': 'ਕਲੈਕਸ਼ਨ ਬਣਾਓ',
-  'dialog.whatsNewTitle': 'ਪੜਾਅ 1 ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ',
+  'dialog.whatsNewTitle': 'ਨਵਾਂ ਕੀ ਹੈ',
   'dialog.whatsNewBody':
     'ਆਪਣਾ ਸਟੇਟਸ ਫ਼ੋਲਡਰ ਚੁਣੋ, ਅਸਲੀ ਸਟੇਟਸ ਸਕੈਨ ਕਰੋ, ਤਸਵੀਰਾਂ ਤੇ ਵੀਡੀਓ ਵੇਖੋ, ਤਰੱਕੀ ਨਾਲ ਗੈਲਰੀ ਵਿੱਚ ਸੰਭਾਲੋ, Android ਰਾਹੀਂ ਸਾਂਝਾ ਕਰੋ ਅਤੇ ਫ਼ੋਨ ਵਿੱਚ ਡਾਊਨਲੋਡ ਇਤਿਹਾਸ ਰੱਖੋ।',
   'dialog.licensesTitle': 'ਓਪਨ-ਸੋਰਸ ਲਾਇਸੈਂਸ',

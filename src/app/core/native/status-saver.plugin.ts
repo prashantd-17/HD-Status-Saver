@@ -146,6 +146,10 @@ export interface StatusSaverPlugin {
   adsState(): Promise<AdRuntimeState>;
   requestAdConsent(): Promise<AdConsentOutcome>;
   initializeAds(): Promise<{ initialized: boolean }>;
+  /* ── Shell chrome ────────────────────────────────────────────────────── */
+  /** Status/navigation bar colour and icon brightness for the resolved theme. */
+  setSystemBars(options: { light: boolean }): Promise<void>;
+
   showAdBanner(options: { placement: string; unitId: string }): Promise<{ shown: boolean; reason?: string }>;
   hideAdBanner(): Promise<{ hidden: boolean }>;
 
