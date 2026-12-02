@@ -56,7 +56,7 @@ class FileNamePolicyTest {
 
     @Test
     fun `unique name always terminates`() {
-        val chosen = FileNamePolicy.uniqueName("same.jpg", { true }, maxAttempts = 3)
+        val chosen = FileNamePolicy.uniqueName("same.jpg", maxAttempts = 3) { true }
         assertTrue(chosen.startsWith("same ("))
         assertTrue(chosen.endsWith(".jpg"))
     }

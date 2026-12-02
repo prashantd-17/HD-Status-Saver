@@ -34,7 +34,7 @@ echo "::error::${label} failed with exit code ${status}"
 # Compiler errors, Gradle failures, npm/esbuild errors — the lines worth reading.
 grep -aE '(^e: |^error|error:|ERROR|FAILURE|FAILED|What went wrong|Caused by:|^\s+> |cannot find symbol|Unresolved reference|TypeScript|error TS[0-9]+)' "$log" \
   | grep -av '^::' \
-  | head -n 30 \
+  | head -n 45 \
   | while IFS= read -r line; do
       message=$(printf '%s' "$line" | tr -d '\r' | tr -s '[:space:]' ' ' | cut -c1-700)
       printf '::error::%s: %s\n' "$label" "$message"

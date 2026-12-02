@@ -11,7 +11,6 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
 import com.google.android.ump.ConsentInformation
-import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
 
 /**
@@ -61,8 +60,10 @@ class AdsController(private val activity: Activity) {
             onDone(false, false, false)
             return
         }
-        val params = ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(false).build()
-        UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, params) { formError ->
+        // UMP 3.x takes only the listener here; the request parameters belong to
+        // ConsentInformation.requestConsentInfoUpdate(). Irrelevant while ads are disabled
+        // (this method is unreachable: AdsConfig.configured() is false), but it must compile.
+        UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { formError ->
             val info: ConsentInformation = UserMessagingPlatform.getConsentInformation(activity)
             val obtained = formError == null && info.canRequestAds()
             consentObtained = obtained
@@ -90,18 +91,25 @@ class AdsController(private val activity: Activity) {
         if (!AdsConfig.configured() || !initialised) return false
         if (unitId.isBlank() || !AdsConfig.BANNER_UNITS.containsKey(placement)) return false
         hideBanner()
-        val density = activity.resources.displayMetrics.density
+        val metrics = activity.resources.displayMetrics
+        // AdSize takes dp; the wrapper is sized in pixels so both agree. `gravity` lives on
+        // FrameLayout.LayoutParams, not on FrameLayout itself.
+        val widthDp = (metrics.widthPixels / metrics.density).toInt()
         val adView = AdView(activity).apply {
             adUnitId = unitId
-            setAdSize(AdSize(BANNER_HEIGHT_DP, (activity.resources.displayMetrics.widthPixels / density).toInt()))
+            setAdSize(AdSize(AdsConfig.BANNER_HEIGHT_DP, widthDp))
             loadAd(AdRequest.Builder().build())
         }
+        val heightPx = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            AdsConfig.BANNER_HEIGHT_DP.toFloat(),
+            metrics,
+        ).toInt()
         val wrapper = FrameLayout(activity).apply {
-            layoutParams = ViewGroup.LayoutParams(
+            layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, AdsConfig.BANNER_HEIGHT_DP.toFloat(), activity.resources.displayMetrics).toInt(),
-            )
-            gravity = Gravity.BOTTOM
+                heightPx,
+            ).apply { gravity = Gravity.BOTTOM }
             addView(adView)
         }
         val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return false
