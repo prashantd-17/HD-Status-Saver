@@ -1,6 +1,10 @@
 import { MEDIA_ITEMS } from '../data/media.data';
 import type { MediaItem } from '../models/media.model';
 import type {
+  AdConsentOutcome,
+  AdRuntimeState,
+  BiometricState,
+  CollectionRecordDto,
   DeleteOutcome,
   DownloadBatchDto,
   DownloadOutcomeDto,
@@ -12,10 +16,13 @@ import type {
   ImportedSelection,
   MediaFileInfo,
   ScanOutcome,
+  NotificationState,
   ShareItem,
   StatusMediaDto,
   StorageUsage,
+  TrashRecordDto,
 } from '../native/status-saver.types';
+import { shareTextFallback } from '../utils/text-share';
 import { EngineError } from './engine-error';
 import type { MediaEngine } from './media-engine';
 
@@ -175,6 +182,92 @@ export class DemoMediaEngine implements MediaEngine {
 
   async favorites(): Promise<readonly string[]> {
     return [...this.favouriteIds];
+  }
+
+  async collections(): Promise<readonly CollectionRecordDto[]> {
+    return [];
+  }
+
+  async saveCollection(): Promise<boolean> {
+    return true;
+  }
+
+  async deleteCollection(): Promise<boolean> {
+    return true;
+  }
+
+  async trash(): Promise<readonly TrashRecordDto[]> {
+    return [];
+  }
+
+  async trashDownload(): Promise<TrashRecordDto> {
+    throw new Error('trash-needs-native');
+  }
+
+  async restoreTrash(): Promise<boolean> {
+    return false;
+  }
+
+  async deleteTrash(): Promise<boolean> {
+    return false;
+  }
+
+  async emptyTrash(): Promise<number> {
+    return 0;
+  }
+
+  async clearTemporaryFiles(): Promise<number> {
+    return 0;
+  }
+
+  async shareText(text: string): Promise<boolean> {
+    return shareTextFallback(text);
+  }
+
+  async notificationState(): Promise<NotificationState> {
+    return { supported: false, permissionRequired: false, granted: false };
+  }
+
+  async requestNotificationPermission(): Promise<NotificationState> {
+    return { supported: false, permissionRequired: false, granted: false };
+  }
+
+  async setNotificationsEnabled(): Promise<boolean> {
+    return false;
+  }
+
+  async appLockAvailable(): Promise<BiometricState> {
+    return { available: false, reason: 'web' };
+  }
+
+  async appLockAuthenticate(): Promise<boolean> {
+    return false;
+  }
+
+  async adsState(): Promise<AdRuntimeState> {
+    return {
+      enabled: false,
+      configured: false,
+      initialised: false,
+      consentRequired: false,
+      consentObtained: false,
+    };
+  }
+
+  async requestAdConsent(): Promise<AdConsentOutcome> {
+    return { required: false, obtained: false, supported: false };
+  }
+
+  async initializeAds(): Promise<boolean> {
+    return false;
+  }
+
+  async showAdBanner(): Promise<{ shown: boolean; reason?: string }> {
+    return { shown: false, reason: 'web' };
+  }
+
+  async hideAdBanner(): Promise<void> {
+    /* nothing to hide on web */
   }
 
   async fileInfo(): Promise<MediaFileInfo> {

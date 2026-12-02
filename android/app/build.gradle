@@ -5,6 +5,9 @@ android {
     namespace "app.hdstatussaver"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
+        // Empty by default: no AdMob identifiers ship in this build and the SDK is never
+        // initialised. Provide -PadmobAppId=… (and unit ids in AdsConfig.kt) to enable ads.
+        manifestPlaceholders = [admobAppId: (project.findProperty("admobAppId") ?: "")]
         applicationId "app.hdstatussaver"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
@@ -56,6 +59,11 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+    // Advertising — compiled in, never initialised while AdsConfig.ENABLED is false.
+    implementation("com.google.android.gms:play-services-ads:23.3.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.0.1")
+    // App lock uses the platform BiometricPrompt (device credential fallback included).
+    implementation("androidx.biometric:biometric:1.1.0")
 }
 
 apply from: 'capacitor.build.gradle'

@@ -1,6 +1,31 @@
 <div class="page settings">
   <hds-page-header [title]="i18n.t('settings.title')" />
 
+  <!-- Phase 5: dedicated preference, storage, privacy and help screens -->
+  <section class="card card--rows">
+    <h2 class="card__title card__title--inside">{{ i18n.t('settings.general') }}</h2>
+    <hds-setting-row icon="settings" [title]="i18n.t('settings.general')" [description]="i18n.t('settings.generalDesc')">
+      <button type="button" class="rowBtn" (click)="go('preferences')">
+        {{ i18n.t('common.more') }}<hds-icon name="forward" [size]="16" />
+      </button>
+    </hds-setting-row>
+    <hds-setting-row icon="storage" [title]="i18n.t('storage.title')" [description]="i18n.t('storage.subtitle')">
+      <button type="button" class="rowBtn" (click)="go('storage')">
+        {{ i18n.t('common.more') }}<hds-icon name="forward" [size]="16" />
+      </button>
+    </hds-setting-row>
+    <hds-setting-row icon="shield" [title]="i18n.t('privacy.title')" [description]="i18n.t('privacy.subtitle')">
+      <button type="button" class="rowBtn" (click)="go('privacy')">
+        {{ i18n.t('common.more') }}<hds-icon name="forward" [size]="16" />
+      </button>
+    </hds-setting-row>
+    <hds-setting-row icon="info" [title]="i18n.t('help.title')" [description]="i18n.t('help.subtitle')">
+      <button type="button" class="rowBtn" (click)="go('help')">
+        {{ i18n.t('common.more') }}<hds-icon name="forward" [size]="16" />
+      </button>
+    </hds-setting-row>
+  </section>
+
   <!-- Appearance ------------------------------------------------------- -->
   <section class="card">
     <h2 class="card__title">{{ i18n.t('settings.appearance') }}</h2>

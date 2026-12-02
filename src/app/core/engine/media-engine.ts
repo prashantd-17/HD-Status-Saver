@@ -2,6 +2,10 @@ import { InjectionToken, type Provider } from '@angular/core';
 
 import type { MediaKind } from '../models/media.model';
 import type {
+  AdConsentOutcome,
+  AdRuntimeState,
+  BiometricState,
+  CollectionRecordDto,
   DeleteOutcome,
   DownloadBatchDto,
   DownloadOutcomeDto,
@@ -13,9 +17,11 @@ import type {
   ImportedSelection,
   MediaFileInfo,
   ScanOutcome,
+  NotificationState,
   ShareItem,
   StatusMediaDto,
   StorageUsage,
+  TrashRecordDto,
 } from '../native/status-saver.types';
 import { DemoMediaEngine } from './demo-media.engine';
 import { NativeMediaEngine } from './native-media.engine';
@@ -58,6 +64,33 @@ export interface MediaEngine {
 
   toggleFavorite(mediaId: string): Promise<boolean>;
   favorites(): Promise<readonly string[]>;
+
+  /* ── Phase 5: collections, trash, feedback, ads ───────────────────────── */
+  collections(): Promise<readonly CollectionRecordDto[]>;
+  saveCollection(collection: CollectionRecordDto): Promise<boolean>;
+  deleteCollection(id: string): Promise<boolean>;
+
+  trash(): Promise<readonly TrashRecordDto[]>;
+  trashDownload(id: string): Promise<TrashRecordDto>;
+  restoreTrash(id: string): Promise<boolean>;
+  deleteTrash(id: string): Promise<boolean>;
+  emptyTrash(): Promise<number>;
+
+  clearTemporaryFiles(): Promise<number>;
+  shareText(text: string, subject?: string): Promise<boolean>;
+
+  notificationState(): Promise<NotificationState>;
+  requestNotificationPermission(): Promise<NotificationState>;
+  setNotificationsEnabled(enabled: boolean): Promise<boolean>;
+
+  appLockAvailable(): Promise<BiometricState>;
+  appLockAuthenticate(): Promise<boolean>;
+
+  adsState(): Promise<AdRuntimeState>;
+  requestAdConsent(): Promise<AdConsentOutcome>;
+  initializeAds(): Promise<boolean>;
+  showAdBanner(placement: string, unitId: string): Promise<{ shown: boolean; reason?: string }>;
+  hideAdBanner(): Promise<void>;
 
   fileInfo(uri: string, mimeType: string | undefined, withDuration: boolean): Promise<MediaFileInfo>;
   url(uri: string): string;

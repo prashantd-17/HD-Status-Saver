@@ -207,6 +207,11 @@ export class SettingsPage {
     void this.router.navigate(['/settings/language']);
   }
 
+  /** Phase 5 destinations. All of them are real screens, not sheets full of promises. */
+  protected go(route: 'preferences' | 'storage' | 'privacy' | 'help'): void {
+    void this.router.navigate(['/settings', route]);
+  }
+
   protected openSheet(kind: Exclude<SheetKind, null>): void {
     this.sheet.set(kind);
   }

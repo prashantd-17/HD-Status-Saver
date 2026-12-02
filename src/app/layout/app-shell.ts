@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
+import { filter } from 'rxjs';
+
+import { AdBanner } from '../shared/ui/ad-banner/ad-banner';
+import type { AdPlacement } from '../core/ads/ad-config';
 
 import { StorageService } from '../core/services/storage.service';
 import { ViewportService } from '../core/services/viewport.service';
@@ -21,7 +25,7 @@ import { TopBar } from './top-bar/top-bar';
 @Component({
   selector: 'app-shell',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, TopBar, BottomNav, SideNav],
+  imports: [RouterOutlet, TopBar, BottomNav, SideNav, AdBanner],
   template: `
     <a class="u-skip-link" href="#main-content">{{ i18n.t('a11y.skipToContent') }}</a>
 
@@ -42,6 +46,9 @@ import { TopBar } from './top-bar/top-bar';
         <main id="main-content" class="shell__main" tabindex="-1">
           <router-outlet />
         </main>
+
+        <!-- Banner host. Renders nothing unless a placement is enabled and configured. -->
+        <hds-ad-banner [placement]="adPlacement()" />
       </div>
 
       @if (viewport.mode() === 'mobile') {
@@ -53,10 +60,29 @@ import { TopBar } from './top-bar/top-bar';
 })
 export class AppShell {
   protected readonly i18n = inject(TranslationService);
+  private readonly router = inject(Router);
   protected readonly viewport = inject(ViewportService);
   private readonly storage = inject(StorageService);
 
   protected readonly collapsed = signal(this.storage.read(STORAGE_KEYS.navCollapsed) === 'true');
+
+  /** Exactly four ad-eligible destinations; every other route resolves to null. */
+  private readonly placement = signal<AdPlacement | null>(null);
+  protected readonly adPlacement = this.placement.asReadonly();
+
+  constructor() {
+    this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => {
+        const path = event.urlAfterRedirects.split('?')[0];
+        const match = path.match(/^\/(home|statuses|library|tools)(\/|$)/);
+        this.placement.set((match?.[1] as AdPlacement | undefined) ?? null);
+      });
+
+    if (this.storage.read(STORAGE_KEYS.onboarding) !== 'done' && this.router.url === '/home') {
+      void this.router.navigate(['/onboarding'], { replaceUrl: true });
+    }
+  }
   protected readonly isRail = computed(() => this.viewport.mode() === 'tablet');
 
   protected toggleSidebar(): void {

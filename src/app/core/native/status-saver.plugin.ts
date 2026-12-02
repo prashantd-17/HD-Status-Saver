@@ -1,6 +1,10 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
 import type {
+  AdConsentOutcome,
+  AdRuntimeState,
+  BiometricState,
+  CollectionRecordDto,
   DeleteOutcome,
   DownloadBatchDto,
   DownloadOutcomeDto,
@@ -13,7 +17,9 @@ import type {
   ScanOutcome,
   ShareItem,
   StatusMediaDto,
+  NotificationState,
   StorageUsage,
+  TrashRecordDto,
 } from './status-saver.types';
 import type { DownloadRecordDto, OcrResultDto } from './status-saver.types';
 import type {
@@ -109,6 +115,39 @@ export interface StatusSaverPlugin {
   getAvailableStorage(): Promise<StorageUsage>;
   toggleFavorite(options: { mediaId: string }): Promise<{ favorite: boolean }>;
   listFavorites(): Promise<{ ids: readonly string[] }>;
+
+
+  /* ── Phase 5 ─────────────────────────────────────────────────────────── */
+  listCollections(): Promise<{ items: readonly CollectionRecordDto[] }>;
+  saveCollection(options: {
+    id: string;
+    name: string;
+    coverUri?: string | null;
+    itemIds: readonly string[];
+  }): Promise<{ saved: boolean }>;
+  deleteCollection(options: { id: string }): Promise<{ removed: boolean }>;
+
+  listTrash(): Promise<{ items: readonly TrashRecordDto[] }>;
+  trashDownload(options: { id: string }): Promise<{ record: TrashRecordDto }>;
+  restoreTrash(options: { id: string }): Promise<{ restored: boolean }>;
+  deleteTrash(options: { id: string }): Promise<{ deleted: boolean }>;
+  emptyTrash(): Promise<{ deleted: number }>;
+
+  clearTemporaryFiles(): Promise<{ freedBytes: number }>;
+  shareText(options: { text: string; subject?: string }): Promise<{ shared: boolean }>;
+
+  notificationsState(): Promise<NotificationState>;
+  requestNotificationPermission(): Promise<NotificationState>;
+  setNotificationsEnabled(options: { enabled: boolean }): Promise<{ applied: boolean }>;
+
+  appLockAvailable(): Promise<BiometricState>;
+  appLockAuthenticate(): Promise<{ unlocked: boolean }>;
+
+  adsState(): Promise<AdRuntimeState>;
+  requestAdConsent(): Promise<AdConsentOutcome>;
+  initializeAds(): Promise<{ initialized: boolean }>;
+  showAdBanner(options: { placement: string; unitId: string }): Promise<{ shown: boolean; reason?: string }>;
+  hideAdBanner(): Promise<{ hidden: boolean }>;
 
   addListener(
     eventName: 'downloadProgress',

@@ -13,7 +13,7 @@ A media companion for WhatsApp statuses, built as one Angular codebase that ship
 - **Phase 3 — Creative Studio (done, merged).** Photo editor, video studio (Android), status,
   quote and meme creators, collage maker and image utilities — all offline, all free, all
   integrated with the Library. See [`docs/PHASE-3-REPORT.md`](docs/PHASE-3-REPORT.md).
-- **Phase 4 — Smart Tools & on-device AI (this branch).** Text from image (bundled ML Kit,
+- **Phase 4 — Smart Tools & on-device AI (merged).** Text from image (bundled ML Kit,
   English/Hindi/Marathi only), background cut-out, smart enhancement, caption and hashtag
   generators (built-in templates, not a language model), media information with duplicate and
   similarity checks, and a status assistant that hands over to the existing creators. Nothing
@@ -88,6 +88,7 @@ scripts/verify.mjs        repository self-checks
 scripts/test.mjs          unit checks (bundled with esbuild, run on Node)
 docs/PHASE-2-REPORT.md    Phase 2 deliverable report: files, permissions, limitations, test plan
 docs/PHASE-4-REPORT.md    Phase 4 deliverable report: model evaluation, tests, device test list
+docs/PHASE-5-REPORT.md    Phase 5 deliverable report: 22-item status table, ad switchboard, device test list
 ```
 
 ### Native plugin (`android/app/src/main/java/app/hdstatussaver/plugins/statussaver/`)
@@ -156,6 +157,12 @@ docs/PHASE-4-REPORT.md    Phase 4 deliverable report: model evaluation, tests, d
 
 ## Internationalisation
 
+- **Phase 5 — product completion & monetization infrastructure (this branch).** One typed
+  preference record with a dedicated settings screen, storage manager, SQLite-backed
+  collections, Recently Deleted, download history, notifications, optional biometric app
+  lock, onboarding, help centre with 14 FAQ topics, privacy/terms screens, and an AdMob
+  architecture that ships **fully disabled** (banner only, four placements, no ids, no SDK
+  initialisation). See `docs/PHASE-5-REPORT.md`.
 - **11 locales** — English, Hindi, Marathi, Bengali, Telugu, Tamil, Gujarati, Kannada, Malayalam,
   Punjabi, Urdu. One flat, typed key namespace (**813 keys**) per language, including all Phase 2,
   Phase 3 and Phase 4 copy: folder instructions, permission explanations, scanning, empty states, download progress,

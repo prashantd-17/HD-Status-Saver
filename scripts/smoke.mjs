@@ -38,6 +38,14 @@ const ROUTES = [
   ['/smart/background', 'Remove background'],
   ['/smart/info', 'Media information'],
   ['/smart/assistant', 'Status assistant'],
+  ['/settings/preferences', 'Refresh on open'],
+  ['/settings/storage', 'What this app keeps on this device'],
+  ['/settings/privacy', 'What the app does with your data'],
+  ['/settings/help', 'Common questions'],
+  ['/library/collections', 'Collections'],
+  ['/library/trash', 'Recently deleted'],
+  ['/library/downloads', 'Everything this app has saved'],
+  ['/onboarding', 'Your statuses, on your phone'],
 ];
 
 let failures = 0;

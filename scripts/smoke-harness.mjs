@@ -14,6 +14,8 @@ const DIST = fileURLToPath(new URL('../dist/hd-status-saver/browser', import.met
 const route = process.argv[2] ?? '/';
 
 const window = new Window({ url: `http://localhost${route}` });
+// Smoke runs as a returning user: first-launch onboarding is exercised by its own route.
+window.localStorage.setItem('hds.onboarding', 'done');
 
 const fakeContext = new Proxy(
   {
