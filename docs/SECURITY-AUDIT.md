@@ -3,7 +3,7 @@
 **Scope** the whole repository at `arena/dd357d51-hd-status-saver` (Angular + Ionic web app, Capacitor 7 shell, first-party Kotlin plugin, SQLite, on-device ML Kit, MediaStore/SAF paths, brand/release configuration).
 **Method** architecture review, full-text static analysis of every TypeScript, Kotlin and Java source, manifest/resource/Gradle inspection, dependency and secret scanning, and 14 new automated security gates that re-assert the defences on every build.
 **Date** 2026-12-02 · **Author** application security review (Arena agent session)
-**Verdict** No open Critical findings. Two High findings were found and **fixed** (one was a build-breaking defect, one was the missing native URI authorisation). Nothing in this report is a claim of "secure" — §13 lists exactly which tests ran and which could not.
+**Verdict** No open Critical findings, but one shipped: **SEC-12**, found the moment the first APK was installed on a real phone — the app closed on launch because an advertising SDK initialises itself even with our flag off. It is fixed (the SDK is gone). Two High findings were found and fixed earlier (a build-breaking duplicate function, and the missing native URI authorisation). Nothing in this report is a claim of "secure" — §13 lists exactly which tests ran and which could not.
 
 > **Environment limit.** No JDK, Gradle, Android SDK, `adb`, emulator or browser is available in the development environment, so this review was static. **Update (2026-12-02):** a GitHub Actions runner now compiles the project — `./gradlew assembleDebug` succeeds and produces a signed APK (`.github/workflows/android-apk.yml`, `docs/BUILD-APK.md`). Compilation is therefore verified; **runtime behaviour still is not**: no instrumentation, emulator or device test has run, no dynamic analysis (frida/objection), no fuzzing of malformed media, and no browser run of the web app. Every "Secure based on inspected evidence" below means *read and asserted statically*, and now also *compiles*, not *observed at runtime*. Findings that were only statically reviewed are marked **Fixed (compile-verified, runtime unverified)**.
 
@@ -161,6 +161,19 @@ Severity follows the brief: Critical = device compromise/RCE/arbitrary file acce
 | Test | Gate "native logging never carries user content" (`displayName`, `$uri`, secrets, `println`). |
 | Status | **Fixed (compile-verified, runtime unverified)** |
 
+### SEC-12 — The app closed on launch: an "inert" ads SDK was not inert
+| | |
+| --- | --- |
+| Severity | **Critical** for a release (the app is unusable); discovered on the first real device install |
+| Applicability | Applicable — shipped in the first APK |
+| Files | `android/app/build.gradle`, `AndroidManifest.xml`, `AdsController.kt` (deleted), `StatusSaverPlugin.kt` |
+| Evidence | `play-services-ads:23.3.0` and `user-messaging-platform:3.2.0` were dependencies, with the AdMob application id left as an empty manifest placeholder (`${admobAppId}`) because advertising is disabled. Google's SDK registers `MobileAdsInitProvider`, a `ContentProvider` that the framework runs **before** `Application.onCreate`, and it throws when `com.google.android.gms.ads.APPLICATION_ID` is blank or absent. The result is a process kill with no UI: install → tap icon → instant close. |
+| Impact | Total loss of availability for every user; also an unbounded third-party code path (an advertising SDK) running in the process of a privacy-positioned app that never shows an ad. Our own `AdsConfig.ENABLED = false` gate could not prevent it, because the SDK initialises without being called. |
+| Fix | The advertising SDK is **removed**, not disabled: no `play-services-ads`/`user-messaging-platform` dependency, no AdMob metadata, no manifest placeholder, no `AdsController`, no R8 keeps. The five `@PluginMethod`s (`adsState`, `requestAdConsent`, `initializeAds`, `showAdBanner`, `hideAdBanner`) stay on the bridge and answer `disabled`, so the web layer is unchanged. Ads can no longer be enabled by flipping a flag — they would have to be re-added, with a real AdMob account, and re-tested on a device. |
+| Test | Release and security gates now assert the dependency's absence, the metadata's absence, the controller's absence and the disabled answers (`release.test.ts`, `security.test.ts`). Both APKs build in CI and the crash path is gone by construction — no initialisation provider is left to run. Device re-test: **pending**, on the user's phone. |
+| Status | **Fixed (compile-verified, device verification pending)** |
+| Lesson | "Dormant because our flag is false" is a claim about *our* code, not about a third-party SDK. A dependency that can run without being called is not dormant. |
+
 ### Informational
 
 | ID | Observation | Disposition |
@@ -266,8 +279,8 @@ Absent by design and asserted by gate: `MANAGE_EXTERNAL_STORAGE`, `READ_EXTERNAL
 | `npm audit` (full tree, 2026-12-02) | 11 advisories, all in the **build toolchain**: 10 moderate + 1 high (`tar`, via `@angular/cli` → `pacote`/`npm-packlist`/`sigstore`). No direct high/critical; no runtime exposure — these packages never reach the APK or the browser bundle. Fix requires `@angular/cli` 22 (major) and would break the Angular 20 toolchain, so it is **not** applied blindly. Remediation plan: track the CLI 22 migration after this release. |
 | Install scripts | 5 packages (`@parcel/watcher`, `esbuild`, `fsevents`, `lmdb`, `msgpackr-extract`) — all standard native-build helpers of the Angular/esbuild toolchain; no obfuscated or unexpected scripts |
 | Unused / removable | `@angular/forms` removed in Phase 6; nothing else unused |
-| Android | AGP 8.7.2, Kotlin 2.0.21, Capacitor 7.6.11, ML Kit 16.0.1 (bundled models), Play services ads 23.3.0 + UMP 3.2.0 (dormant), AndroidX biometric 1.1.0, core-splashscreen 1.0.1. No ffmpeg, OpenCV, LiteRT, ONNX or MediaPipe. |
-| Licences | 35 components in `docs/sbom.cdx.json` (CycloneDX 1.5); Apache-2.0 (AndroidX/Kotlin/Angular/Ionic family), MIT (Capacitor/lucide), OFL-1.1 (Noto fonts), Google proprietary terms (ML Kit, Play services). Generated by `node scripts/sbom.mjs`. |
+| Android | AGP 8.7.2, Kotlin 2.0.21, Capacitor 7.6.11, ML Kit 16.0.1 (bundled models, both scripts), AndroidX biometric 1.1.0, core-splashscreen 1.0.1, coordinatorlayout 1.2.0. **No advertising SDK** (SEC-12), no ffmpeg, OpenCV, LiteRT, ONNX or MediaPipe. |
+| Licences | 35 components in `docs/sbom.cdx.json` (CycloneDX 1.5) — 28 npm production packages plus 7 native; Apache-2.0 (AndroidX/Kotlin/Angular/Ionic family), MIT (Capacitor/lucide), OFL-1.1 (Noto fonts), Google's proprietary ML Kit terms. Generated by `node scripts/sbom.mjs`, which now derives the native list from `app/build.gradle` so a removed dependency disappears from the SBOM. |
 | Typosquats | No wildcard/`^0` dependencies on unusual names; all direct deps are the expected official packages |
 | Maven advisory data | **Not queried** (no network access to Maven advisory sources in this environment) — gap recorded in INFO-7 |
 
@@ -277,7 +290,7 @@ Absent by design and asserted by gate: `MANAGE_EXTERNAL_STORAGE`, `READ_EXTERNAL
 
 Scanned `src/`, `public/`, `android/app/src/`, `scripts/`, `brand/build/`, `docs/` for: Google API keys (`AIza…`), Stripe live/test keys, AWS access keys, private-key blocks, AdMob unit IDs (`ca-app-pub-…`), bearer tokens, and committed `.env`/`local.properties` files.
 
-**Result: no live credential anywhere.** The AdMob application ID is the empty Gradle placeholder `${admobAppId}`; the release job fails no build without it. `.gitignore` covers `android/keystore.properties`, `*.jks`, `*.keystore`; only `android/keystore.properties.example` with `CHANGE_ME` values is committed. The production web bundle was rebuilt and re-scanned (no secrets, no source maps shipped).
+**Result: no live credential anywhere.** There is no advertising metadata or application id in the build at all (SEC-12). `.gitignore` covers `android/keystore.properties`, `*.jks`, `*.keystore`; only `android/keystore.properties.example` with `CHANGE_ME` values is committed. The production web bundle was rebuilt and re-scanned (no secrets, no source maps shipped).
 
 ---
 
@@ -316,7 +329,7 @@ Legend: **S** secure based on inspected evidence · **M** mitigated but with res
 | 27 | 27 Server-side template injection | No server rendering | — | — | **N/A** |
 | 28 | 28 Dependency vulnerabilities | Applicable | §7: prod 0, dev 11 (CLI toolchain) | Medium (dev-only) | **M** |
 | 29 | 29 Mass assignment | Applicable | Field-by-field records, validated before insert | — | **S** |
-| 30 | 30 Security misconfiguration | Applicable | Six misconfigurations found and fixed this phase (SEC-03/04/05/07/08/11) | — | **M** (device verification pending) |
+| 30 | 30 Security misconfiguration | Applicable | Six misconfigurations found and fixed in the audit (SEC-03/04/05/07/08/11), plus SEC-12 after the first device install: a third-party SDK initialising itself in a build that declared it "off" | High→**fixed** | **M** (device verification pending) |
 
 **Unverified (U), explicitly:** runtime behaviour of the new URI guard; cleartext refusal under a real network stack; backup exclusion observed via `adb backup`; CSP enforced by a real WebView/Chrome; Kotlin compilation of the security changes; R8 survival of the new classes; malformed-media fuzzing; instrumentation tests.
 
@@ -337,6 +350,7 @@ Legend: **S** secure based on inspected evidence · **M** mitigated but with res
 | SEC-09 | Decode budget in both web paths | `src/app/core/studio/raster.ts` |
 | SEC-10 | URL allow-list | `src/app/core/studio/media-import.service.ts` |
 | SEC-11 | Log messages stripped of paths/names | `StatusScanner.kt`, `FolderGrants.kt`, `ThumbnailCache.kt`, `MediaInfoReader.kt`, `ShareHelper.kt`, `DownloadEngine.kt` |
+| SEC-12 | Advertising SDK removed entirely; bridge methods answer `disabled` | `app/build.gradle`, `AndroidManifest.xml`, `AdsController.kt` (deleted), `StatusSaverPlugin.kt`, `proguard-rules.pro` |
 | — | 14 automated security gates + SBOM | `scripts/tests/security.test.ts`, `scripts/test.mjs`, `scripts/sbom.mjs`, `docs/sbom.cdx.json` |
 
 No permission was added, no protection was relaxed, no TLS validation was touched, no backend was introduced, and no functionality was removed.

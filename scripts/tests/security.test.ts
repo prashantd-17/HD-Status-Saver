@@ -280,10 +280,20 @@ export async function runSecurityTests(): Promise<string[]> {
 
   await test('ads remain unreachable and no tracking SDK is linked', () => {
     const gradle = read('android/app/build.gradle');
-    const adsFlags = read(`${KOTLIN}/AdsController.kt`);
-    assert.match(adsFlags, /const val ENABLED = false/);
-    assert.match(adsFlags, /const val ANDROID_ENABLED = false/);
-    assert.match(adsFlags, /fun configured\(\): Boolean = ENABLED/);
+    // SEC-12: presence behind a false flag is not "disabled" - the SDK's initialisation
+    // provider ran at process start and crashed the app. Absence is the control now.
+    assert.doesNotMatch(
+      gradle,
+      /implementation\(?["']com\.google\.android\.(gms:play-services-ads|ump)/,
+      'an advertising SDK is linked',
+    );
+    assert.doesNotMatch(read(MANIFEST), /gms\.ads\.APPLICATION_ID/, 'AdMob metadata is declared');
+    assert.equal(
+      existsSync(`${KOTLIN}/AdsController.kt`),
+      false,
+      'AdsController must not exist: ads are not linked at all',
+    );
+    assert.match(read(`${KOTLIN}/StatusSaverPlugin.kt`), /put\("reason", "disabled"\)/);
     for (const sdk of ['firebase', 'crashlytics', 'appsflyer', 'amplitude', 'segment', 'sentry']) {
       assert.doesNotMatch(gradle.toLowerCase(), new RegExp(sdk), `${sdk} linked`);
     }

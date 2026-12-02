@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:1d5580b5-6cc6-4df9-9e7c-22d403ae3e28",
+  "serialNumber": "urn:uuid:0bfd25be-27fc-41bb-992b-548e00f7a9b8",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T06:37:52.689Z",
+    "timestamp": "2026-12-02T07:10:54.008Z",
     "tools": [
       {
         "name": "hd-status-saver/scripts/sbom.mjs"
@@ -481,8 +481,28 @@
     {
       "type": "library",
       "group": "android",
-      "name": "androidx.biometric:biometric",
-      "version": "1.1.0",
+      "name": "org.jetbrains.kotlin:kotlin-stdlib",
+      "version": "2.0.21",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "androidx.coordinatorlayout:coordinatorlayout",
+      "version": "1.2.0",
       "scope": "required",
       "licenses": [
         {
@@ -521,13 +541,13 @@
     {
       "type": "library",
       "group": "android",
-      "name": "com.google.android.gms:play-services-ads",
-      "version": "23.3.0",
+      "name": "com.google.mlkit:text-recognition-devanagari",
+      "version": "16.0.1",
       "scope": "required",
       "licenses": [
         {
           "license": {
-            "id": "LicenseRef-Google-Android-SDK-Terms"
+            "id": "LicenseRef-Google-MLKit-Terms"
           }
         }
       ],
@@ -541,28 +561,8 @@
     {
       "type": "library",
       "group": "android",
-      "name": "com.google.android.ump:user-messaging-platform",
-      "version": "3.2.0",
-      "scope": "required",
-      "licenses": [
-        {
-          "license": {
-            "id": "LicenseRef-Google-Android-SDK-Terms"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "platform",
-          "value": "android"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "group": "android",
-      "name": "org.jetbrains.kotlin:kotlin-stdlib",
-      "version": "2.0.21",
+      "name": "androidx.biometric:biometric",
+      "version": "1.1.0",
       "scope": "required",
       "licenses": [
         {
