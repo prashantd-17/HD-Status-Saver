@@ -1092,7 +1092,11 @@ class StatusSaverPlugin : Plugin() {
             call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Collection id and name are required"))
             return
         }
-        val itemIds = call.getArray("itemIds")?.toList()?.mapNotNull { it?.toString() } ?: emptyList()
+        // JSArray.hasNext()/toList() is generic and gives the compiler nothing to infer;
+        // index it the way the rest of this plugin does.
+        val itemIds = call.getArray("itemIds")?.let { array ->
+            (0 until array.length()).mapNotNull { index -> array.opt(index)?.toString() }
+        } ?: emptyList()
         io.execute {
             try {
                 val now = System.currentTimeMillis()
@@ -1328,8 +1332,18 @@ class StatusSaverPlugin : Plugin() {
 
     @PluginMethod
     fun adsState(call: PluginCall) {
-        val controller = adsController()
-        call.resolve(JSObject(controller.state()))
+        // Ads are permanently disabled, so no controller is created; report that state
+        // explicitly instead of resolving a nullable call.
+        val state = adsController()?.state() ?: mapOf(
+            "enabled" to false,
+            "configured" to false,
+            "initialised" to false,
+            "consentRequired" to false,
+            "consentObtained" to false,
+        )
+        val result = JSObject()
+        state.forEach { (key, value) -> result.put(key, value) }
+        call.resolve(result)
     }
 
     @PluginMethod

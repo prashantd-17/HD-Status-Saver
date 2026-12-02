@@ -5,7 +5,7 @@
 **Date** 2026-12-02 · **Author** application security review (Arena agent session)
 **Verdict** No open Critical findings. Two High findings were found and **fixed** (one was a build-breaking defect, one was the missing native URI authorisation). Nothing in this report is a claim of "secure" — §13 lists exactly which tests ran and which could not.
 
-> **Environment limit.** No JDK, Gradle, Android SDK, `adb`, emulator or browser is available here. So: Kotlin was **not compiled**, no APK/AAB was produced, no instrumentation or emulator test ran, no dynamic analysis (frida/objection), no fuzzing of malformed media, and no browser run of the web app. Every "Secure based on inspected evidence" below means *read and asserted statically*, not *observed at runtime*. Fixed code that could not be compiled is marked **Fixed (unverified compile)**.
+> **Environment limit.** No JDK, Gradle, Android SDK, `adb`, emulator or browser is available in the development environment, so this review was static. **Update (2026-12-02):** a GitHub Actions runner now compiles the project — `./gradlew assembleDebug` succeeds and produces a signed APK (`.github/workflows/android-apk.yml`, `docs/BUILD-APK.md`). Compilation is therefore verified; **runtime behaviour still is not**: no instrumentation, emulator or device test has run, no dynamic analysis (frida/objection), no fuzzing of malformed media, and no browser run of the web app. Every "Secure based on inspected evidence" below means *read and asserted statically*, and now also *compiles*, not *observed at runtime*. Findings that were only statically reviewed are marked **Fixed (compile-verified, runtime unverified)**.
 
 ---
 
@@ -51,7 +51,7 @@ Severity follows the brief: Critical = device compromise/RCE/arbitrary file acce
 | Impact | `assembleRelease`/`assembleDebug` fail at compile time; every phase since Phase 5 has been unbuildable in a real toolchain, which the environment could not reveal (no JDK). |
 | Fix | Removed the Phase 5 duplicate; a security gate now parses every Kotlin file and fails on duplicate function signatures. |
 | Test | `security.test.ts` → "native bridge: no duplicate function signatures". Compile itself: **unverified** (no JDK). |
-| Status | **Fixed (unverified compile)** |
+| Status | **Fixed (compile-verified, runtime unverified)** |
 
 ### SEC-02 — Native bridge accepted arbitrary URIs from JavaScript
 | | |
@@ -63,7 +63,7 @@ Severity follows the brief: Critical = device compromise/RCE/arbitrary file acce
 | Impact | Any script executing in the WebView (a renderer bug, a future feature mistake, a supply-chain problem in the web bundle) could read file metadata anywhere the app has access, OCR arbitrary images, or **hand an arbitrary app-readable file to another application through the Sharesheet** — silently. |
 | Fix | New `MediaUriGuard.kt` (94 lines) authorises every URI before use. Accepted: documents inside a persisted SAF tree; URIs this app wrote (recorded in `downloads`); documents the user imported (recorded in `imports`); its own FileProvider authority; `file://` paths inside `filesDir`/`cacheDir`/`noBackupFilesDir`, canonicalised to defeat symlink escapes. Everything else → `INVALID_ARGUMENT`. All nine entry points now go through `PluginCall.authorizedUri()` (line 921) and `shareMedia` re-checks each item (line 578). New DB helpers `hasSavedUri` (line 95) and `hasImportUri` (line 213). |
 | Test | `security.test.ts` asserts ≥ 6 guarded reads, no raw `Uri.parse(call.getString("uri"))`, the guard's four acceptance branches and the symlink check. Runtime behaviour: **unverified** (no device). |
-| Status | **Fixed (unverified compile/runtime)** |
+| Status | **Fixed (compile-verified, runtime unverified)** |
 
 ### SEC-03 — Auto Backup would have copied the library metadata off-device
 | | |
@@ -111,7 +111,7 @@ Severity follows the brief: Critical = device compromise/RCE/arbitrary file acce
 | Impact | A single 400 MB string from the web layer would be expanded in the app process — an OOM/ANR on a device that is only meant to receive 96 KB chunks. |
 | Fix | `MAX_CHUNK_ENCODED_LENGTH` check before decode (line 83), which aborts the session and rejects. Declared-total, concurrency (4) and export-size (64 MB) caps were already present and are now asserted. |
 | Test | Gate "file writes: sanitised names, bounded chunks, verified completion". |
-| Status | **Fixed (unverified compile)** |
+| Status | **Fixed (compile-verified, runtime unverified)** |
 
 ### SEC-07 — Unbounded batch download / share arrays
 | | |
@@ -120,7 +120,7 @@ Severity follows the brief: Critical = device compromise/RCE/arbitrary file acce
 | Files | `StatusSaverPlugin.kt` `downloadMultipleStatuses` (line 454), `shareMedia` |
 | Evidence (before) | `array.length()` was trusted; a caller could enqueue thousands of copies on the single I/O executor, or ask for a 10 000-item share intent. |
 | Fix | `MAX_BATCH_DOWNLOADS = 50`, `MAX_SHARE_ITEMS = 20`, both rejected explicitly. |
-| Status | **Fixed (unverified compile)** |
+| Status | **Fixed (compile-verified, runtime unverified)** |
 
 ### SEC-08 — Unsanitised MIME types crossed into intents
 | | |
@@ -129,7 +129,7 @@ Severity follows the brief: Critical = device compromise/RCE/arbitrary file acce
 | Files | `StatusSaverPlugin.kt` `openInPlayer`, `shareMedia` |
 | Evidence (before) | `call.getString("mimeType")` went into `Intent.setDataAndType` / `ACTION_SEND` unchanged; a `text/html` or `application/*` value could steer the receiving app. |
 | Fix | `sanitizedMimeType()` allows only `image/*` and `video/*`, defaulting to `*/*` for share / `video/mp4` for the player. |
-| Status | **Fixed (unverified compile)** |
+| Status | **Fixed (compile-verified, runtime unverified)** |
 
 ### SEC-09 — Web image decoding had no dimension budget
 | | |
@@ -159,7 +159,7 @@ Severity follows the brief: Critical = device compromise/RCE/arbitrary file acce
 | Impact | Logcat is process/system-read only on release builds, so exposure is small, but the app's own promise is that paths are not written anywhere they do not need to be. |
 | Fix | Messages now log the failure and the exception (`"Unreadable document: ${error.message}"`), never the URI or the display name. `FolderProbe.logVolumes()` was already doing this deliberately. |
 | Test | Gate "native logging never carries user content" (`displayName`, `$uri`, secrets, `println`). |
-| Status | **Fixed (unverified compile)** |
+| Status | **Fixed (compile-verified, runtime unverified)** |
 
 ### Informational
 
@@ -266,7 +266,7 @@ Absent by design and asserted by gate: `MANAGE_EXTERNAL_STORAGE`, `READ_EXTERNAL
 | `npm audit` (full tree, 2026-12-02) | 11 advisories, all in the **build toolchain**: 10 moderate + 1 high (`tar`, via `@angular/cli` → `pacote`/`npm-packlist`/`sigstore`). No direct high/critical; no runtime exposure — these packages never reach the APK or the browser bundle. Fix requires `@angular/cli` 22 (major) and would break the Angular 20 toolchain, so it is **not** applied blindly. Remediation plan: track the CLI 22 migration after this release. |
 | Install scripts | 5 packages (`@parcel/watcher`, `esbuild`, `fsevents`, `lmdb`, `msgpackr-extract`) — all standard native-build helpers of the Angular/esbuild toolchain; no obfuscated or unexpected scripts |
 | Unused / removable | `@angular/forms` removed in Phase 6; nothing else unused |
-| Android | AGP 8.7.2, Kotlin 2.0.21, Capacitor 7.6.11, ML Kit 16.0.1 (bundled models), Play services ads 23.3.0 + UMP 3.0.1 (dormant), AndroidX biometric 1.1.0, core-splashscreen 1.0.1. No ffmpeg, OpenCV, LiteRT, ONNX or MediaPipe. |
+| Android | AGP 8.7.2, Kotlin 2.0.21, Capacitor 7.6.11, ML Kit 16.0.1 (bundled models), Play services ads 23.3.0 + UMP 3.2.0 (dormant), AndroidX biometric 1.1.0, core-splashscreen 1.0.1. No ffmpeg, OpenCV, LiteRT, ONNX or MediaPipe. |
 | Licences | 35 components in `docs/sbom.cdx.json` (CycloneDX 1.5); Apache-2.0 (AndroidX/Kotlin/Angular/Ionic family), MIT (Capacitor/lucide), OFL-1.1 (Noto fonts), Google proprietary terms (ML Kit, Play services). Generated by `node scripts/sbom.mjs`. |
 | Typosquats | No wildcard/`^0` dependencies on unusual names; all direct deps are the expected official packages |
 | Maven advisory data | **Not queried** (no network access to Maven advisory sources in this environment) — gap recorded in INFO-7 |
@@ -361,9 +361,11 @@ No permission was added, no protection was relaxed, no TLS validation was touche
 
 **Attempted and failed (false positives in the first draft of the gates, corrected):** intent-filter check tripped on the `<queries>` block; SQL check tripped on table constants; CSP check matched the policy *comment*; log check flagged a UUID; permission check matched a comment. The gates were tightened rather than the code being changed to satisfy them.
 
-**Not run — no toolchain / no device:**
+**Run in CI (2026-12-02, first run that reached a compiler):** Kotlin compilation · `assembleDebug` · `apksigner verify --print-certs` (debug key) · `aapt2 dump badging`. That run also proved the audit's own point: it found **six** further compile errors that static review had missed — a non-existent UMP coordinate `3.0.1`, `FileNamePolicy.uniqueName` called with a trailing lambda against an `Int` parameter, a UMP consent overload that does not exist, a missing `java.io.FileOutputStream` import, `JSArray.toList()` with uninferable type arguments, a nullable `Int` track index, and `adsState` calling a nullable controller. See `docs/BUILD-APK.md`. The first fix, SEC-01 (duplicate function), was the same class of defect.
 
-Kotlin compilation · `assembleDebug`/`assembleRelease`/`bundleRelease` · `apksigner verify` · `aapt2 dump badging` · instrumentation tests (`StatusSaverDbTest`, `StatusSaverPluginShapeTest`) · emulator install/launch · `adb backup` restore test · network capture for cleartext/telemetry · fuzzing malformed images/videos · memory profiling of the decode caps · browser CSP enforcement · Lighthouse.
+**Still not run — no emulator/device:**
+
+`assembleRelease`/`bundleRelease` (R8 + resource shrinking) · instrumentation tests (`StatusSaverDbTest`, `StatusSaverPluginShapeTest`) · emulator install/launch · `adb backup` restore test · network capture for cleartext/telemetry · fuzzing malformed images/videos · memory profiling of the decode caps · browser CSP enforcement under a real WebView · Lighthouse.
 
 ---
 
@@ -394,13 +396,13 @@ Kotlin compilation · `assembleDebug`/`assembleRelease`/`bundleRelease` · `apks
 6. **Maven advisory data not queried** (no network); Android dependencies were reviewed by version provenance only.
 7. **`ShareHelper` grants persist for the process lifetime** (INFO-2).
 8. **No screenshot protection** while the app lock is enabled (INFO-5).
-9. **No runtime verification of any fix in this phase** — the environment cannot compile or run Android code (see §11/§12).
+9. **No runtime verification of any fix in this phase.** The code now compiles and links on CI, but nothing has been executed on Android hardware or an emulator (see §11/§12).
 
 ---
 
 ## 14. Release recommendations
 
-1. Run `./gradlew assembleRelease bundleRelease` on a machine with JDK 21 + SDK 35 and fix any compile error the static audit could not see (SEC-01 was invisible until read; there may be more).
+1. Run `./gradlew assembleRelease bundleRelease` (R8 + resource shrinking is the one path the debug build does not exercise) and then the device tests below. `assembleDebug` already compiles and links on CI.
 2. Execute the 12 device tests in §12 and `docs/QA-CHECKLIST.md` before uploading.
 3. Send the CSP as a **response header** on the web host in addition to the meta tag (`frame-ancestors`/`base-uri` only bite in headers).
 4. Re-run `npm audit` before every release; schedule the Angular CLI 22 migration to clear the dev-toolchain advisories.
