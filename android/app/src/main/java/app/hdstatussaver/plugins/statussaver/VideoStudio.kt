@@ -66,6 +66,26 @@ class VideoStudio(private val context: Context) {
 
     private data class Target(val width: Int, val height: Int, val bitrate: Int, val frameRate: Int)
 
+    /** Merge output: the muxed file plus what the UI needs to describe it honestly. */
+    data class MergeResult(
+        val file: File,
+        val width: Int,
+        val height: Int,
+        val durationMs: Long,
+        val clipCount: Int,
+        /** False when clips were silent or their audio formats disagreed. */
+        val audioKept: Boolean,
+    )
+
+    /** GIF output: the encoded file plus honest frame accounting. */
+    data class GifResult(
+        val file: File,
+        val width: Int,
+        val height: Int,
+        val frameCount: Int,
+        val durationMs: Long,
+    )
+
     fun info(uri: Uri): Info {
         val retriever = MediaMetadataRetriever()
         try {
