@@ -111,6 +111,14 @@ export interface DownloadRecordDto {
   readonly tool?: string | null;
 }
 
+/** Phase 4: on-device OCR result. `script` tells the UI which recogniser won. */
+export interface OcrResultDto {
+  readonly text: string;
+  readonly script: 'latin' | 'devanagari' | 'mixed' | 'unknown';
+  /** Languages the bundled models cover, so the UI never over-promises. */
+  readonly languages: readonly string[];
+}
+
 export interface DownloadOutcomeDto {
   readonly record: DownloadRecordDto;
   readonly duplicate: boolean;

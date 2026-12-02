@@ -182,6 +182,7 @@ export const ICONS = {
   sticker: Sticker,
   template: LayoutTemplate,
   compare: Columns2,
+  copy: Copy,
   save: Save,
   scissors: Scissors,
   volume: Volume2,

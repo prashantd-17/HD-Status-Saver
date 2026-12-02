@@ -44,7 +44,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'background',
     nameKey: 'tool.bgremove.name',
     descKey: 'tool.bgremove.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['cutout', 'transparent', 'background'],
   },
   {
@@ -162,7 +162,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'ocr',
     nameKey: 'tool.ocr.name',
     descKey: 'tool.ocr.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['text', 'copy', 'scan'],
   },
   {
@@ -172,7 +172,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'caption',
     nameKey: 'tool.caption.name',
     descKey: 'tool.caption.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['ai', 'text', 'instagram'],
   },
   {
@@ -182,7 +182,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'hashtag',
     nameKey: 'tool.hashtag.name',
     descKey: 'tool.hashtag.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['ai', 'tags', 'reach'],
   },
   {
@@ -192,7 +192,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'describe',
     nameKey: 'tool.describe.name',
     descKey: 'tool.describe.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['ai', 'accessibility', 'alt text'],
   },
   {
@@ -234,7 +234,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'duplicates',
     nameKey: 'tool.duplicates.name',
     descKey: 'tool.duplicates.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['clean', 'space', 'same'],
   },
   {

@@ -1,0 +1,457 @@
+/* ============================================================================
+   Smart Tools — shared chrome
+   Reuses the studio chips/pickers so Phase 4 looks like Phase 3, and keeps every
+   page to layout only (no per-page stylesheets).
+   ========================================================================== */
+
+.smart {
+  display: grid;
+  gap: var(--sp-3);
+  padding: 0 var(--gutter) var(--sp-6);
+  align-content: start;
+}
+
+.smart__section {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.smart__heading {
+  margin: var(--sp-2) 0 0;
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-bold);
+  color: var(--c-text-strong);
+}
+
+.smart__blurb,
+.smart__note,
+.smart__hint {
+  margin: 0;
+  color: var(--c-text-secondary);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+.smart__note {
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface-muted);
+}
+
+.smart__warn {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--amber-100);
+  color: var(--amber-600);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.smart__list {
+  display: grid;
+  gap: var(--sp-1);
+}
+
+.smart__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: inherit;
+  text-decoration: none;
+  min-block-size: 56px;
+}
+
+.smart__row:hover {
+  border-color: var(--c-border-strong);
+}
+
+.smart__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--r-sm);
+  background: var(--c-accent-soft);
+  color: var(--c-text-strong);
+}
+
+.smart__body {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.smart__rowTitle {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semibold);
+  color: var(--c-text-strong);
+}
+
+.smart__rowDesc {
+  font-size: var(--fs-xs);
+  color: var(--c-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.smart__tag {
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-muted);
+  color: var(--c-text-secondary);
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+}
+
+.smart__tag[data-engine='ml'] {
+  background: var(--blue-100);
+  color: var(--blue-600);
+}
+
+.smart__tag[data-engine='classical'] {
+  background: var(--green-100);
+  color: var(--green-600);
+}
+
+.smart__empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-7) var(--sp-4);
+  text-align: center;
+  border: 1px dashed var(--c-border-strong);
+  border-radius: var(--r-lg);
+}
+
+.smart__empty h2 {
+  margin: 0;
+  font-size: var(--fs-h3);
+  color: var(--c-text-strong);
+}
+
+.smart__empty p {
+  margin: 0;
+  max-inline-size: 44ch;
+  color: var(--c-text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.smart__emptyIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 52px;
+  block-size: 52px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
+  color: var(--c-text-strong);
+}
+
+.smart__preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 220px;
+  max-block-size: 46dvh;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--c-media-bg);
+}
+
+.smart__preview img {
+  max-inline-size: 100%;
+  max-block-size: 46dvh;
+  object-fit: contain;
+}
+
+.smart__preview--small {
+  min-block-size: 140px;
+  max-block-size: 28dvh;
+}
+
+.smart__preview--small img {
+  max-block-size: 28dvh;
+}
+
+.smart__busy {
+  position: absolute;
+  inset-block-end: var(--sp-2);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: var(--fs-xs);
+}
+
+.smart__compare {
+  position: absolute;
+  inset-block-start: var(--sp-2);
+  inset-inline-end: var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-pill);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: var(--fs-xs);
+  min-block-size: 32px;
+}
+
+.smart__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--c-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.smart__link {
+  border: 0;
+  background: none;
+  color: var(--c-text-strong);
+  font-size: var(--fs-xs);
+  text-decoration: underline;
+  min-block-size: 32px;
+}
+
+.smart__field {
+  display: grid;
+  gap: var(--sp-1);
+  font-size: var(--fs-sm);
+  color: var(--c-text-secondary);
+}
+
+.smart__field input,
+.smart__field textarea {
+  inline-size: 100%;
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text-strong);
+  font: inherit;
+  font-size: var(--fs-body-lg);
+  resize: vertical;
+}
+
+.smart__field textarea {
+  line-height: 1.6;
+}
+
+.smart__actions {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.smart__inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  justify-content: center;
+}
+
+.smart__results {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.smart__result {
+  display: grid;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.smart__resultText {
+  margin: 0;
+  color: var(--c-text-strong);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.smart__resultActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-1);
+}
+
+.smart__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.smart__tagChip {
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-text-strong);
+  font-size: var(--fs-sm);
+  min-block-size: 36px;
+}
+
+.smart__scroll {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+
+.smart__facts {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+}
+
+.smart__facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) 0;
+  border-block-end: 1px solid var(--c-border);
+  font-size: var(--fs-sm);
+}
+
+.smart__facts dt {
+  color: var(--c-text-secondary);
+}
+
+.smart__facts dd {
+  margin: 0;
+  color: var(--c-text-strong);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.smart__dot {
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-end: var(--sp-1);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border-strong);
+  vertical-align: -1px;
+}
+
+.smart__mono {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-xs);
+  color: var(--c-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.smart__matches {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.smart__matches li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+
+.smart__matchKind {
+  padding: 1px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--c-accent-soft);
+  color: var(--c-text-strong);
+  font-size: var(--fs-micro);
+}
+
+.smart__matchName {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--c-text-strong);
+}
+
+.smart__matchScore {
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text-secondary);
+}
+
+.smart__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.smart__swatch {
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--c-border);
+}
+
+.smart__swatch.is-active {
+  border-color: var(--c-text-strong);
+}
+
+.smart__steps {
+  display: grid;
+  gap: var(--sp-1);
+  margin: 0;
+  padding-inline-start: var(--sp-5);
+  color: var(--c-text-secondary);
+  font-size: var(--fs-sm);
+}
+
+.smart__steps li.is-done {
+  color: var(--green-600);
+  font-weight: var(--fw-semibold);
+}
+
+/* Shared picker grid (also used by the studio sheets). */
+.picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: var(--sp-2);
+}
+
+.picker__item {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-media-bg);
+  padding: 0;
+}
+
+.picker__item img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.picker__badge {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-end: 4px;
+  color: #fff;
+  font-size: 10px;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}

@@ -176,6 +176,7 @@ export class SceneStudioPage implements OnDestroy {
     const mode = (this.route.snapshot.data['mode'] as SceneStudioMode | undefined) ?? 'status';
     this.mode.set(mode);
     this.resetForMode(mode);
+    this.adoptCaptionFromRoute();
 
     effect(() => {
       this.scene();
@@ -189,6 +190,25 @@ export class SceneStudioPage implements OnDestroy {
     for (const url of this.assetUrls.values()) releaseUrl(url);
     this.assets.clear();
     this.assetUrls.clear();
+  }
+
+  /**
+   * The Smart assistant hands a finished caption over in the URL instead of duplicating any
+   * editing UI: `?caption=…` adds it as an editable text layer on top of the template.
+   */
+  private adoptCaptionFromRoute(): void {
+    const caption = this.route.snapshot.queryParamMap.get('caption')?.trim();
+    if (!caption) return;
+    const scene = this.scene();
+    const element = createTextElement(caption.slice(0, 220), scene, {
+      y: Math.round(scene.height * 0.62),
+      fontSize: 64,
+      fontWeight: 600,
+      lineHeight: 1.3,
+      shadow: true,
+    });
+    this.commit(addElement(scene, element));
+    this.selectedId.set(element.id);
   }
 
   /* ── document state ─────────────────────────────────────────────────── */

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { Router } from '@angular/router';
 
 import { findTool, toolsByCategory } from '../../core/data/tools.data';
-import { studioRouteFor } from '../../core/studio/tool-routes';
+import { toolRouteFor } from '../../core/smart/tool-routes';
 import { TOOL_CATEGORY_LABEL, type Tool, type ToolCategory } from '../../core/models/tool.model';
 import { MediaStore } from '../../core/services/media-store';
 import { TranslationService } from '../../i18n/translation.service';
@@ -75,8 +75,8 @@ export class CreateStudioPage {
   }
 
   protected openTool(id: string): void {
-    const studio = studioRouteFor(id);
-    void this.router.navigate([studio ?? `/tools/${id}`]);
+    const route = toolRouteFor(id);
+    void this.router.navigate([route ?? `/tools/${id}`]);
   }
 
   protected exploreTools(): void {

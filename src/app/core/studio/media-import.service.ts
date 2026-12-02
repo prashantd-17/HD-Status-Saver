@@ -86,6 +86,19 @@ export class MediaImportService {
     return Promise.all(files.map((file) => this.fromFile(file)));
   }
 
+  /**
+   * Camera capture where the platform actually offers it.
+   *
+   * A browser (including the Android WebView on API 30+) can route the picker straight to the
+   * camera with `capture`; where that is ignored the user simply gets the normal picker. There
+   * is no native Camera plugin in this project, so we do not pretend to own the camera.
+   */
+  async captureImage(): Promise<ImportedMedia | null> {
+    const files = await inputFiles('image', false, true);
+    const file = files[0];
+    return file ? this.fromFile(file) : null;
+  }
+
   async fromFile(file: File): Promise<ImportedMedia> {
     validateFile(file);
     const url = URL.createObjectURL(file);
@@ -177,7 +190,7 @@ export function validateFile(file: { name: string; type: string; size: number })
   }
 }
 
-function inputFiles(kind: ImportKind, multiple: boolean): Promise<readonly File[]> {
+function inputFiles(kind: ImportKind, multiple: boolean, camera = false): Promise<readonly File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -188,6 +201,7 @@ function inputFiles(kind: ImportKind, multiple: boolean): Promise<readonly File[
           ? 'video/mp4,video/webm,video/3gpp'
           : 'image/jpeg,image/png,image/webp,video/mp4,video/webm';
     input.multiple = multiple;
+    if (camera) input.setAttribute('capture', 'environment');
     input.style.display = 'none';
     let settled = false;
     const finish = (files: readonly File[]) => {
