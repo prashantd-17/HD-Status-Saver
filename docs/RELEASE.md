@@ -124,21 +124,23 @@ adb logcat -s Capacitor:V Capacitor/Console:V AndroidRuntime:E
 Bump `versionCode` on every upload (Play rejects duplicates) and keep the four values in
 step; `npm run verify` fails if the release gates drift (version, id, minify flags).
 
-## 7. Ads: not linked, and the web layer is told so
+## 7. Ads: linked, never initialised
 
-There is **no advertising SDK in the app**. `play-services-ads` and
-`user-messaging-platform` are not dependencies, the AdMob `APPLICATION_ID` metadata is gone,
-and `proguard-rules.pro` no longer keeps any ads class.
+`AdsConfig.ENABLED` and `AdsConfig.ANDROID_ENABLED` are `false`, `APP_ID` and the four unit
+ids are empty, and `AdsConfig.configured()` gates every SDK entry point in `AdsController`
+(consent, initialisation, banner). The web layer keeps its own flags false in `AD_CONFIG`.
 
-Reason: they were previously linked behind `AdsConfig.ENABLED = false` with an empty
-application id, which is *not* inert — the SDK's initialisation `ContentProvider` runs at
-process start and throws when the id is blank, so the app closed on launch (SEC-12). The
-native `adsState`/`requestAdConsent`/`initializeAds`/`showAdBanner`/`hideAdBanner` methods
-remain on the bridge and always answer "disabled", so the web layer needs no change;
-`AD_CONFIG` in TypeScript keeps its flags false.
+The SDK's automatic initialisation provider — `MobileAdsInitProvider`, a `ContentProvider`
+that Android runs **before** `Application.onCreate` — is stripped in the manifest with
+`tools:node="remove"`. Without that strip it validates the AdMob application id and throws,
+which is what closed the app on launch (SEC-12). `aapt2 dump xmltree` on the built APK is
+checked in CI and must not list that provider.
 
-Re-introducing ads means adding the SDK back **with a real AdMob account and app id**, and
-re-verifying the crash path above on a device. Do not flip a flag and ship.
+The manifest placeholder falls back to Google's published **sample** application id rather
+than a blank string, so no build can ship an empty value; `-PadmobAppId=…` overrides it.
+
+If ads are ever enabled: set the flags, fill the ids, remove the provider strip, and test the
+consent → initialisation → banner path on a device. Do not flip a flag and ship.
 
 ## 8. Web release
 

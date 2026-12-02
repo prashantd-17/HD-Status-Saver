@@ -50,13 +50,13 @@ class FileNamePolicyTest {
     @Test
     fun `unique name skips names that already exist`() {
         val taken = mutableSetOf("clip.mp4", "clip (1).mp4")
-        val chosen = FileNamePolicy.uniqueName("clip.mp4") { it in taken }
+        val chosen = FileNamePolicy.uniqueName("clip.mp4", { it in taken })
         assertEquals("clip (2).mp4", chosen)
     }
 
     @Test
     fun `unique name always terminates`() {
-        val chosen = FileNamePolicy.uniqueName("same.jpg", maxAttempts = 3) { true }
+        val chosen = FileNamePolicy.uniqueName("same.jpg", { true }, maxAttempts = 3)
         assertTrue(chosen.startsWith("same ("))
         assertTrue(chosen.endsWith(".jpg"))
     }

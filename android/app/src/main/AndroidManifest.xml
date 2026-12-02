@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="false"
@@ -12,6 +13,29 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
+
+        <!--
+          Advertising is compiled in and switched off (AdsConfig.ENABLED = false), and the
+          SDK's automatic initialisation provider is stripped here.
+
+          Why: play-services-ads registers MobileAdsInitProvider, a ContentProvider that the
+          framework runs *before* Application.onCreate. It validates the AdMob application id
+          and throws on a blank one, so the process died before any of our code — or any flag
+          of ours — could run. That is what closed the app on launch (SEC-12).
+
+          Removing the provider means nothing touches the SDK until AdsController explicitly
+          initialises it, which only happens when AdsConfig.configured() is true (never, in
+          this build). If ads are ever enabled, delete this provider block and supply a real
+          application id, or initialisation will be missing.
+        -->
+        <provider
+            android:name="com.google.android.gms.ads.MobileAdsInitProvider"
+            android:authorities="${applicationId}.mobileadsinitprovider"
+            tools:node="remove" />
+
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
 
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"

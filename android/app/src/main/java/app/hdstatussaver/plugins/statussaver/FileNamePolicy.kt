@@ -45,8 +45,13 @@ object FileNamePolicy {
     /**
      * First free name according to [isTaken]. Guaranteed to terminate: after
      * [maxAttempts] the current timestamp keeps the name unique.
+     *
+     * [isTaken] is deliberately the second parameter, but it is *not* last: a trailing
+     * lambda at a call site would bind to [maxAttempts] instead, which is what broke the
+     * build in DownloadEngine. Always pass the predicate explicitly:
+     * `uniqueName(name, { candidate -> taken(candidate) })`.
      */
-    fun uniqueName(desiredName: String, maxAttempts: Int = 999, isTaken: (String) -> Boolean): String {
+    fun uniqueName(desiredName: String, isTaken: (String) -> Boolean, maxAttempts: Int = 999): String {
         val safe = sanitize(desiredName)
         if (!isTaken(safe)) return safe
         for (index in 1..maxAttempts) {
