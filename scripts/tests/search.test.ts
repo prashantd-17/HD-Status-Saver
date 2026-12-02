@@ -6,7 +6,7 @@
  * drifting apart — every declared method must exist on both sides.
  */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 import type { MediaItem } from '../../src/app/core/models/media.model';
 import {
@@ -229,6 +229,71 @@ export async function runSearchTests(): Promise<string[]> {
     assert.match(vault, /PBKDF2WithHmacSHA256/);
     assert.doesNotMatch(vault, /putString\([^)]*pin[^)]*,\s*pin\)/i, 'the PIN itself is never persisted');
     assert.doesNotMatch(vault, /Base64\.encode/, 'no base64 encoding in native code');
+  });
+
+  await test('native: no kotlin comment ever nests (a /* inside a block comment swallows code)', () => {
+    // Kotlin block comments nest, so a stray "image/*" inside a KDoc silently comments out
+    // everything until some later */ — this exact bug broke the plugin once. Scan every
+    // Kotlin file with a tiny lexer that skips strings, chars and line comments.
+    const root = 'android/app/src/main/java/app/hdstatussaver/plugins/statussaver';
+    const files: string[] = [];
+    const walk = (dir: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = `${dir}/${entry.name}`;
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith('.kt')) files.push(full);
+      }
+    };
+    walk(root);
+    assert.ok(files.length > 20, 'kotlin sources found');
+    for (const file of files) {
+      const src = readFileSync(file, 'utf8');
+      let depth = 0;
+      let state: 'code' | 'string' | 'char' | 'line' | 'raw' = 'code';
+      for (let i = 0; i < src.length; i += 1) {
+        const ch = src[i];
+        const next = src[i + 1] ?? '';
+        if (state === 'line') {
+          if (ch === '\n') state = 'code';
+          continue;
+        }
+        if (state === 'string') {
+          if (ch === '\\') i += 1;
+          else if (ch === '"') state = 'code';
+          continue;
+        }
+        if (state === 'raw') {
+          if (src.startsWith('\"\"\"', i)) {
+            state = 'code';
+            i += 2;
+          }
+          continue;
+        }
+        if (state === 'char') {
+          if (ch === '\\') i += 1;
+          else if (ch === "'") state = 'code';
+          continue;
+        }
+        if (depth > 0) {
+          if (ch === '/' && next === '*') {
+            throw new Error(`${file}: nested comment opens — following code would be swallowed`);
+          }
+          if (ch === '*' && next === '/') {
+            depth -= 1;
+            i += 1;
+          }
+          continue;
+        }
+        if (ch === '/' && next === '/') state = 'line';
+        else if (ch === '/' && next === '*') depth = 1;
+        else if (src.startsWith('\"\"\"', i)) {
+          state = 'raw';
+          i += 2;
+        } else if (ch === '"') state = 'string';
+        else if (ch === "'") state = 'char';
+      }
+      assert.equal(depth, 0, `${file}: unclosed block comment`);
+    }
   });
 
   await test('native: share-sheet filters accept image/video SEND intents only', () => {
