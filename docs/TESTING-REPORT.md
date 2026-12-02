@@ -14,6 +14,13 @@ Separated honestly into **passed**, **failed (fixed)**, **not executed here** an
 | `npm run smoke` | ✅ all routes render, including `/smart/search`, `/smart/vault`, `/smart/import`, `/studio/merge`, `/studio/gif`, `/studio/convert`, `/settings/storage` |
 | `npm run cap:sync` | ✅ web assets copied, Android project updated |
 | Dev-server route probe | ✅ HTTP 200 for `/`, `/smart/*`, `/studio/*`, `/settings/storage`, `/library`, `/create` (Angular dev server on `:8080`) |
+| Android CI (tag `v1.1.0-preview.5`, run `46876444119`) | ✅ SUCCESS — `:app:compileDebugKotlin`, debug APK (57 923 269 B) and signed release APK (52 285 225 B, CI throwaway keystore — sideload/testing only) + SHA256SUMS published at https://github.com/prashantd-17/HD-Status-Saver/releases/tag/v1.1.0-preview.5 |
+
+Tags `v1.1.0-preview.1`…`.4` failed CI on Kotlin compile errors (nested block comment,
+undeclared merge/GIF result types and limit constants, duplicate `FRAME_RATE`); each is
+fixed, regression-gated where possible, and `.5` is green. The release-asset host is not
+reachable from this sandbox, so the APKs are delivered via the GitHub Release, not the
+source ZIP.
 
 Note: `npm run verify` already includes `npm run test` (`verify = verify.mjs && test.mjs`).
 
@@ -32,11 +39,11 @@ Note: `npm run verify` already includes `npm run test` (`verify = verify.mjs && 
 
 ## Not executed in this environment
 
-- **Gradle / Android builds**: no JDK, Android SDK, `adb` or emulator exists in this
-  sandbox (`java`/`gradle` absent). The Kotlin sources (vault, GIF, merge, share
-  intents, cancellation) are therefore **compile-unverified locally**. The Android CI
-  workflow runs on tag `v1.1.0-preview.1` and is the first real compile check — see
-  the release page for its result before trusting any APK.
+- **Gradle / Android builds locally**: no JDK, Android SDK, `adb` or emulator exists in
+  this sandbox (`java`/`gradle` absent), so Gradle cannot run here. The Kotlin layer is
+  instead compile-verified by GitHub Actions (see the CI row above — green on
+  `v1.1.0-preview.5`). Compile-verified is not device-verified: runtime behaviour of
+  vault/merge/GIF/share-intents still requires the device pass.
 - **Gradle unit tests**: same toolchain limitation; not run.
 - Anything requiring a device, a real WhatsApp `.Statuses` folder, hardware codecs,
   biometrics or OEM galleries.

@@ -216,6 +216,7 @@ device-verified) unless noted:
 - New unit gates: search scoring, Indic/Arabic tokenisation, GIF89a loop behaviour,
   TS↔Kotlin bridge parity, vault crypto contract (`scripts/tests/search.test.ts`).
 - Automated results for this tag: `docs/TESTING-REPORT.md`. Device checklist now has
-  30 items (`docs/QA-CHECKLIST.md`). Android APKs come from CI on tag
-  `v1.1.0-preview.1` — this environment still has no JDK/SDK, so no local Gradle build
-  was run and no APK is bundled in the source ZIP unless the CI artefact is attached.
+  30 items (`docs/QA-CHECKLIST.md`). Android CI on tag `v1.1.0-preview.5` is GREEN:
+  debug + signed release APKs are on the GitHub Release. This environment still has no
+  JDK/SDK, so no local Gradle build was run; APKs are delivered via the Release (the
+  asset host is unreachable from the sandbox), not inside the source ZIP.
