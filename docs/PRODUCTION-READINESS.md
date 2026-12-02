@@ -142,19 +142,31 @@ npx cap sync android      → ✓ assets + plugin config updated
 
 ## 7. Android build
 
-Not run in this environment: no JDK and no Android SDK are installed, so `gradlew` cannot
-execute here and **no APK was produced on this machine**. The Gradle build, `assembleDebug`,
-the signed R8 `assembleRelease`, `apksigner` and the merged-manifest ads assertion run in CI
-(`.github/workflows/android-apk.yml`), triggered by the push that carried these changes; the
-result is recorded in the PR/commit checks. Expected outputs:
+**Run in CI, green.** No JDK or Android SDK exists in this environment, so `gradlew` cannot
+execute here and no APK can be produced on this machine; the Gradle build runs on the GitHub
+runner (`.github/workflows/android-apk.yml`). The tag `v1.0.0-preview.10` (commit `a72e7cb`)
+produced run [46859935967](https://github.com/prashantd-17/HD-Status-Saver/actions/runs/46859935967),
+**conclusion: success**, 7m — type-check, translations and unit/release/security/ui gates, web
+bundle, `cap sync`, ephemeral keystore, `assembleDebug`, signed R8 `assembleRelease`, artefact
+verification, upload and attach. This is what proves the Kotlin `setSystemBars` and the new
+theme resources compile.
 
-- debug: `android/app/build/outputs/apk/debug/app-debug.apk`
-- release: `android/app/build/outputs/apk/release/app-release.apk`
-- CI artefact: `hd-status-saver-apks`
+| Artefact | Size |
+|---|---|
+| `hd-status-saver-a72e7cb-debug.apk` | 57 825 537 B (55.1 MB) |
+| `hd-status-saver-a72e7cb-release.apk` | 52 222 449 B (49.8 MB) |
+| `SHA256SUMS.txt` | checksums for both |
 
-The manifest change in this pass is theme-only (`styles.xml`, both variants); `setSystemBars`
-uses platform APIs guarded by `SDK_INT`, so no new dependency, permission or provider is
-introduced.
+Release page (direct download, open on the phone):
+`https://github.com/prashantd-17/HD-Status-Saver/releases/tag/v1.0.0-preview.10`
+
+Local paths after a local build: `android/app/build/outputs/apk/debug/app-debug.apk` and
+`android/app/build/outputs/apk/release/app-release.apk`; CI artefact name `hd-status-saver-apks`.
+
+The Android change in this pass is theme-only plus one plugin method: `setSystemBars` uses
+platform APIs guarded by `SDK_INT`, so no new dependency, permission, provider or manifest
+entry is introduced. The release build still signs with the per-run throwaway keystore, so it
+installs but cannot update over a build signed with a different key.
 
 ---
 
