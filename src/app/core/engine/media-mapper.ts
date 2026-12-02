@@ -1,5 +1,7 @@
 import type { MediaItem } from '../models/media.model';
 import type { DownloadRecordDto, StatusMediaDto } from '../native/status-saver.types';
+import type { CreationCategory } from '../models/creation.model';
+import { blobUrlFor } from '../studio/blob-registry';
 import type { MediaEngine } from './media-engine';
 
 /** Native status → the shape the Phase 1 screens already render. */
@@ -29,7 +31,11 @@ export function statusToMediaItem(dto: StatusMediaDto, engine: MediaEngine): Med
 
 /** A saved copy → the same shape, so Library, Home and Preview need no special cases. */
 export function downloadToMediaItem(record: DownloadRecordDto, engine: MediaEngine): MediaItem {
-  const src = engine.url(record.savedUri);
+  // Web exports are object URLs registered in this session; Android returns a content URI.
+  const src = blobUrlFor(record.savedUri) ?? engine.url(record.savedUri);
+  const creationCategory = isCreationCategory(record.creationCategory)
+    ? record.creationCategory
+    : undefined;
   return {
     id: `dl-${record.id}`,
     kind: record.mediaType,
@@ -48,7 +54,19 @@ export function downloadToMediaItem(record: DownloadRecordDto, engine: MediaEngi
     savedUri: record.savedUri,
     downloadRecordId: record.id,
     isDownloaded: true,
-    origin: 'download',
+    origin: creationCategory ? 'creation' : 'download',
     sourceApplication: record.sourceApplication,
+    creationCategory,
+    tool: record.tool ?? undefined,
   };
+}
+
+function isCreationCategory(value: string | null | undefined): value is CreationCategory {
+  return (
+    value === 'edited-photo' ||
+    value === 'created-status' ||
+    value === 'collage' ||
+    value === 'quote-meme' ||
+    value === 'edited-video'
+  );
 }

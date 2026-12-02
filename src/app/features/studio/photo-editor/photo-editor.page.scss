@@ -1,0 +1,36 @@
+:host { display: block; }
+
+.studio__badge {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(10, 15, 13, 0.72);
+  color: #f2f6f1;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+}
+
+.exportGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--sp-2);
+}
+
+.exportField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.exportField__input {
+  min-block-size: var(--control-h);
+  padding-inline: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-variant-numeric: tabular-nums;
+}

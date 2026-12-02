@@ -41,6 +41,15 @@ class StatusSaverPluginShapeTest {
         "getAvailableStorage",
         "toggleFavorite",
         "listFavorites",
+        "beginCreationExport",
+        "appendCreationExport",
+        "finishCreationExport",
+        "abortCreationExport",
+        "getVideoInfo",
+        "trimVideo",
+        "compressVideo",
+        "muteVideo",
+        "captureVideoFrame",
     )
 
     @Test

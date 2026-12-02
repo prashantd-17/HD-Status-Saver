@@ -106,6 +106,9 @@ export interface DownloadRecordDto {
   readonly downloadedAt: number;
   readonly sourceApplication: SourceApplication;
   readonly contentHash: string | null;
+  /** Phase 3: set when the row was produced by a studio export. */
+  readonly creationCategory?: string | null;
+  readonly tool?: string | null;
 }
 
 export interface DownloadOutcomeDto {

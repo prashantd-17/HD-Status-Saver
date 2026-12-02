@@ -1,0 +1,84 @@
+:host { display: block; }
+
+.scene__stage { place-items: center; }
+
+.scene__frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  max-inline-size: 100%;
+  max-block-size: 58dvh;
+  inline-size: auto;
+  block-size: 100%;
+  margin-inline: auto;
+}
+
+.scene__frame .studio__canvas {
+  inline-size: auto;
+  block-size: 100%;
+  max-block-size: 58dvh;
+  max-inline-size: 100%;
+  object-fit: contain;
+}
+
+.scene__frame { inline-size: fit-content; }
+
+.scene__textarea {
+  inline-size: 100%;
+  min-block-size: 64px;
+  padding: var(--sp-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-family: var(--font-ui);
+  font-size: var(--fs-sm);
+  resize: vertical;
+}
+
+.stickerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: var(--sp-2);
+}
+
+.stickerBtn {
+  aspect-ratio: 1;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-muted);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.layerList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.layer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-block-size: 42px;
+  padding-inline: var(--sp-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--c-text);
+  text-align: start;
+}
+
+.layer.is-active {
+  border-color: var(--c-primary);
+  background: var(--c-primary-soft);
+  color: var(--c-on-primary-soft);
+}
+
+.layer__name {
+  font-size: var(--fs-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

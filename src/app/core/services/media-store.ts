@@ -10,6 +10,7 @@ import {
 } from '../data/media.data';
 import { downloadToMediaItem } from '../engine/media-mapper';
 import { MEDIA_ENGINE } from '../engine/media-engine';
+import { STUDIO_ENGINE } from '../studio/studio-engine';
 import type { Collection, CollectionWithCount, MediaItem } from '../models/media.model';
 import type { DownloadRecordDto } from '../native/status-saver.types';
 import { DownloadsRepository } from './downloads.repository';
@@ -28,6 +29,7 @@ import { StorageService } from './storage.service';
 export class MediaStore {
   private readonly storage = inject(StorageService);
   private readonly engine = inject(MEDIA_ENGINE);
+  private readonly studio = inject(STUDIO_ENGINE);
   private readonly downloads = inject(DownloadsRepository);
   private readonly statuses = inject(StatusStore);
 
@@ -48,6 +50,9 @@ export class MediaStore {
     if (this.engine.isNative) {
       void this.loadLibrary();
       void this.loadFavourites();
+    } else {
+      // Studio exports live in IndexedDB; recreate their object URLs before the Library reads them.
+      void this.studio.hydrate().finally(() => void this.loadLibrary());
     }
   }
 
@@ -55,17 +60,27 @@ export class MediaStore {
     this.engine.isNative ? this.downloadItems() : this.demoItems(),
   );
 
-  /** Saved library, newest first. */
+  /**
+   * Saved library, newest first: the device's saved copies plus anything the Creative
+   * Studio exported. Creations are ordinary download rows, so preview, share, favourite
+   * and deletion already work on them.
+   */
   readonly libraryItems = computed<readonly MediaItem[]>(() => {
-    if (this.engine.isNative) {
-      return [...this.downloadItems()].sort(
-        (a, b) => Date.parse(b.availableAt) - Date.parse(a.availableAt),
-      );
-    }
-    return this.demoItems()
-      .filter((item) => this.savedIds().has(item.id) && !this.deletedIds().has(item.id))
-      .sort((a, b) => Date.parse(b.availableAt) - Date.parse(a.availableAt));
+    const exports = this.downloadItems();
+    const demo = this.engine.isNative
+      ? []
+      : this.demoItems().filter(
+          (item) => this.savedIds().has(item.id) && !this.deletedIds().has(item.id),
+        );
+    return [...demo, ...exports].sort(
+      (a, b) => Date.parse(b.availableAt) - Date.parse(a.availableAt),
+    );
   });
+
+  /** Everything the studio produced, newest first. */
+  readonly creationItems = computed<readonly MediaItem[]>(() =>
+    this.downloadItems().filter((item) => !!item.creationCategory),
+  );
 
   readonly favouriteItems = computed(() =>
     this.libraryItems().filter((item) => this.favouriteIds().has(item.id)),
@@ -153,7 +168,6 @@ export class MediaStore {
 
   /** Called after a native save so the new row appears everywhere immediately. */
   async refreshLibrary(): Promise<void> {
-    if (!this.engine.isNative) return;
     await this.loadLibrary();
   }
 
@@ -171,8 +185,17 @@ export class MediaStore {
     deleteFile: boolean,
   ): Promise<{ removed: number; deletedFiles: number }> {
     if (!this.engine.isNative) {
-      this.moveToDeleted(items.map((item) => item.id));
-      return { removed: items.length, deletedFiles: 0 };
+      let removed = 0;
+      for (const item of items) {
+        if (item.creationCategory && item.downloadRecordId) {
+          await this.studio
+            .deleteCreation(item.downloadRecordId, deleteFile)
+            .catch(() => undefined);
+        }
+        removed += 1;
+      }
+      if (removed) await this.loadLibrary();
+      return { removed, deletedFiles: deleteFile ? removed : 0 };
     }
     let removed = 0;
     let deletedFiles = 0;

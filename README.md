@@ -7,9 +7,12 @@ A media companion for WhatsApp statuses, built as one Angular codebase that ship
 
 - **Phase 1 — interface foundation (done, merged).** Brand, design system, navigation shell,
   eleven languages, every screen interactive.
-- **Phase 2 — native engine (this branch).** Folder access through the Storage Access Framework,
+- **Phase 2 — native engine (done, merged).** Folder access through the Storage Access Framework,
   status scanning, image/video preview, download engine with MediaStore writes, SQLite history,
   favourites, native sharing.
+- **Phase 3 — Creative Studio (this branch).** Photo editor, video studio (Android), status,
+  quote and meme creators, collage maker and image utilities — all offline, all free, all
+  integrated with the Library. See [`docs/PHASE-3-REPORT.md`](docs/PHASE-3-REPORT.md).
 
 > **Demo mode.** The web build cannot read an Android status folder, so it runs a clearly
 > labelled demo engine with sample media. Nothing in demo mode ever claims a file was written,
@@ -121,7 +124,14 @@ docs/PHASE-2-REPORT.md    Phase 2 deliverable report: files, permissions, limita
 | `/home` | Home | Status hero with real counts and scan, recently saved from the library, collections |
 | `/statuses` | Statuses | Real scan of the chosen folder, All/Images/Videos + counts, search, refresh, multi-select, bulk download, every state (scanning, refreshing, empty, no permission, folder unavailable, scan error) |
 | `/preview/:id` | Media preview | Full-screen image (pinch/zoom where the platform allows, prev/next, swipe) and real `<video>` playback; save, share, favourite, details |
-| `/create` | Create Studio | Unchanged from Phase 1 — tools arrive later |
+| `/create` | Create Studio | Tool grid with real destinations, ready/soon badges, recent creations |
+| `/studio/photo` | Photo editor | Crop, rotate, flip, 7 adjustments, 8 filters, compare, undo/redo, JPEG/PNG/WEBP export |
+| `/studio/status` | Status creator | 9:16 canvas (plus 4:5, 1:1, 16:9), backgrounds, text/image/shape/sticker layers, 8 templates |
+| `/studio/quote` | Quote card | Text + author attribution on editable backgrounds |
+| `/studio/meme` | Meme | Top/bottom text layouts |
+| `/studio/collage` | Collage maker | 2–9 images, 13 layouts, spacing/radius/background, per-frame reposition |
+| `/studio/resize` · `/studio/compress` · `/studio/convert` | Image utilities | Presets, ratio lock, quality, format conversion with output size |
+| `/studio/video` | Video studio | Android: trim, mute, compress, frame capture. Web: info + frame capture, the rest disabled with a reason |
 | `/library` | Library | All/Images/Videos/Favourites/Recent from real download records, search, sort, multi-select, remove-from-history vs delete-file, share, favourite |
 | `/tools` | Tools | Searchable directory (23 tools, all "soon") |
 | `/tools/:id` | Tool detail | Honest "arrives next release" state |
@@ -131,8 +141,8 @@ docs/PHASE-2-REPORT.md    Phase 2 deliverable report: files, permissions, limita
 ## Internationalisation
 
 - **11 locales** — English, Hindi, Marathi, Bengali, Telugu, Tamil, Gujarati, Kannada, Malayalam,
-  Punjabi, Urdu. One flat, typed key namespace (**473 keys**) per language, including all Phase 2
-  copy: folder instructions, permission explanations, scanning, empty states, download progress,
+  Punjabi, Urdu. One flat, typed key namespace (**643 keys**) per language, including all Phase 2
+  and Phase 3 copy: folder instructions, permission explanations, scanning, empty states, download progress,
   storage errors, preview controls, confirmations, manual import.
 - **No hardcoded UI copy.** `npm run verify` fails on literal text, literal
   `placeholder`/`aria-label`/`title`/`alt` values, or unknown keys.
@@ -180,7 +190,9 @@ Saves go through `MediaStore` into `Pictures/HD Status Saver/` (images) and
 | Single and bulk download to the gallery | **Real on Android** — MediaStore insert, verified before success is reported |
 | Library history, favourites, remove vs delete | **Real on Android** (SQLite); persisted demo library in the browser |
 | Native sharing | **Real on Android** — Sharesheet with content URIs and temporary grants |
-| Editing, AI tools, vault, ads | **Not implemented** — each screen states this plainly |
+| Photo editing, status/quote/meme creation, collages, resize/compress/convert | **Real** — canvas-based, offline, saved as new files (Android via MediaStore, web via IndexedDB); device-run still pending |
+| Video trim/mute/compress | **Real on Android** — `MediaExtractor`/`MediaMuxer`/`MediaCodec`; the browser reports the capability as unavailable and disables the buttons |
+| AI tools, vault, ads, accounts, cloud | **Not implemented** — Phase 3 is explicitly free and offline only |
 
 The browser build keeps the demo engine so the UI can be reviewed without a device. It always
 shows the demo label in statuses, preview and settings, and reports simulated saves as simulated.
@@ -188,9 +200,15 @@ shows the demo label in statuses, preview and settings, and reports simulated sa
 ## Verification
 
 ```bash
-npm run verify     # dictionaries, templates, native-layer guards + unit checks
+npm run verify     # dictionaries, templates, native-layer guards
+npm run test       # Node unit checks (bridge parity, DTO mapping, errors)
 npm run build      # AOT build, strict templates
+npm run smoke      # boots the built app in happy-dom and asserts all 15 routes render
 ```
+
+`npm run smoke` exists because a green build is not proof: it caught a missing
+`STUDIO_ENGINE` provider that `tsc` and `ng build` both accepted. It still is not a device —
+canvas, IndexedDB and codecs are stubbed there.
 
 `scripts/verify.mjs` checks dictionary parity and placeholders, rejects hardcoded copy and literal
 accessibility attributes, validates every translation key used in templates and code, fails on
@@ -217,6 +235,24 @@ npm run build && npm run cap:sync
 cd android && ./gradlew assembleDebug          # or: ./gradlew testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+## Known limitations (Phase 3)
+
+- **No Android build or device run was possible here** either; all Phase 3 Kotlin
+  (`CreationExport.kt`, `VideoStudio.kt`, the 9 new plugin methods, DB v2) is compiler-unverified.
+  Every editor is *implemented but untested on a device* — see the status buckets in
+  `docs/PHASE-3-REPORT.md`.
+- **Video trimming/compression on the web is disabled on purpose.** A re-encoder the browser can
+  be trusted with (ffmpeg.wasm) would add ~25 MB and break offline-first, so the buttons explain
+  instead of pretending.
+- **Merging clips is not implemented** (needs a multi-track timeline, out of Phase 3 scope); the
+  tool stays marked "soon".
+- Filters and blur/sharpness need `ctx.filter`; on a WebView without it those stages are identity
+  rather than a wrong-looking render.
+- No size estimate is shown for video compression: a reliable number does not exist before the
+  encode runs, so the UI does not guess.
+- Screenshots of the finished tools are missing for the same reason as the device tests: this
+  sandbox has no browser or device to capture them.
 
 ## Known limitations (Phase 2)
 

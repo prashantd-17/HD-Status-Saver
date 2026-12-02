@@ -16,6 +16,13 @@ import type {
   StorageUsage,
 } from './status-saver.types';
 import type { DownloadRecordDto } from './status-saver.types';
+import type {
+  CreationExportBegin,
+  CreationExportHandle,
+  FrameCaptureRequest,
+  VideoEditRequest,
+  VideoInfo,
+} from '../studio/studio-types';
 
 /**
  * Typed contract for the first-party Kotlin plugin.
@@ -24,6 +31,19 @@ import type { DownloadRecordDto } from './status-saver.types';
  * native side cannot do rejects with a structured `code` from `NativeErrorCode`.
  */
 export interface StatusSaverPlugin {
+  /* ── Phase 3: studio export and video tools ─────────────────────────────── */
+
+  beginCreationExport(options: CreationExportBegin): Promise<CreationExportHandle>;
+  appendCreationExport(options: { uploadId: string; chunk: string }): Promise<{ received: number }>;
+  finishCreationExport(options: { uploadId: string }): Promise<DownloadRecordDto>;
+  abortCreationExport(options: { uploadId: string }): Promise<{ aborted: boolean }>;
+
+  getVideoInfo(options: { uri: string }): Promise<VideoInfo>;
+  trimVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
+  compressVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
+  muteVideo(options: VideoEditRequest): Promise<DownloadRecordDto>;
+  captureVideoFrame(options: FrameCaptureRequest): Promise<DownloadRecordDto>;
+
   getEngineInfo(): Promise<EngineInfo>;
   probeStatusFolders(): Promise<FolderProbeResult>;
   openWhatsApp(options: { sourceApplication: 'whatsapp' | 'business' }): Promise<{ opened: boolean }>;

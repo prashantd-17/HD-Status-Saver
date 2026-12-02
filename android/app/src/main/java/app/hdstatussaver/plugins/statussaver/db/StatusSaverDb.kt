@@ -231,6 +231,8 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
         put(COL_DOWNLOADED_AT, downloadedAt)
         put("source_application", sourceApplication)
         put("content_hash", contentHash)
+        put(COL_CREATION_CATEGORY, creationCategory)
+        put(COL_TOOL, tool)
     }
 
     private fun ImportRecord.toValues(): ContentValues = ContentValues().apply {
@@ -254,11 +256,19 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
         sourceApplication = getString(getColumnIndexOrThrow("source_application")),
         contentHash = if (isNull(getColumnIndexOrThrow("content_hash"))) null
         else getString(getColumnIndexOrThrow("content_hash")),
+        creationCategory = nullableString(COL_CREATION_CATEGORY),
+        tool = nullableString(COL_TOOL),
     )
+
+    /** Columns added by later migrations may be absent from an old cursor; treat as null. */
+    private fun Cursor.nullableString(column: String): String? {
+        val index = getColumnIndex(column)
+        return if (index < 0 || isNull(index)) null else getString(index)
+    }
 
     companion object {
         const val DATABASE_NAME = "hd_status_saver.db"
-        const val DATABASE_VERSION = 1
+        const val DATABASE_VERSION = 2
 
         private const val TABLE_DOWNLOADS = "downloads"
         private const val TABLE_FAVORITES = "favorites"
@@ -272,6 +282,8 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
         private const val COL_DOWNLOADED_AT = "downloaded_at"
         private const val COL_CREATED_AT = "created_at"
         private const val COL_ADDED_AT = "added_at"
+        private const val COL_CREATION_CATEGORY = "creation_category"
+        private const val COL_TOOL = "tool"
 
         /** version → migration. New versions append here; existing entries never change. */
         private val MIGRATIONS: Map<Int, (SQLiteDatabase) -> Unit> = mapOf(
@@ -332,6 +344,12 @@ class StatusSaverDb(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
                     """.trimIndent(),
                 )
                 db.execSQL("CREATE INDEX idx_imports_added_at ON $TABLE_IMPORTS($COL_ADDED_AT DESC)")
+            },
+            // v2 — Phase 3 studio outputs are downloads too, with their category recorded.
+            2 to { db ->
+                db.execSQL("ALTER TABLE $TABLE_DOWNLOADS ADD COLUMN $COL_CREATION_CATEGORY TEXT")
+                db.execSQL("ALTER TABLE $TABLE_DOWNLOADS ADD COLUMN $COL_TOOL TEXT")
+                db.execSQL("CREATE INDEX idx_downloads_creation ON $TABLE_DOWNLOADS($COL_CREATION_CATEGORY)")
             },
         )
     }

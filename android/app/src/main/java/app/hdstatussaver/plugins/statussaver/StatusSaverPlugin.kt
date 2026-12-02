@@ -22,6 +22,7 @@ import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -63,6 +64,8 @@ class StatusSaverPlugin : Plugin() {
     private lateinit var apps: AppProbe
     private lateinit var storage: StorageStats
     private lateinit var mediaInfo: MediaInfoReader
+    private lateinit var creations: CreationExport
+    private lateinit var videos: VideoStudio
 
     private val io = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "hds-status-io").apply { isDaemon = true }
@@ -85,6 +88,9 @@ class StatusSaverPlugin : Plugin() {
         apps = AppProbe(context)
         storage = StorageStats(context)
         mediaInfo = MediaInfoReader(context)
+        creations = CreationExport(context, db, downloads)
+        videos = VideoStudio(context)
+        io.execute { runCatching { creations.clearTemporaryFiles() } }
     }
 
     override fun handleOnDestroy() {
@@ -615,6 +621,280 @@ class StatusSaverPlugin : Plugin() {
         }
     }
 
+
+    /* ── Creative Studio (Phase 3) ─────────────────────────────────────── */
+
+    @PluginMethod
+    fun beginCreationExport(call: PluginCall) {
+        val request = try {
+            creationExportRequest(call)
+        } catch (failure: PluginFailure) {
+            call.rejectWith(failure)
+            return
+        }
+        runWithLegacyStoragePermission(call) {
+            io.execute {
+                try {
+                    val handle = creations.begin(request)
+                    call.resolve(
+                        JSObject()
+                            .put("uploadId", handle.uploadId)
+                            .put("maxChunkBytes", handle.maxChunkBytes),
+                    )
+                } catch (failure: PluginFailure) {
+                    call.rejectWith(failure)
+                } catch (error: Exception) {
+                    call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+                }
+            }
+        }
+    }
+
+    @PluginMethod
+    fun appendCreationExport(call: PluginCall) {
+        val uploadId = call.getString("uploadId") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uploadId\""))
+            return
+        }
+        val chunk = call.getString("chunk") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"chunk\""))
+            return
+        }
+        io.execute {
+            try {
+                call.resolve(JSObject().put("received", creations.append(uploadId, chunk)))
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun finishCreationExport(call: PluginCall) {
+        val uploadId = call.getString("uploadId") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uploadId\""))
+            return
+        }
+        io.execute {
+            try {
+                call.resolve(creations.finish(uploadId).toJsObject())
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun abortCreationExport(call: PluginCall) {
+        val uploadId = call.getString("uploadId") ?: run {
+            call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"uploadId\""))
+            return
+        }
+        io.execute {
+            call.resolve(JSObject().put("aborted", creations.abort(uploadId)))
+        }
+    }
+
+    @PluginMethod
+    fun getVideoInfo(call: PluginCall) {
+        val uri = call.uriArgument("uri") ?: return
+        io.execute {
+            try {
+                val media = videos.info(uri)
+                call.resolve(
+                    JSObject()
+                        .put("uri", uri.toString())
+                        .put("fileName", displayNameOf(uri))
+                        .put("mimeType", media.mimeType)
+                        .put("durationMs", media.durationMs)
+                        .put("width", media.width)
+                        .put("height", media.height)
+                        .put("sizeBytes", media.sizeBytes)
+                        .put("hasAudio", media.hasAudio)
+                        .put("rotation", media.rotation),
+                )
+            } catch (failure: PluginFailure) {
+                call.rejectWith(failure)
+            } catch (error: Exception) {
+                call.rejectWith(PluginFailure(ErrorCode.READ_FAILED, error.message))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun trimVideo(call: PluginCall) {
+        runVideoEdit(call, tool = "video-trim", mute = false, preset = VideoStudio.PRESET_ORIGINAL)
+    }
+
+    @PluginMethod
+    fun muteVideo(call: PluginCall) {
+        runVideoEdit(call, tool = "video-mute", mute = true, preset = VideoStudio.PRESET_ORIGINAL)
+    }
+
+    @PluginMethod
+    fun compressVideo(call: PluginCall) {
+        val preset = when (call.getString("preset")) {
+            VideoStudio.PRESET_HIGH -> VideoStudio.PRESET_HIGH
+            VideoStudio.PRESET_SMALL -> VideoStudio.PRESET_SMALL
+            VideoStudio.PRESET_ORIGINAL -> VideoStudio.PRESET_ORIGINAL
+            else -> VideoStudio.PRESET_BALANCED
+        }
+        runVideoEdit(call, tool = "video-compress", mute = call.getBoolean("mute") ?: false, preset = preset)
+    }
+
+    @PluginMethod
+    fun captureVideoFrame(call: PluginCall) {
+        val uri = call.uriArgument("uri") ?: return
+        val fileName = call.getString("fileName") ?: "video"
+        val atMs = call.getLong("atMs") ?: 0L
+        runWithLegacyStoragePermission(call) {
+            io.execute {
+                var temp: File? = null
+                try {
+                    val bitmap = videos.captureFrame(uri, atMs)
+                    temp = frameFile(bitmap)
+                    bitmap.recycle()
+                    call.resolve(publishFrame(temp, fileName).toJsObject())
+                } catch (failure: PluginFailure) {
+                    call.rejectWith(failure)
+                } catch (error: Exception) {
+                    call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+                } finally {
+                    temp?.delete()
+                }
+            }
+        }
+    }
+
+    private fun runVideoEdit(call: PluginCall, tool: String, mute: Boolean, preset: String) {
+        val uri = call.uriArgument("uri") ?: return
+        val fileName = call.getString("fileName") ?: "video"
+        val startMs = call.getLong("startMs") ?: 0L
+        val endMs = call.getLong("endMs") ?: 0L
+        runWithLegacyStoragePermission(call) {
+            io.execute {
+                var render: VideoStudio.Render? = null
+                try {
+                    render = videos.render(uri, startMs, endMs, mute, preset)
+                    call.resolve(publishVideo(render, fileName, tool).toJsObject())
+                } catch (failure: PluginFailure) {
+                    call.rejectWith(failure)
+                } catch (error: Exception) {
+                    call.rejectWith(PluginFailure(ErrorCode.WRITE_FAILED, error.message))
+                } finally {
+                    render?.file?.delete()
+                }
+            }
+        }
+    }
+
+    private fun creationExportRequest(call: PluginCall): CreationExport.Request {
+        val fileName = call.getString("fileName")?.trim().orEmpty()
+        if (fileName.isEmpty()) {
+            throw PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"fileName\"")
+        }
+        val kind = if (call.getString("kind") == MediaType.VIDEO.value) MediaType.VIDEO else MediaType.IMAGE
+        val mimeType = call.getString("mimeType") ?: if (kind == MediaType.VIDEO) "video/mp4" else "image/jpeg"
+        return CreationExport.Request(
+            fileName = fileName,
+            mimeType = mimeType,
+            kind = kind,
+            category = call.getString("category") ?: "edited-photo",
+            tool = call.getString("tool") ?: "studio",
+            width = call.getInt("width") ?: 0,
+            height = call.getInt("height") ?: 0,
+            sizeBytes = call.getLong("sizeBytes") ?: 0L,
+            durationMs = call.getLong("durationMs"),
+        )
+    }
+
+    private fun publishVideo(render: VideoStudio.Render, sourceName: String, tool: String): DownloadRecord {
+        val outcome = downloads.save(
+            DownloadEngine.Request(
+                id = UUID.randomUUID().toString(),
+                sourceUri = Uri.fromFile(render.file).toString(),
+                fileName = FileNamePolicy.sanitize(sourceName),
+                mimeType = "video/mp4",
+                mediaType = MediaType.VIDEO,
+                sourceApplication = CreationExport.SOURCE_APPLICATION,
+                fileSizeHint = render.file.length(),
+            ),
+        )
+        val record = outcome.record.copy(creationCategory = CREATION_VIDEO, tool = tool)
+        if (!db.saveDownload(record)) {
+            throw PluginFailure(ErrorCode.DATABASE_FAILED, "Could not record the edit")
+        }
+        return record
+    }
+
+    private fun publishFrame(frame: File, sourceName: String): DownloadRecord {
+        val outcome = downloads.save(
+            DownloadEngine.Request(
+                id = UUID.randomUUID().toString(),
+                sourceUri = Uri.fromFile(frame).toString(),
+                fileName = FileNamePolicy.sanitize(frameName(sourceName)),
+                mimeType = "image/jpeg",
+                mediaType = MediaType.IMAGE,
+                sourceApplication = CreationExport.SOURCE_APPLICATION,
+                fileSizeHint = frame.length(),
+            ),
+        )
+        val record = outcome.record.copy(creationCategory = CREATION_PHOTO, tool = "video-frame")
+        if (!db.saveDownload(record)) {
+            throw PluginFailure(ErrorCode.DATABASE_FAILED, "Could not record the frame")
+        }
+        return record
+    }
+
+    private fun frameFile(bitmap: android.graphics.Bitmap): File {
+        val directory = File(context.cacheDir, "studio-frame")
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw PluginFailure(ErrorCode.STORAGE_UNAVAILABLE, "No cache directory")
+        }
+        val file = File(directory, "frame-${UUID.randomUUID()}.jpg")
+        try {
+            java.io.FileOutputStream(file).use { output ->
+                if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, output)) {
+                    throw PluginFailure(ErrorCode.WRITE_FAILED, "JPEG encoder refused the frame")
+                }
+            }
+        } catch (error: java.io.IOException) {
+            file.delete()
+            throw PluginFailure(ErrorCode.WRITE_FAILED, error.message)
+        }
+        return file
+    }
+
+    private fun frameName(sourceName: String): String {
+        val base = sourceName.substringBeforeLast('.', sourceName).ifEmpty { "Video" }
+        return "HDS-FRAME-$base.jpg"
+    }
+
+    private fun displayNameOf(uri: Uri): String = try {
+        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null }
+            ?: "video"
+    } catch (error: Exception) {
+        "video"
+    }
+
+    private fun PluginCall.uriArgument(key: String): Uri? {
+        val raw = getString(key) ?: run {
+            rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Missing \"$key\""))
+            return null
+        }
+        val parsed = runCatching { Uri.parse(raw) }.getOrNull()
+        if (parsed == null) {
+            rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Unparseable \"$key\""))
+            return null
+        }
+        return parsed
+    }
+
     /* ── Favourites ────────────────────────────────────────────────────── */
 
     @PluginMethod
@@ -855,6 +1135,8 @@ class StatusSaverPlugin : Plugin() {
         .put("downloadedAt", downloadedAt)
         .put("sourceApplication", sourceApplication)
         .put("contentHash", contentHash)
+        .put("creationCategory", creationCategory)
+        .put("tool", tool)
 
     private fun DownloadEngine.Outcome.toJsObject(): JSObject = JSObject()
         .put("record", record.toJsObject())
@@ -868,5 +1150,7 @@ class StatusSaverPlugin : Plugin() {
 
     companion object {
         const val LEGACY_STORAGE_ALIAS = "storageLegacy"
+        private const val CREATION_VIDEO = "edited-video"
+        private const val CREATION_PHOTO = "edited-photo"
     }
 }

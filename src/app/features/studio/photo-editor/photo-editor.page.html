@@ -1,0 +1,214 @@
+<section class="studio">
+  <header class="studio__head">
+    <hds-icon-button icon="back" variant="ghost" [label]="i18n.t('common.back')" (pressed)="goBack()" />
+    <div class="studio__grow">
+      <h1 class="studio__title">{{ i18n.t('editor.photo.title') }}</h1>
+      @if (source(); as src) {
+        <p class="studio__sub">
+          {{ i18n.t('editor.sourceInfo', { width: src.width, height: src.height, size: i18n.formatBytes(src.sizeBytes) }) }}
+        </p>
+      } @else {
+        <p class="studio__sub">{{ i18n.t('editor.photo.subtitle') }}</p>
+      }
+    </div>
+    <hds-icon-button icon="undo" [label]="i18n.t('common.undo')" [disabled]="!canUndo()" (pressed)="undo()" />
+    <hds-icon-button icon="redo" [label]="i18n.t('common.redo')" [disabled]="!canRedo()" (pressed)="redo()" />
+    <hds-icon-button icon="compare" [label]="i18n.t('editor.compare')" [disabled]="!source()"
+      (pressed)="showOriginal()" />
+  </header>
+
+  <div class="studio__stage" (pointerup)="hideOriginal()" (pointerleave)="hideOriginal()">
+    @if (source()) {
+      <canvas #canvas class="studio__canvas"></canvas>
+      @if (tool() === 'crop' && cropPercent(); as box) {
+        <div class="crop">
+          <div
+            class="crop__box"
+            [style.inset-inline-start.%]="box.left"
+            [style.inset-block-start.%]="box.top"
+            [style.inline-size.%]="box.width"
+            [style.block-size.%]="box.height"
+            (pointerdown)="startCropDrag($event, 'move')"
+          >
+            <span class="crop__handle crop__handle--nw" (pointerdown)="startCropDrag($event, 'nw')"></span>
+            <span class="crop__handle crop__handle--ne" (pointerdown)="startCropDrag($event, 'ne')"></span>
+            <span class="crop__handle crop__handle--sw" (pointerdown)="startCropDrag($event, 'sw')"></span>
+            <span class="crop__handle crop__handle--se" (pointerdown)="startCropDrag($event, 'se')"></span>
+          </div>
+        </div>
+      }
+      @if (comparing()) {
+        <span class="studio__badge">{{ i18n.t('editor.original') }}</span>
+      }
+    } @else {
+      <div class="studio__empty">
+        <hds-icon name="image" [size]="34" />
+        <h2 class="studio__title">{{ i18n.t('editor.photo.emptyTitle') }}</h2>
+        <p class="studio__hint">{{ i18n.t('editor.photo.emptyBody') }}</p>
+        <div class="studio__row">
+          <hds-button icon="image" [loading]="loading()" (pressed)="pickerOpen.set(true)">
+            {{ i18n.t('editor.fromLibrary') }}
+          </hds-button>
+          <hds-button variant="secondary" icon="folderOpen" (pressed)="pickFile()">
+            {{ i18n.t('editor.pickFile') }}
+          </hds-button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="studio__panel">
+    @switch (tool()) {
+      @case ('crop') {
+        <div class="studio__chips">
+          @for (preset of aspects; track preset.id) {
+            <button type="button" class="studio__chip" [class.is-active]="edit().aspect === preset.id"
+              (click)="setAspect(preset.id)">
+              {{ preset.id === 'original' ? i18n.t('editor.aspect.original') : preset.id }}
+            </button>
+          }
+        </div>
+        <p class="studio__hint">{{ i18n.t('editor.crop.hint') }}</p>
+        <div class="studio__row">
+          <hds-button variant="secondary" size="sm" icon="crop" (pressed)="setAspect('original')">
+            {{ i18n.t('editor.crop.reset') }}
+          </hds-button>
+        </div>
+      }
+      @case ('adjust') {
+        @for (control of adjustmentControls; track control.key) {
+          <hds-slider
+            [label]="i18n.t(control.labelKey)"
+            [value]="edit().adjustments[control.key]"
+            [min]="control.min"
+            [max]="control.max"
+            [step]="control.step"
+            [resettable]="true"
+            [resetLabel]="i18n.t('common.reset')"
+            (valueChange)="adjust(control.key, $event)"
+            (reset)="resetAdjustment(control.key)"
+          />
+        }
+      }
+      @case ('filters') {
+        <div class="studio__chips">
+          @for (preset of filterPresets; track preset.id) {
+            <button type="button" class="studio__chip" [class.is-active]="edit().filter === preset.id"
+              (click)="pickFilter(preset.id)">
+              {{ i18n.t(preset.labelKey) }}
+            </button>
+          }
+        </div>
+      }
+      @case ('transform') {
+        <div class="studio__row">
+          <hds-button variant="secondary" icon="rotateCw" (pressed)="rotate()">
+            {{ i18n.t('editor.transform.rotate') }}
+          </hds-button>
+          <hds-button variant="secondary" icon="flipH" (pressed)="toggleFlip('flipX')">
+            {{ i18n.t('editor.transform.flipH') }}
+          </hds-button>
+          <hds-button variant="secondary" icon="flipV" (pressed)="toggleFlip('flipY')">
+            {{ i18n.t('editor.transform.flipV') }}
+          </hds-button>
+        </div>
+      }
+    }
+
+    <div class="studio__row">
+      <hds-button variant="ghost" size="sm" [disabled]="!dirty()" (pressed)="resetAll()">
+        {{ i18n.t('editor.resetAll') }}
+      </hds-button>
+      <hds-button variant="ghost" size="sm" icon="image" (pressed)="pickerOpen.set(true)">
+        {{ i18n.t('editor.changeMedia') }}
+      </hds-button>
+    </div>
+  </div>
+
+  <div class="studio__bar">
+    @for (item of tools; track item.id) {
+      <button type="button" class="studio__tab" [class.is-active]="tool() === item.id" (click)="tool.set(item.id)">
+        <hds-icon [name]="item.icon" [size]="16" />
+        {{ i18n.t(item.labelKey) }}
+      </button>
+    }
+    <span class="studio__grow"></span>
+    <hds-button icon="save" [disabled]="!source() || busy().active" [loading]="busy().active"
+      (pressed)="openExport()">
+      {{ i18n.t('common.export') }}
+    </hds-button>
+  </div>
+</section>
+
+<hds-sheet [(open)]="pickerOpen" [title]="i18n.t('editor.fromLibrary')"
+  [description]="i18n.t('editor.pickLibraryHint')">
+  <div class="picker">
+    @for (item of libraryImages(); track item.id) {
+      <button type="button" class="picker__item" (click)="openLibraryItem(item.id)">
+        <img [src]="item.thumbnailSrc ?? item.src" alt="" />
+      </button>
+    } @empty {
+      <p class="studio__hint">{{ i18n.t('editor.libraryEmpty') }}</p>
+    }
+  </div>
+</hds-sheet>
+
+<hds-sheet [(open)]="exportOpen" [title]="i18n.t('editor.export.title')"
+  [description]="i18n.t('editor.export.body')">
+  <div class="studio__chips">
+    @for (format of exportFormats; track format.mime) {
+      <button type="button" class="studio__chip" [class.is-active]="exportFormat() === format.mime"
+        (click)="exportFormat.set(format.mime)">{{ format.label }}</button>
+    }
+  </div>
+
+  @if (exportFormat() !== 'image/png') {
+    <hds-slider
+      [label]="i18n.t('editor.export.quality')"
+      [value]="exportQuality()"
+      [min]="40"
+      [max]="100"
+      [step]="1"
+      suffix="%"
+      (valueChange)="setQuality($event)"
+    />
+  }
+
+  <label class="studio__row">
+    <input type="checkbox" [checked]="customSize()" (change)="customSize.set(!customSize())" />
+    <span class="studio__hint">{{ i18n.t('editor.export.customSize') }}</span>
+  </label>
+
+  @if (customSize()) {
+    <div class="exportGrid">
+      <label class="exportField">
+        <span class="studio__label">{{ i18n.t('editor.export.width') }}</span>
+        <input class="exportField__input" type="number" min="16" [value]="outputSize().width"
+          (input)="setOutputWidth(+$any($event.target).value)" />
+      </label>
+      <label class="exportField">
+        <span class="studio__label">{{ i18n.t('editor.export.height') }}</span>
+        <input class="exportField__input" type="number" min="16" [value]="outputSize().height"
+          (input)="setOutputHeight(+$any($event.target).value)" />
+      </label>
+      <button type="button" class="studio__chip" [class.is-active]="aspectLocked()" (click)="toggleAspectLock()">
+        {{ i18n.t('editor.export.lockRatio') }}
+      </button>
+    </div>
+  }
+
+  <p class="studio__hint">
+    {{ i18n.t('editor.export.summary', { width: outputSize().width, height: outputSize().height }) }}
+  </p>
+
+  @if (busy().active) {
+    <div class="studio__progress">
+      <span class="studio__progressFill" [style.inline-size.%]="busy().percent"></span>
+    </div>
+  }
+
+  <hds-button [block]="true" icon="save" [disabled]="busy().active" [loading]="busy().active"
+    (pressed)="runExport()">
+    {{ i18n.t('editor.export.action') }}
+  </hds-button>
+</hds-sheet>

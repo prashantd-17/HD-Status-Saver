@@ -14,7 +14,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'crop',
     nameKey: 'tool.crop.name',
     descKey: 'tool.crop.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['rotate', 'resize', 'cut'],
   },
   {
@@ -24,7 +24,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'filters',
     nameKey: 'tool.filters.name',
     descKey: 'tool.filters.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['preset', 'look', 'colour'],
   },
   {
@@ -34,7 +34,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'enhance',
     nameKey: 'tool.enhance.name',
     descKey: 'tool.enhance.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['sharpen', 'brightness', 'auto'],
   },
   {
@@ -54,7 +54,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'compressor',
     nameKey: 'tool.compressimage.name',
     descKey: 'tool.compressimage.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['smaller', 'quality', 'size'],
   },
 
@@ -66,7 +66,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'trim',
     nameKey: 'tool.trim.name',
     descKey: 'tool.trim.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['cut', 'clip', 'length'],
   },
   {
@@ -86,7 +86,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'compress',
     nameKey: 'tool.compress.name',
     descKey: 'tool.compress.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['size', 'mb', 'quality'],
   },
   {
@@ -106,7 +106,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'converter',
     nameKey: 'tool.converter.name',
     descKey: 'tool.converter.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['mp4', 'format', '1080p'],
   },
 
@@ -118,7 +118,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'collage',
     nameKey: 'tool.collage.name',
     descKey: 'tool.collage.desc',
-    status: 'soon',
+    status: 'ready',
     featured: true,
     keywords: ['grid', 'layout', 'photos'],
   },
@@ -129,7 +129,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'statusMaker',
     nameKey: 'tool.statusmaker.name',
     descKey: 'tool.statusmaker.desc',
-    status: 'soon',
+    status: 'ready',
     featured: true,
     keywords: ['design', 'text', 'story'],
   },
@@ -140,7 +140,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'quote',
     nameKey: 'tool.quote.name',
     descKey: 'tool.quote.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['shayari', 'text', 'background'],
   },
   {
@@ -150,7 +150,7 @@ export const TOOLS: readonly Tool[] = [
     icon: 'meme',
     nameKey: 'tool.meme.name',
     descKey: 'tool.meme.desc',
-    status: 'soon',
+    status: 'ready',
     keywords: ['funny', 'caption', 'top bottom'],
   },
 

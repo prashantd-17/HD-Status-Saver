@@ -1,4 +1,5 @@
 import type { TranslationKey } from '../../i18n/translations/en';
+import type { CreationCategory } from './creation.model';
 
 export type MediaKind = 'image' | 'video';
 
@@ -12,7 +13,7 @@ export type SourceApplication = 'whatsapp' | 'business' | 'import' | 'unknown';
 export type FolderType = 'whatsapp' | 'business' | 'unknown';
 
 /** How a media item entered the app. */
-export type MediaOrigin = 'status' | 'import' | 'download';
+export type MediaOrigin = 'status' | 'import' | 'download' | 'creation';
 
 export interface MediaItem {
   readonly id: string;
@@ -54,6 +55,13 @@ export interface MediaItem {
   readonly isDownloaded?: boolean;
   readonly origin?: MediaOrigin;
   readonly sourceApplication?: SourceApplication;
+
+  /* ── Phase 3: studio creations ──────────────────────────────────────── */
+
+  /** Set when the Library item was produced by an editor or generator. */
+  readonly creationCategory?: CreationCategory;
+  /** Which studio produced it (`photo-editor`, `collage-maker`, …). */
+  readonly tool?: string;
 }
 
 export interface Collection {

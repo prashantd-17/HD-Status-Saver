@@ -269,3 +269,18 @@
     align-items: start;
   }
 }
+
+.featured__thumb {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-muted);
+}
+
+.featured__thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}

@@ -1,7 +1,7 @@
 {
   "name": "hd-status-saver",
-  "version": "2.0.0-phase2",
-  "description": "HD Status Saver — save, create and share media from user-accessible WhatsApp statuses. Phase 2: native Android status scanner, download engine, SQLite history and sharing.",
+  "version": "2.1.0-phase3",
+  "description": "HD Status Saver \u2014 save, create and share media from user-accessible WhatsApp statuses. Phase 2: native Android status scanner, download engine, SQLite history and sharing.",
   "private": true,
   "scripts": {
     "ng": "ng",
@@ -12,7 +12,8 @@
     "verify:i18n": "node scripts/verify.mjs --only=i18n",
     "cap:sync": "cap sync android",
     "cap:android": "cap open android",
-    "test": "node scripts/test.mjs"
+    "test": "node scripts/test.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "prettier": {
     "printWidth": 100,
@@ -56,6 +57,7 @@
     "@angular/compiler-cli": "^20.3.0",
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
+    "happy-dom": "^21.0.4",
     "typescript": "~5.9.2"
   }
 }
