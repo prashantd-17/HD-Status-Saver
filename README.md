@@ -117,6 +117,7 @@ docs/BRAND.md             Brand identity: concept, geometry, palette, variants, 
 docs/RELEASE.md           Build, sign, verify and publish Android + web artefacts
 docs/QA-CHECKLIST.md      The 20-item real-device checklist (all items PENDING)
 docs/SECURITY-AUDIT.md    Security audit: trust boundaries, findings, 30-category matrix, risks
+docs/BUILD-APK.md         How to get an installable APK (CI workflow, local build, signing)
 docs/sbom.cdx.json        Software bill of materials (CycloneDX) for shipped components
 brand/                    Editable SVG sources, generators and PNG exports for the identity
 ```
@@ -279,12 +280,20 @@ has no JDK, Android SDK, `adb` or Kotlin compiler, so all Kotlin is compiler-unv
 
 ## Building for Android
 
+No binary is committed; an APK needs a JDK 21 and Android SDK 35. The easiest route is CI:
+**Actions → "Android APK" → Run workflow**, then take the `.apk` from the run's Artifacts
+(pushing a `v*` tag also attaches it to that Release as a direct download).
+
 ```bash
-# prerequisites: JDK 21, Android SDK (platform 35, build-tools 35), an emulator or device
+# local: prerequisites JDK 21, Android SDK (platform 35, build-tools 35), device or emulator
 npm run build && npm run cap:sync
 cd android && ./gradlew assembleDebug          # or: ./gradlew testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+The debug build has a `.debug` suffix on the applicationId, so it installs alongside a
+release build and can never touch a real library. Sideloading, signing and CI details:
+[`docs/BUILD-APK.md`](docs/BUILD-APK.md).
 
 ## Known limitations (Phase 4)
 
