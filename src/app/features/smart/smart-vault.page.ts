@@ -151,6 +151,42 @@ import { SearchField } from '../../shared/ui/search-field/search-field';
           </div>
         }
 
+        <h3 class="smart__heading">{{ i18n.t('vault.changePin') }}</h3>
+        <label class="smart__field">
+          <span>{{ i18n.t('vault.currentPin') }}</span>
+          <input
+            type="password"
+            inputmode="numeric"
+            autocomplete="current-password"
+            maxlength="12"
+            [value]="currentPin()"
+            (input)="currentPin.set(value($event))"
+          />
+        </label>
+        <label class="smart__field">
+          <span>{{ i18n.t('vault.newPin') }}</span>
+          <input
+            type="password"
+            inputmode="numeric"
+            autocomplete="new-password"
+            maxlength="12"
+            [value]="newPin()"
+            (input)="newPin.set(value($event))"
+          />
+        </label>
+        @if (error()) {
+          <p class="smart__warn">{{ i18n.t(error() ?? 'vault.wrongPin') }}</p>
+        }
+        <hds-button
+          variant="secondary"
+          icon="lock"
+          [loading]="busy()"
+          [disabled]="currentPin().length < 4 || newPin().length < 4"
+          (pressed)="changePin()"
+        >
+          {{ i18n.t('vault.changePin') }}
+        </hds-button>
+
         <h3 class="smart__heading">{{ i18n.t('vault.itemsTitle') }}</h3>
         @if (items().length) {
           <div class="vault__list">
@@ -303,6 +339,8 @@ export class SmartVaultPage {
   protected readonly activePreview = signal<string | null>(null);
   protected readonly query = signal('');
   protected readonly pin = signal('');
+  protected readonly currentPin = signal('');
+  protected readonly newPin = signal('');
   protected readonly pinConfirm = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<TranslationKey | null>(null);
@@ -392,6 +430,24 @@ export class SmartVaultPage {
     this.items.set([]);
     this.previews.set({});
     this.activePreview.set(null);
+  }
+
+  /** Change the PIN. The native side re-keys the verifier; the data key never changes. */
+  protected async changePin(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const next = await this.engine.vaultChangePin(this.currentPin(), this.newPin());
+      this.state.set(next);
+      this.currentPin.set('');
+      this.newPin.set('');
+      this.toast.show('vault.pinChanged');
+    } catch {
+      this.error.set('vault.wrongPin');
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected async reset(): Promise<void> {

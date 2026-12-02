@@ -1204,6 +1204,10 @@ export const en = {
   'toast.feedbackShared': 'Thank you — feedback shared',
   'toast.feedbackEmpty': 'Write something first, then share it.',
   'settings.shareText': 'HD Status Saver — save WhatsApp statuses and edit photos and videos, all offline on your device.',
+  'vault.changePin': 'Change PIN',
+  'vault.currentPin': 'Current PIN',
+  'vault.newPin': 'New PIN',
+  'vault.pinChanged': 'PIN changed',
 } as const;
 
 export type TranslationKey = keyof typeof en;

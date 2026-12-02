@@ -1180,4 +1180,8 @@ export const te: TranslationDict = {
   'toast.feedbackShared': 'ధన్యవాదాలు — అభిప్రాయం షేర్ అయింది',
   'toast.feedbackEmpty': 'ముందు ఏదైనా రాయండి, తర్వాత పంచుకోండి.',
   'settings.shareText': 'HD Status Saver — WhatsApp స్టేటస్\u200cలను సేవ్ చేయండి మరియు ఫోటోలు-వీడియోలను సవరించండి, అన్నీ ఆఫ్\u200cలైన్\u200cలో మీ పరికరంలోనే.',
+  'vault.changePin': 'PIN మార్చండి',
+  'vault.currentPin': 'ప్రస్తుత PIN',
+  'vault.newPin': 'కొత్త PIN',
+  'vault.pinChanged': 'PIN మార్చబడింది',
 };

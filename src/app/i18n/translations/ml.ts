@@ -1180,4 +1180,8 @@ export const ml: TranslationDict = {
   'toast.feedbackShared': 'നന്ദി — അഭിപ്രായം പങ്കിട്ടു',
   'toast.feedbackEmpty': 'ആദ്യം എന്തെങ്കിലും എഴുതുക, എന്നിട്ട് പങ്കിടുക.',
   'settings.shareText': 'HD Status Saver — WhatsApp സ്റ്റാറ്റസുകൾ സൂക്ഷിക്കുകയും ഫോട്ടോകളും വീഡിയോകളും എഡിറ്റ് ചെയ്യുകയും ചെയ്യുക, എല്ലാം ഓഫ്\u200cലൈനായി നിങ്ങളുടെ ഉപകരണത്തിൽ തന്നെ.',
+  'vault.changePin': 'PIN മാറ്റുക',
+  'vault.currentPin': 'നിലവിലെ PIN',
+  'vault.newPin': 'പുതിയ PIN',
+  'vault.pinChanged': 'PIN മാറ്റി',
 };

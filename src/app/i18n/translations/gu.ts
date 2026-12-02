@@ -1180,4 +1180,8 @@ export const gu: TranslationDict = {
   'toast.feedbackShared': 'આભાર — પ્રતિસાદ શેર થયો',
   'toast.feedbackEmpty': 'પહેલા કંઈક લખો, પછી શેર કરો.',
   'settings.shareText': 'HD Status Saver — WhatsApp સ્ટેટસ સાચવો અને ફોટા-વીડિયો સંપાદિત કરો, બધું ઑફલાઇન તમારા ઉપકરણ પર જ.',
+  'vault.changePin': 'PIN બદલો',
+  'vault.currentPin': 'હાલનો PIN',
+  'vault.newPin': 'નવો PIN',
+  'vault.pinChanged': 'PIN બદલાઈ ગયો',
 };
