@@ -52,7 +52,7 @@
         i18n.t('library.shortcut.deletedMeta', { count: deletedCount() })
       }}</span>
     </button>
-    <button type="button" class="shortcut" (click)="vaultOpen.set(true)">
+    <button type="button" class="shortcut" (click)="openVault()">
       <span class="shortcut__icon"><hds-icon name="vault" [size]="18" /></span>
       <span class="shortcut__label">{{ i18n.t('library.shortcut.vault') }}</span>
       <span class="shortcut__meta">{{ i18n.t('library.shortcut.vaultMeta') }}</span>
@@ -355,17 +355,6 @@
         </hds-button>
       </div>
     }
-  </hds-sheet>
-
-  <!-- Private vault -->
-  <hds-sheet [(open)]="vaultOpen" [title]="i18n.t('library.vault.title')">
-    <div class="vault">
-      <span class="vault__icon"><hds-icon name="lock" [size]="24" /></span>
-      <p class="vault__body">{{ i18n.t('library.vault.body') }}</p>
-      <hds-button icon="check" (pressed)="vaultOpen.set(false)">
-        {{ i18n.t('common.gotIt') }}
-      </hds-button>
-    </div>
   </hds-sheet>
 
   <!-- Delete choice (Android): history vs file, both explicit -->

@@ -21,7 +21,10 @@ import type {
   StatusMediaDto,
   StorageUsage,
   TrashRecordDto,
+  VaultItemDto,
+  VaultStateDto,
 } from '../native/status-saver.types';
+import { LOCKED_VAULT } from '../native/status-saver.types';
 import { shareTextFallback } from '../utils/text-share';
 import { EngineError } from './engine-error';
 import type { MediaEngine } from './media-engine';
@@ -283,6 +286,67 @@ export class DemoMediaEngine implements MediaEngine {
 
   url(uri: string): string {
     return uri;
+  }
+
+  async sharedMedia(): Promise<ImportedSelection> {
+    return { items: [], skipped: 0 };
+  }
+
+  onSharedMedia(): () => void {
+    return () => undefined;
+  }
+
+  /*
+   * The vault is Android-only by design: its guarantee comes from the Android
+   * Keystore. The browser build reports "not configured" and the UI explains that
+   * instead of simulating encryption it cannot provide.
+   */
+  async vaultState(): Promise<VaultStateDto> {
+    return LOCKED_VAULT;
+  }
+
+  async vaultSetup(): Promise<VaultStateDto> {
+    throw new EngineError('UNSUPPORTED_FORMAT', 'vault-android-only');
+  }
+
+  async vaultUnlock(): Promise<VaultStateDto> {
+    throw new EngineError('UNSUPPORTED_FORMAT', 'vault-android-only');
+  }
+
+  async vaultUnlockBiometric(): Promise<boolean> {
+    return false;
+  }
+
+  async vaultLock(): Promise<VaultStateDto> {
+    return LOCKED_VAULT;
+  }
+
+  async vaultChangePin(): Promise<VaultStateDto> {
+    throw new EngineError('UNSUPPORTED_FORMAT', 'vault-android-only');
+  }
+
+  async vaultReset(): Promise<VaultStateDto> {
+    return LOCKED_VAULT;
+  }
+
+  async vaultList(): Promise<readonly VaultItemDto[]> {
+    return [];
+  }
+
+  async vaultAdd(): Promise<VaultItemDto> {
+    throw new EngineError('UNSUPPORTED_FORMAT', 'vault-android-only');
+  }
+
+  async vaultPreview(): Promise<string> {
+    throw new EngineError('UNSUPPORTED_FORMAT', 'vault-android-only');
+  }
+
+  async vaultRemove(): Promise<VaultStateDto> {
+    return LOCKED_VAULT;
+  }
+
+  async vaultRestore(): Promise<DownloadRecordDto> {
+    throw new EngineError('UNSUPPORTED_FORMAT', 'vault-android-only');
   }
 
   sourceFor(id: string): string | undefined {

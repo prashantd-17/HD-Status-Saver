@@ -85,7 +85,6 @@ export class LibraryPage {
   protected readonly filterOpen = signal(false);
   protected readonly collectionsOpen = signal(false);
   protected readonly deletedOpen = signal(false);
-  protected readonly vaultOpen = signal(false);
   protected readonly newCollectionOpen = signal(false);
   protected readonly deleteOpen = signal(false);
   protected readonly deleteSheetOpen = signal(false);
@@ -225,6 +224,10 @@ export class LibraryPage {
   }
 
   /* ── Item actions ───────────────────────────────────────────────────── */
+  protected openVault(): void {
+    void this.router.navigate(['/smart/vault']);
+  }
+
   protected openItem(item: MediaItem): void {
     if (this.view.isSelecting()) {
       this.view.toggleSelection(item.id);

@@ -249,3 +249,31 @@ export interface AdConsentOutcome {
   /** False when the UMP dependency is not present in the build. */
   readonly supported: boolean;
 }
+
+/* ── Completion pass: vault, merge, GIF, share intake ─────────────────── */
+
+export interface VaultItemDto {
+  readonly id: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly mediaType: MediaKind;
+  readonly sizeBytes: number;
+  readonly encryptedBytes: number;
+  readonly createdAt: number;
+}
+
+export interface VaultStateDto {
+  readonly configured: boolean;
+  readonly unlocked: boolean;
+  readonly biometricAvailable: boolean;
+  readonly itemCount: number;
+  readonly totalBytes: number;
+}
+
+export const LOCKED_VAULT: VaultStateDto = {
+  configured: false,
+  unlocked: false,
+  biometricAvailable: false,
+  itemCount: 0,
+  totalBytes: 0,
+};

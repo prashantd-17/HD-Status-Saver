@@ -1,4 +1,5 @@
 import type { CreationCategory, CreationRecord, ExportRequest, ExportResult } from '../models/creation.model';
+import type { DownloadRecordDto } from '../native/status-saver.types';
 import type { MediaKind } from '../models/media.model';
 
 /**
@@ -68,6 +69,43 @@ export interface StudioCapabilities {
   readonly videoCompress: boolean;
   readonly videoMute: boolean;
   readonly videoFrame: boolean;
+  readonly videoMerge: boolean;
+  readonly videoGif: boolean;
+  readonly videoConvert: boolean;
+}
+
+export interface VideoMergeRequest {
+  /** Source URIs in the order the clips should play. */
+  readonly uris: readonly string[];
+  readonly fileName: string;
+}
+
+export interface VideoMergeOutcome extends StudioExportOutcomeLike {
+  readonly audioKept: boolean;
+  readonly clipCount: number;
+}
+
+export interface GifRequest {
+  readonly uri: string;
+  readonly url: string;
+  readonly fileName: string;
+  readonly startMs: number;
+  readonly endMs: number;
+  readonly fps: number;
+  readonly width: number;
+  readonly height: number;
+  readonly loop: boolean;
+}
+
+export interface GifOutcome extends StudioExportOutcomeLike {
+  readonly frameCount: number;
+}
+
+/** Structural alias so this module needs no import from studio-engine (which imports it). */
+export interface StudioExportOutcomeLike {
+  readonly record: import('../models/creation.model').CreationRecord;
+  readonly dto: DownloadRecordDto;
+  readonly simulated: boolean;
 }
 
 export type StudioProgress = (percent: number) => void;

@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, signal, viewChi
 
 import { Capacitor } from '@capacitor/core';
 
+import { MediaStore } from '../../core/services/media-store';
 import { ToastService } from '../../core/services/toast.service';
 import { MediaImportService, type ImportedMedia } from '../../core/studio/media-import.service';
 import { OCR_SUPPORTED_LANGUAGES, OCR_UNSUPPORTED_LANGUAGES, SmartOcrService } from '../../core/smart/smart-ocr.service';
+import { OcrTextStore } from '../../core/smart/ocr-text.store';
 import { copyText, exportTextFile, saveText } from '../../core/smart/smart-text-export';
 import { TranslationService } from '../../i18n/translation.service';
 import { Button } from '../../shared/ui/button/button';
@@ -76,7 +78,7 @@ import { SmartSourcePicker } from './smart-source-picker';
                 rows="8"
                 [value]="text()"
                 [placeholder]="i18n.t('smart.ocr.editHint')"
-                (input)="text.set(value($event))"
+                (input)="onTextEdit($event)"
               ></textarea>
             </label>
 
@@ -120,6 +122,8 @@ export class SmartOcrPage {
   protected readonly i18n = inject(TranslationService);
   protected readonly engine = inject(SmartOcrService);
   private readonly imports = inject(MediaImportService);
+  private readonly ocrText = inject(OcrTextStore);
+  private readonly mediaStore = inject(MediaStore);
   private readonly toast = inject(ToastService);
 
   private readonly resultBox = viewChild<ElementRef<HTMLTextAreaElement>>('resultBox');
@@ -168,12 +172,22 @@ export class SmartOcrPage {
       const outcome = await this.engine.recognize(media.uri);
       this.text.set(outcome.text);
       this.script.set(outcome.script);
+      // Keep the recognised text on-device so Smart Search can find this photo by words
+      // inside it. Only library items can be keyed into the search pool (see indexText),
+      // so a one-off picked file is never indexed under a synthetic id.
+      if (outcome.text.trim()) this.indexText(media, outcome.text);
       if (!outcome.text) this.toast.show('smart.ocr.emptyResult', { tone: 'info' });
     } catch {
       this.error.set(true);
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Store recognised text only when the source is a library record the search pool knows. */
+  private indexText(media: ImportedMedia, text: string): void {
+    const known = this.mediaStore.libraryItems().some((item) => item.id === media.id);
+    if (known) this.ocrText.put(media.id, text, this.script());
   }
 
   protected scriptKey() {
@@ -191,6 +205,14 @@ export class SmartOcrPage {
 
   protected value(event: Event): string {
     return (event.target as HTMLTextAreaElement).value;
+  }
+
+  /** User edits to recognised text are indexed too — search should find the final words. */
+  protected onTextEdit(event: Event): void {
+    const next = this.value(event);
+    this.text.set(next);
+    const media = this.source();
+    if (media && next.trim()) this.indexText(media, next);
   }
 
   protected async copyAll(): Promise<void> {

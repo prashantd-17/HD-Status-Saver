@@ -11,15 +11,15 @@
     <section class="tool__hero">
       <span class="tool__icon"><hds-icon [name]="tool.icon" [size]="26" /></span>
       <div class="tool__heroText">
-        <p class="tool__status">{{ i18n.t('studio.toolSoon') }}</p>
-        <h2 class="tool__notTitle">{{ i18n.t('studio.notAvailableTitle') }}</h2>
+        <p class="tool__status">{{ i18n.t('studio.toolReady') }}</p>
+        <h2 class="tool__notTitle">{{ i18n.t(tool.nameKey) }}</h2>
         <p class="tool__desc">{{ i18n.t(tool.descKey) }}</p>
       </div>
     </section>
 
     <section class="tool__panel">
       <h3 class="tool__panelTitle">{{ i18n.t('studio.whatItDoes') }}</h3>
-      <p class="tool__body">{{ i18n.t('studio.notAvailableBody') }}</p>
+      <p class="tool__body">{{ i18n.t(tool.descKey) }}</p>
       <ul class="tool__list">
         @for (principle of principles; track principle.key) {
           <li class="tool__listItem">

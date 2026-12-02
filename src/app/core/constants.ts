@@ -38,6 +38,8 @@ export const STORAGE_KEYS = {
   collections: 'hds.collections',
   collectionsV2: 'hds.collections.v2',
   searchHistory: 'hds.search-history',
+  /** Text the user extracted with OCR, keyed by media id — searched by Smart Search. */
+  ocrText: 'hds.ocr-text',
   recentViews: 'hds.recent-views',
   onboarding: 'hds.onboarding',
   navCollapsed: 'hds.nav-collapsed',

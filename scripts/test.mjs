@@ -15,6 +15,7 @@ const smartFile = join(outDir, 'smart.test.mjs');
 const releaseFile = join(outDir, 'release.test.mjs');
 const securityFile = join(outDir, 'security.test.mjs');
 const uiFile = join(outDir, 'ui.test.mjs');
+const searchFile = join(outDir, 'search.test.mjs');
 
 try {
   await build({
@@ -66,11 +67,22 @@ try {
     logLevel: 'warning',
   });
 
+  await build({
+    entryPoints: ['scripts/tests/search.test.ts'],
+    outfile: searchFile,
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    target: 'node22',
+    logLevel: 'warning',
+  });
+
   const module = await import(pathToFileURL(outFile).href);
   const smartModule = await import(pathToFileURL(smartFile).href);
   const releaseModule = await import(pathToFileURL(releaseFile).href);
   const securityModule = await import(pathToFileURL(securityFile).href);
   const uiModule = await import(pathToFileURL(uiFile).href);
+  const searchModule = await import(pathToFileURL(searchFile).href);
   const releaseFailures = await releaseModule.runReleaseTests();
   const securityFailures = await securityModule.runSecurityTests();
   console.log(`  release gates : ${releaseModule.releaseCheckNames().length} checks`);
@@ -80,6 +92,7 @@ try {
   const failures = [
     ...(await module.runTests()),
     ...(await smartModule.runSmartTests()),
+    ...(await searchModule.runSearchTests()),
     ...releaseFailures,
     ...securityFailures,
     ...uiFailures,

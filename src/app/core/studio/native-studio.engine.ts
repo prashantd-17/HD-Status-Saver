@@ -8,10 +8,14 @@ import type { StudioEngine, StudioExportOutcome } from './studio-engine';
 import type {
   CreationExportBegin,
   FrameCaptureRequest,
+  GifOutcome,
+  GifRequest,
   StudioCapabilities,
   StudioProgress,
   VideoEditRequest,
   VideoInfo,
+  VideoMergeOutcome,
+  VideoMergeRequest,
 } from './studio-types';
 
 /** 96 KB of raw bytes per bridge call keeps every base64 string small and memory flat. */
@@ -40,6 +44,9 @@ export class NativeStudioEngine implements StudioEngine {
       videoCompress: true,
       videoMute: true,
       videoFrame: true,
+      videoMerge: true,
+      videoGif: true,
+      videoConvert: true,
     };
   }
 
@@ -98,6 +105,45 @@ export class NativeStudioEngine implements StudioEngine {
   async muteVideo(request: VideoEditRequest & { url: string }): Promise<StudioExportOutcome> {
     const dto = await StatusSaver.muteVideo(toEditPayload(request));
     return { record: toRecord(dto), dto, simulated: false };
+  }
+
+  async convertVideo(request: VideoEditRequest & { url: string }): Promise<StudioExportOutcome> {
+    const dto = await StatusSaver.convertVideo(toEditPayload(request));
+    return { record: toRecord(dto), dto, simulated: false };
+  }
+
+  async mergeVideos(request: VideoMergeRequest): Promise<VideoMergeOutcome> {
+    const result = await StatusSaver.mergeVideos({ uris: request.uris, fileName: request.fileName });
+    return {
+      record: toRecord(result.record),
+      dto: result.record,
+      simulated: false,
+      audioKept: result.audioKept,
+      clipCount: result.clipCount,
+    };
+  }
+
+  async createGif(request: GifRequest): Promise<GifOutcome> {
+    const result = await StatusSaver.createGif({
+      uri: request.uri,
+      fileName: request.fileName,
+      startMs: request.startMs,
+      endMs: request.endMs,
+      fps: request.fps,
+      width: request.width,
+      height: request.height,
+      loop: request.loop,
+    });
+    return {
+      record: toRecord(result.record),
+      dto: result.record,
+      simulated: false,
+      frameCount: result.frameCount,
+    };
+  }
+
+  async cancelVideoWork(): Promise<void> {
+    await StatusSaver.cancelMediaJobs().catch(() => undefined);
   }
 
   async captureFrame(

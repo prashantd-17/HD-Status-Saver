@@ -50,6 +50,26 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!--
+              Share-sheet target: other apps (including WhatsApp, when it offers a media
+              URI) can send one image/video or several to HD Status Saver. The plugin
+              records the URIs as imports and the normal verified save pipeline stores
+              them. Only image/video MIME types are accepted; text/URL shares are not
+              claimed, and no other app's private data is ever read directly.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
+
         </activity>
 
         <provider

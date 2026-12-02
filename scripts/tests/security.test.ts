@@ -76,10 +76,28 @@ export async function runSecurityTests(): Promise<string[]> {
     // ACTION_VIEW may only appear inside <queries> (package visibility), never as a filter.
     const application = /<application[\s\S]*<\/application>/.exec(manifest)?.[0] ?? '';
     const filters = [...application.matchAll(/<intent-filter>[\s\S]*?<\/intent-filter>/g)].map((match) => match[0]);
-    assert.equal(filters.length, 1, 'exactly one intent filter (the launcher)');
-    assert.match(filters[0], /action\.MAIN/);
-    assert.match(filters[0], /LAUNCHER/);
-    assert.doesNotMatch(filters[0], /VIEW|SEND|BROWSABLE/);
+    // The launcher filter plus the two share-sheet filters (SEND / SEND_MULTIPLE for
+    // image/video) are the entire intent surface: users explicitly choose this app.
+    assert.equal(filters.length, 3, 'launcher plus the two share-sheet filters, nothing else');
+    const launcher = filters.find((filter) => /action\.MAIN/.test(filter));
+    assert.ok(launcher, 'launcher filter present');
+    assert.match(launcher, /LAUNCHER/);
+    assert.doesNotMatch(launcher, /VIEW|SEND|BROWSABLE/);
+    const share = filters.filter((filter) => filter !== launcher);
+    assert.equal(share.length, 2, 'exactly two share filters');
+    assert.ok(share.some((filter) => /action\.SEND_MULTIPLE/.test(filter)), 'multi-share filter');
+    assert.ok(share.some((filter) => /action\.SEND"/.test(filter) || /action\.SEND</.test(filter)), 'single-share filter');
+    for (const filter of share) {
+        assert.match(filter, /category\.DEFAULT/);
+        assert.match(filter, /image\/\*/);
+        assert.match(filter, /video\/\*/);
+        assert.doesNotMatch(filter, /VIEW|BROWSABLE|http/, 'share filters accept media only');
+    }
+    assert.doesNotMatch(
+        filters.join(' '),
+        /action\.VIEW|action\.EDIT|action\.PICK/,
+        'no view/edit/pick intent surface',
+    );
   });
 
   await test('backup rules exclude every domain (cloud and device transfer)', () => {

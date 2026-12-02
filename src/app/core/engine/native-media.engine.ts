@@ -22,6 +22,8 @@ import type {
   StatusMediaDto,
   StorageUsage,
   TrashRecordDto,
+  VaultItemDto,
+  VaultStateDto,
 } from '../native/status-saver.types';
 import type { MediaEngine } from './media-engine';
 
@@ -253,6 +255,79 @@ export class NativeMediaEngine implements MediaEngine {
 
   fileInfo(uri: string, mimeType: string | undefined, withDuration: boolean): Promise<MediaFileInfo> {
     return StatusSaver.getMediaFileInformation({ uri, mimeType, withDuration });
+  }
+
+  sharedMedia(): Promise<ImportedSelection> {
+    return StatusSaver.getSharedMedia();
+  }
+
+  onSharedMedia(listener: (count: number) => void): () => void {
+    let handle: { remove: () => Promise<void> } | null = null;
+    let disposed = false;
+    void StatusSaver.addListener('sharedMedia', (event) => listener(event.count)).then((registered) => {
+      if (disposed) {
+        void registered.remove();
+        return;
+      }
+      handle = registered;
+    });
+    return () => {
+      disposed = true;
+      void handle?.remove();
+    };
+  }
+
+  vaultState(): Promise<VaultStateDto> {
+    return StatusSaver.vaultState();
+  }
+
+  vaultSetup(pin: string): Promise<VaultStateDto> {
+    return StatusSaver.vaultSetup({ pin });
+  }
+
+  vaultUnlock(pin: string): Promise<VaultStateDto> {
+    return StatusSaver.vaultUnlock({ pin });
+  }
+
+  async vaultUnlockBiometric(): Promise<boolean> {
+    const result = await StatusSaver.vaultUnlockBiometric({});
+    return result.unlocked;
+  }
+
+  vaultLock(): Promise<VaultStateDto> {
+    return StatusSaver.vaultLock();
+  }
+
+  vaultChangePin(currentPin: string, newPin: string): Promise<VaultStateDto> {
+    return StatusSaver.vaultChangePin({ currentPin, newPin });
+  }
+
+  vaultReset(): Promise<VaultStateDto> {
+    return StatusSaver.vaultReset();
+  }
+
+  async vaultList(query: string): Promise<readonly VaultItemDto[]> {
+    const result = await StatusSaver.vaultList({ query });
+    return result.items;
+  }
+
+  async vaultAdd(input: { downloadId?: string; uri?: string }): Promise<VaultItemDto> {
+    const result = await StatusSaver.vaultAdd(input);
+    return result.item;
+  }
+
+  async vaultPreview(id: string): Promise<string> {
+    const result = await StatusSaver.vaultPreview({ id });
+    return this.url(result.uri);
+  }
+
+  vaultRemove(id: string): Promise<VaultStateDto> {
+    return StatusSaver.vaultRemove({ id });
+  }
+
+  async vaultRestore(id: string): Promise<DownloadRecordDto> {
+    const result = await StatusSaver.vaultRestore({ id });
+    return result.record;
   }
 
   /** content:// and file:// URIs become the WebView's local https route. */

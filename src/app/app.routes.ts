@@ -211,9 +211,54 @@ export const routes: Routes = [
         loadComponent: () => import('./features/smart/smart-info.page').then((m) => m.SmartInfoPage),
       },
       {
+        path: 'smart/search',
+        title: 'Search · HD Status Saver',
+        loadComponent: () =>
+          import('./features/smart/smart-search.page').then((m) => m.SmartSearchPage),
+      },
+      {
+        path: 'smart/import',
+        title: 'Import · HD Status Saver',
+        loadComponent: () =>
+          import('./features/smart/smart-import.page').then((m) => m.SmartImportPage),
+      },
+      {
+        path: 'smart/vault',
+        title: 'Private vault · HD Status Saver',
+        loadComponent: () =>
+          import('./features/smart/smart-vault.page').then((m) => m.SmartVaultPage),
+      },
+      {
         path: 'smart/assistant',
         loadComponent: () =>
           import('./features/smart/smart-assistant.page').then((m) => m.SmartAssistantPage),
+      },
+      {
+        path: 'studio/merge',
+        title: 'Merge videos · HD Status Saver',
+        data: { mode: 'merge' },
+        loadComponent: () =>
+          import('./features/studio/video-studio/video-studio.page').then(
+            (m) => m.VideoStudioPage,
+          ),
+      },
+      {
+        path: 'studio/gif',
+        title: 'GIF creator · HD Status Saver',
+        data: { mode: 'gif' },
+        loadComponent: () =>
+          import('./features/studio/video-studio/video-studio.page').then(
+            (m) => m.VideoStudioPage,
+          ),
+      },
+      {
+        path: 'studio/convert',
+        title: 'Video converter · HD Status Saver',
+        data: { mode: 'convert' },
+        loadComponent: () =>
+          import('./features/studio/video-studio/video-studio.page').then(
+            (m) => m.VideoStudioPage,
+          ),
       },
       {
         path: 'settings',

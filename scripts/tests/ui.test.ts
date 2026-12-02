@@ -257,20 +257,24 @@ test('the native engine is chosen whenever the plugin is present', () => {
   );
 });
 
-test('unavailable tools are labelled, not dressed up as working', () => {
+test('every catalogue tool is implemented and routed (no coming-soon placeholders)', () => {
   const data = read('src/app/core/data/tools.data.ts');
-  const soon = data.match(/status: 'soon'/g) ?? [];
-  assert.ok(soon.length > 0, 'expected some tools to be honestly unavailable');
+  assert.doesNotMatch(data, /status: 'soon'/, 'no tool may be labelled coming-soon');
+  const ids = [...data.matchAll(/id: '(\w+)'/g)].map((match) => match[1]);
+  assert.ok(ids.length >= 23, 'the catalogue keeps all 23 tools');
+  const routes =
+    read('src/app/core/studio/tool-routes.ts') + read('src/app/core/smart/tool-routes.ts');
+  for (const id of ids) {
+    assert.match(routes, new RegExp(`^\\s*${id}:\\s*'`, 'm'), `tool ${id} resolves to a real route`);
+  }
   for (const page of [
     'src/app/features/tools/tool-detail.page.html',
     'src/app/features/create/create-studio.page.html',
+    'src/app/features/home/home.page.html',
   ]) {
-    assert.ok(/toolSoon/.test(read(page)), `${page} must show the unavailable label`);
+    assert.doesNotMatch(read(page), /toolSoon/, `${page} must not show a coming-soon label`);
   }
-  assert.ok(
-    !/status: 'soon'[\s\S]{0,200}?status: 'soon'/.test(data.replace(/status: 'soon'/g, '')),
-    'sanity: the status field is per-tool',
-  );
+  assert.doesNotMatch(read('src/app/features/studio/video-studio/video-studio.page.html'), /toolSoon/);
 });
 
 export function runUiTests(): string[] {

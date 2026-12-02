@@ -5,10 +5,14 @@ import type { DownloadRecordDto } from '../native/status-saver.types';
 import { NativeStudioEngine } from './native-studio.engine';
 import type {
   FrameCaptureRequest,
+  GifOutcome,
+  GifRequest,
   StudioCapabilities,
   StudioProgress,
   VideoEditRequest,
   VideoInfo,
+  VideoMergeOutcome,
+  VideoMergeRequest,
 } from './studio-types';
 import { WebStudioEngine } from './web-studio.engine';
 
@@ -38,7 +42,12 @@ export interface StudioEngine {
   trimVideo(request: VideoEditRequest & { url: string }): Promise<StudioExportOutcome>;
   compressVideo(request: VideoEditRequest & { url: string }): Promise<StudioExportOutcome>;
   muteVideo(request: VideoEditRequest & { url: string }): Promise<StudioExportOutcome>;
+  convertVideo(request: VideoEditRequest & { url: string }): Promise<StudioExportOutcome>;
   captureFrame(request: FrameCaptureRequest & { url: string }): Promise<StudioExportOutcome>;
+  mergeVideos(request: VideoMergeRequest): Promise<VideoMergeOutcome>;
+  /** Cooperative cancellation for a running native render (merge/GIF/transcode). */
+  cancelVideoWork(): Promise<void>;
+  createGif(request: GifRequest): Promise<GifOutcome>;
 
   /** Web only: recreates object URLs for previously exported creations after a reload. */
   hydrate(): Promise<void>;
