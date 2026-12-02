@@ -706,6 +706,20 @@ class VideoStudio(private val context: Context) {
         const val PRESET_SMALL = "small"
 
         private const val TEMP_FOLDER = "studio-video"
+
+        /* Merge bounds: at most 10 clips normalised to <=1280 px wide, 8 Mbit/s, 30 fps. */
+        const val MAX_MERGE_CLIPS = 10
+        private const val MAX_MERGE_WIDTH = 1280
+        private const val MERGE_BITRATE = 8_000_000
+
+        /* GIF bounds (mirrored in the web engine): <=90 frames, <=24 fps, <=960 px,
+         * and a total-pixel budget so the in-memory frame list cannot exhaust the heap. */
+        const val MAX_GIF_FRAMES = 90
+        private const val MAX_GIF_FPS = 24
+        private const val MAX_GIF_WIDTH = 960
+        private const val MAX_GIF_PIXELS = 24_000_000L
+
+        private const val FRAME_RATE = 30
         private const val SAMPLE_BUFFER_BYTES = 2 * 1024 * 1024
         private const val TIMEOUT_US = 10_000L
         private const val MIN_DURATION_US = 500_000L
