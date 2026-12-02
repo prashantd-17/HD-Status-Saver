@@ -97,7 +97,7 @@ dependencies {
     implementation project(':capacitor-cordova-android-plugins')
     // Advertising — compiled in, never initialised while AdsConfig.ENABLED is false.
     implementation("com.google.android.gms:play-services-ads:23.3.0")
-    implementation("com.google.android.ump:user-messaging-platform:3.0.1")
+    implementation("com.google.android.ump:user-messaging-platform:3.2.0")
     // App lock uses the platform BiometricPrompt (device credential fallback included).
     implementation("androidx.biometric:biometric:1.1.0")
 }

@@ -14,6 +14,7 @@ import android.util.Log
 import app.hdstatussaver.plugins.statussaver.db.DownloadRecord
 import app.hdstatussaver.plugins.statussaver.db.StatusSaverDb
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.util.UUID
 

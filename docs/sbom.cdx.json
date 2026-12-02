@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:50fe1228-5c15-403c-8f2a-c7c83d4eae2c",
+  "serialNumber": "urn:uuid:1d5580b5-6cc6-4df9-9e7c-22d403ae3e28",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T06:27:42.790Z",
+    "timestamp": "2026-12-02T06:37:52.689Z",
     "tools": [
       {
         "name": "hd-status-saver/scripts/sbom.mjs"
@@ -542,7 +542,7 @@
       "type": "library",
       "group": "android",
       "name": "com.google.android.ump:user-messaging-platform",
-      "version": "3.0.1",
+      "version": "3.2.0",
       "scope": "required",
       "licenses": [
         {

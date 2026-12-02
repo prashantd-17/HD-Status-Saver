@@ -163,7 +163,8 @@ class VideoStudio(private val context: Context) {
             extractor.setDataSource(context, source, null)
             val videoTrack = trackIndex(extractor, "video/")
                 ?: throw PluginFailure(ErrorCode.UNSUPPORTED_FORMAT, "No video track")
-            val audioTrack = if (mute) -1 else trackIndex(extractor, "audio/")
+            // -1 means "no audio track"; trackIndex() returns Int? for a missing one.
+            val audioTrack = if (mute) -1 else (trackIndex(extractor, "audio/") ?: -1)
 
             val videoFormat = extractor.getTrackFormat(videoTrack)
             val width = videoFormat.intOr(MediaFormat.KEY_WIDTH, 0)

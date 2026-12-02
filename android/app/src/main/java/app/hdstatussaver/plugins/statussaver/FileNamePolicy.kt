@@ -46,7 +46,7 @@ object FileNamePolicy {
      * First free name according to [isTaken]. Guaranteed to terminate: after
      * [maxAttempts] the current timestamp keeps the name unique.
      */
-    fun uniqueName(desiredName: String, isTaken: (String) -> Boolean, maxAttempts: Int = 999): String {
+    fun uniqueName(desiredName: String, maxAttempts: Int = 999, isTaken: (String) -> Boolean): String {
         val safe = sanitize(desiredName)
         if (!isTaken(safe)) return safe
         for (index in 1..maxAttempts) {

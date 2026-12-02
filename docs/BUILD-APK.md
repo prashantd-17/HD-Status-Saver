@@ -91,11 +91,17 @@ into the YAML. See `docs/RELEASE.md`.
 
 ---
 
-## Known unverified state
+## Verified state (2026-12-02)
 
-Nothing in this repository has ever been compiled by the machine that wrote it (no
-JDK/SDK available there). The first CI run is therefore the **first real compile** of the
-Kotlin plugin, and it is expected to surface whatever static review could not see — the
-security audit already found one build-breaking duplicate function with no compiler
-available. If the workflow fails, the failing step and its message are the thing to fix;
-that is a normal first-build outcome, not a regression introduced by the APK pipeline.
+`assembleDebug` now succeeds on CI and produces a signed 57.8 MB APK. Before that run the
+project had never been compiled, and the first compile found **six** defects that static
+review had missed — the duplicate `findDownload` from the audit plus: a non-existent UMP
+coordinate (`user-messaging-platform:3.0.1`; Google Maven has 3.0.0/3.1.0/3.2.0/4.0.0),
+`FileNamePolicy.uniqueName` called with a trailing lambda against an `Int` default, a UMP
+consent overload that does not exist, a missing `java.io.FileOutputStream` import,
+`JSArray.toList()` with uninferable type arguments, a nullable `Int` audio-track index and
+`adsState` calling a nullable controller. All fixed.
+
+Still unexercised: `assembleRelease` (R8 + resource shrinking) and anything that needs a
+device or emulator. A green workflow proves it compiles and links; it proves nothing about
+behaviour.
