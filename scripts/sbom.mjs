@@ -49,10 +49,6 @@ function gradleVersions() {
   const components = [
     { name: 'androidx.appcompat:appcompat', version: read('androidxAppCompatVersion', variables) },
     { name: 'androidx.core:core-splashscreen', version: read('coreSplashScreenVersion', variables) },
-    { name: 'androidx.biometric:biometric', version: read('biometric', build) },
-    { name: 'com.google.mlkit:text-recognition', version: read('text-recognition', build) },
-    { name: 'com.google.android.gms:play-services-ads', version: read('play-services-ads', build) },
-    { name: 'com.google.android.ump:user-messaging-platform', version: read('user-messaging-platform', build) },
     {
       name: 'org.jetbrains.kotlin:kotlin-stdlib',
       version:
@@ -60,6 +56,21 @@ function gradleVersions() {
         'unknown',
     },
   ];
+  const declared = [
+    ...build.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').matchAll(
+      /implementation\s*\(?\s*["']([a-zA-Z0-9_.-]+):([a-zA-Z0-9_.-]+)(?::([^"']+))?["']/g,
+    ),
+  ]
+    .map((match) => ({
+      name: `${match[1]}:${match[2]}`,
+      // Versions are often a Gradle variable ($androidxCoreVersion) resolved in variables.gradle.
+      version: match[3]?.startsWith('$')
+        ? read(match[3].slice(1), variables)
+        : (match[3] ?? 'unknown'),
+    }))
+    .filter((dependency) => !components.some((component) => component.name === dependency.name));
+  components.push(...declared);
+
   // Licences as published by the vendors. AndroidX and Kotlin are Apache-2.0; ML Kit and the
   // Google Play services libraries (ads, UMP) ship under Google's proprietary terms.
   const licenses = {

@@ -27,6 +27,9 @@ function test(name: string, run: () => void | Promise<void>): Promise<void> {
 }
 
 const RES = 'android/app/src/main/res';
+const MANIFEST = 'android/app/src/main/AndroidManifest.xml';
+const PLUGIN =
+  'android/app/src/main/java/app/hdstatussaver/plugins/statussaver/StatusSaverPlugin.kt';
 const BRAND = 'brand';
 const PUBLIC = 'public';
 
@@ -258,7 +261,7 @@ export async function runReleaseTests(): Promise<string[]> {
     assert.match(manifest, /android:maxSdkVersion="28"/, 'legacy write permission is capped');
   });
 
-  await test('advertising is compiled in and switched off on both sides', () => {
+  await test('advertising is not linked at all, and says so on both sides', () => {
     const ts = read('src/app/core/ads/ad-config.ts');
     for (const flag of [
       'enabled: false',
@@ -273,15 +276,22 @@ export async function runReleaseTests(): Promise<string[]> {
     assert.match(ts, /appId: ''/, 'no AdMob app id ships');
     assert.match(ts, /bannerUnits: \{ home: '', statuses: '', library: '', tools: '' \}/);
 
-    const kt = read('android/app/src/main/java/app/hdstatussaver/plugins/statussaver/AdsController.kt');
-    assert.match(kt, /const val ENABLED = false/);
-    assert.match(kt, /const val ANDROID_ENABLED = false/);
-    assert.match(kt, /const val APP_ID = ""/);
-    // The SDK is only ever touched once configured() passes; with ENABLED=false it never is.
-    const initializeCalls = [...kt.matchAll(/MobileAds\.initialize\(/g)].length;
-    assert.ok(initializeCalls <= 1, 'a single guarded MobileAds.initialize call');
-    assert.match(kt, /if \(!AdsConfig\.configured\(\)\)/);
-    assert.match(read('android/app/build.gradle'), /admobAppId: \(project\.findProperty\("admobAppId"\) \?: ""\)/);
+    // SEC-12: the SDK used to be linked behind a false flag, and its initialisation
+    // provider crashed the app on launch. It must not come back.
+    const gradle = read('android/app/build.gradle');
+    for (const coordinate of ['play-services-ads', 'user-messaging-platform']) {
+      assert.doesNotMatch(gradle, new RegExp(`implementation\\([^)]*${coordinate}`), `${coordinate} must not be a dependency`);
+    }
+    assert.equal(existsSync('android/app/src/main/java/app/hdstatussaver/plugins/statussaver/AdsController.kt'), false, 'AdsController is gone');
+    assert.doesNotMatch(read(MANIFEST), /com\.google\.android\.gms\.ads\.APPLICATION_ID/, 'no AdMob metadata');
+    assert.doesNotMatch(read(MANIFEST), /\$\{admobAppId\}/, 'no AdMob manifest placeholder');
+
+    // The bridge contract stays: the web layer still asks, and is told "disabled".
+    const plugin = read(PLUGIN);
+    for (const method of ['adsState', 'requestAdConsent', 'initializeAds', 'showAdBanner', 'hideAdBanner']) {
+      assert.match(plugin, new RegExp(`fun ${method}\\(call: PluginCall\\)`), `${method} must stay callable`);
+    }
+    assert.match(plugin, /put\("shown", false\)\.put\("reason", "disabled"\)/);
   });
 
   await test('no network client or analytics SDK in the shipped code', () => {

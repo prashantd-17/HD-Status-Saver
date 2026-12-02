@@ -13,11 +13,6 @@
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 
-        <!-- Advertising is disabled; this is the AdMob application id placeholder. -->
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="${admobAppId}" />
-
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation"
             android:name=".MainActivity"
@@ -46,6 +41,9 @@
 
     <!--
       Permissions — deliberately minimal.
+
+      There is no advertising SDK in the app (see docs/SECURITY-AUDIT.md SEC-12), so no
+      AdMob application id or metadata is declared at all.
 
       INTERNET: required by Capacitor's local WebView server (the app itself never calls a
       backend; all status processing is on-device).

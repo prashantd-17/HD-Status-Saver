@@ -100,13 +100,14 @@ adb logcat -s Capacitor:V Capacitor/Console:V AndroidRuntime:E
 
 - `minifyEnabled true` + `shrinkResources true` (R8) with `android/app/proguard-rules.pro`.
   Keep rules cover the Capacitor bridge, `@CapacitorPlugin`/`@PluginMethod` reflection, the
-  app plugin (`app.hdstatussaver.**`), the WebView JS interface, ML Kit models, the dormant
-  ads SDK, AndroidX biometric, and line numbers for readable crash logs.
+  app plugin (`app.hdstatussaver.**`), the WebView JS interface, ML Kit models, AndroidX
+  biometric, and line numbers for readable crash logs.
 - `debug` builds get `applicationIdSuffix ".debug"` and `versionNameSuffix "-debug"` so a
   test build can never overwrite a user's library.
-- Manifest: `allowBackup`, `supportsRtl`, `FileProvider` (`${applicationId}.fileprovider`,
-  cache + files paths only), AdMob `APPLICATION_ID` meta-data is a **placeholder**
-  (`${admobAppId}`, empty by default) — the SDK is never initialised, see §7.
+- Manifest: `allowBackup="false"` with cloud **and** device-transfer exclusion rules,
+  `supportsRtl`, `FileProvider` (`${applicationId}.fileprovider`, cache + files paths only),
+  `networkSecurityConfig` refusing cleartext, and **no advertising metadata at all** — the
+  SDK is not linked (§7).
 - Permissions: `INTERNET`, `POST_NOTIFICATIONS`, `USE_BIOMETRIC`, and
   `WRITE_EXTERNAL_STORAGE` capped at `maxSdkVersion=28`. No `MANAGE_EXTERNAL_STORAGE`, no
   media/storage broad reads, no contacts/SMS/location.
@@ -123,14 +124,21 @@ adb logcat -s Capacitor:V Capacitor/Console:V AndroidRuntime:E
 Bump `versionCode` on every upload (Play rejects duplicates) and keep the four values in
 step; `npm run verify` fails if the release gates drift (version, id, minify flags).
 
-## 7. Ads: compiled in, switched off
+## 7. Ads: not linked, and the web layer is told so
 
-`AdsConfig.ENABLED` (Kotlin) and `AD_CONFIG.enabled` (TypeScript) are `false`, the platform
-flags are `false`, `appId`/unit IDs are empty, and
-`isAdConfigurationActive()`/`AdsConfig.configured()` gate every SDK call — so
-`MobileAds.initialize`, consent requests and `AdView`s are unreachable in this build. No
-AdMob account is needed to build or run it. Do **not** set `-PadmobAppId=…` for a release
-until an AdMob account exists and the consent flow has been verified.
+There is **no advertising SDK in the app**. `play-services-ads` and
+`user-messaging-platform` are not dependencies, the AdMob `APPLICATION_ID` metadata is gone,
+and `proguard-rules.pro` no longer keeps any ads class.
+
+Reason: they were previously linked behind `AdsConfig.ENABLED = false` with an empty
+application id, which is *not* inert — the SDK's initialisation `ContentProvider` runs at
+process start and throws when the id is blank, so the app closed on launch (SEC-12). The
+native `adsState`/`requestAdConsent`/`initializeAds`/`showAdBanner`/`hideAdBanner` methods
+remain on the bridge and always answer "disabled", so the web layer needs no change;
+`AD_CONFIG` in TypeScript keeps its flags false.
+
+Re-introducing ads means adding the SDK back **with a real AdMob account and app id**, and
+re-verifying the crash path above on a device. Do not flip a flag and ship.
 
 ## 8. Web release
 

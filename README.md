@@ -23,9 +23,11 @@ PWA icons ([`docs/BRAND.md`](docs/BRAND.md)).
 - **Phase 5 — product completion & monetization infrastructure (merged).** One typed
   preference record with a dedicated settings screen, storage manager, SQLite-backed
   collections, Recently Deleted, download history, notifications, optional biometric app
-  lock, onboarding, help centre with 14 FAQ topics, privacy/terms screens, and an AdMob
-  architecture that ships **fully disabled** (banner only, four placements, no ids, no SDK
-  initialisation). See [`docs/PHASE-5-REPORT.md`](docs/PHASE-5-REPORT.md).
+  lock, onboarding, help centre with 14 FAQ topics, privacy/terms screens. Advertising was
+  designed in Phase 5 and **removed** in the post-audit fix (the SDK's initialisation
+  provider crashed the app on launch without an AdMob id); the bridge still answers
+  "disabled". See [`docs/PHASE-5-REPORT.md`](docs/PHASE-5-REPORT.md) and
+  [`docs/SECURITY-AUDIT.md`](docs/SECURITY-AUDIT.md) SEC-12.
 - **Phase 7 — security audit and hardening (this phase).** A 30-category security review of the
   whole stack with 11 findings fixed: native URI authorisation for every file the bridge
   touches (`MediaUriGuard`), backup/device-transfer exclusion, an explicit no-cleartext

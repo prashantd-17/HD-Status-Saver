@@ -1,18 +1,18 @@
 name: Android APK
 
-# Builds an installable APK on a GitHub runner, because the repository's normal
-# development environment has no JDK/Android SDK (and cannot reach the hosts a build
-# needs). Two triggers:
+# Builds installable APKs on a GitHub runner, because the repository's development
+# environment has no JDK/Android SDK (and cannot reach the hosts a build needs).
 #
-#   * a `v*` tag — builds and attaches the APK to that GitHub Release, which gives a
-#     direct download link to open on the phone;
-#   * manually (Actions → "Android APK" → Run workflow) — builds the artefact only.
+#   * a `v*` tag — builds a signed *release* APK and a *debug* APK, then attaches both to
+#     that GitHub Release, which gives a direct download link to open on the phone;
+#   * manually (Actions → "Android APK" → Run workflow) — builds the artefacts only.
 #     Workflow dispatch requires this file on the default branch.
 #
-# The APK is a *debug* build: signed with the runner's throwaway debug key, so it
-# installs on any device, and its applicationId carries a `.debug` suffix so it can
-# never overwrite a real user's library. A signed release needs the keystore, which
-# never lives in this repository — see docs/BUILD-APK.md.
+# Release signing: there is no keystore in this repository and there never will be one in
+# the clear. The workflow generates a throwaway keystore per run, so the release APK is
+# minified (R8), non-debuggable and installable — but it cannot be updated over a build
+# signed with a different key, and it is not the Play upload key. For a publishable build
+# see docs/BUILD-APK.md §3 and docs/RELEASE.md.
 #
 # Every action is pinned to a commit SHA: this repository's supply-chain policy
 # (docs/SECURITY-AUDIT.md §7) does not accept mutable action tags.
@@ -35,9 +35,9 @@ env:
 
 jobs:
   apk:
-    name: Assemble debug APK
+    name: Build APKs
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       # Pinned: actions/checkout@v6, actions/setup-node@v6, actions/setup-java@v5,
       # actions/upload-artifact@v7
@@ -57,8 +57,7 @@ jobs:
           java-version: '21'
 
       # The ubuntu runner image ships the Android SDK with platform 35 and build-tools 35,
-      # so only verify it (and top it up if the image ever moves on). A third-party
-      # setup-android action is deliberately not used — fewer actions, fewer moving parts.
+      # so only verify it (and top it up if the image ever moves on).
       - name: Android SDK
         run: |
           set -euo pipefail
@@ -95,44 +94,74 @@ jobs:
       - name: Sync Capacitor into the Android project
         run: bash scripts/ci/step.sh cap-sync -- npx cap sync android
 
+      - name: Ephemeral release keystore
+        working-directory: android
+        run: |
+          set -euo pipefail
+          PASS="$(openssl rand -hex 24)"
+          KS="${RUNNER_TEMP}/ci-release.jks"
+          keytool -genkeypair -v -keystore "$KS" -alias ci -keyalg RSA -keysize 2048 \
+            -validity 3650 -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=HD Status Saver (CI test build), O=not-for-distribution, C=IN" \
+            > /dev/null 2>&1
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=ci\nkeyPassword=%s\n' \
+            "$KS" "$PASS" "$PASS" > keystore.properties
+          echo "::notice::Release APK signed with a throwaway CI keystore - sideload/testing only, not the Play upload key."
+
       - name: Assemble debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          bash ../scripts/ci/step.sh gradle-assemble -- ./gradlew --no-daemon --stacktrace assembleDebug
+          bash ../scripts/ci/step.sh gradle-debug -- ./gradlew --no-daemon --stacktrace assembleDebug
 
-      - name: Verify the artefact
+      - name: Assemble signed release APK (R8 + resource shrinking)
+        working-directory: android
+        run: bash ../scripts/ci/step.sh gradle-release -- ./gradlew --no-daemon --stacktrace assembleRelease
+
+      - name: Verify the artefacts
         run: |
           set -euo pipefail
-          APK=$(find android/app/build/outputs/apk/debug -name '*.apk' | head -1)
-          test -n "$APK" || { echo "::error::No APK was produced"; exit 1; }
-          echo "APK=$APK" >> "$GITHUB_ENV"
-          ls -lh "$APK"
+          DEBUG_APK=$(find android/app/build/outputs/apk/debug -name '*.apk' | head -1)
+          RELEASE_APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          test -n "$DEBUG_APK" || { echo "::error::No debug APK"; exit 1; }
+          test -n "$RELEASE_APK" || { echo "::error::No release APK"; exit 1; }
+          echo "DEBUG_APK=$DEBUG_APK" >> "$GITHUB_ENV"
+          echo "RELEASE_APK=$RELEASE_APK" >> "$GITHUB_ENV"
+          ls -lh "$DEBUG_APK" "$RELEASE_APK"
 
           apksigner=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
-          echo "--- signature ---"
-          "$apksigner" verify --print-certs "$APK" | head -n 20
-
           aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -1)
-          echo "--- manifest ---"
-          "$aapt2" dump badging "$APK" \
-            | grep -E "^(package|application-label|sdkVersion|targetSdkVersion|uses-permission)" || true
+          for apk in "$RELEASE_APK" "$DEBUG_APK"; do
+            echo "--- signature: $apk"
+            "$apksigner" verify --print-certs "$apk" | head -n 6 || { echo "::error::$apk is not signed"; exit 1; }
+            echo "--- manifest: $apk"
+            "$aapt2" dump badging "$apk" \
+              | grep -E "^(package|application-label|sdkVersion|targetSdkVersion|uses-permission)" || true
+            echo "--- debugging flag: $apk"
+            if "$aapt2" dump xmltree "$apk" --file AndroidManifest.xml 2>/dev/null | grep -q 'debuggable'; then
+              echo "::warning::$apk declares debuggable"
+            fi
+          done
 
-      - name: Name the artefact
+      - name: Name the artefacts
         run: |
           set -euo pipefail
-          OUT="hd-status-saver-${GITHUB_SHA::7}-debug.apk"
-          cp "$APK" "$OUT"
-          echo "APK_OUT=$OUT" >> "$GITHUB_ENV"
-          sha256sum "$OUT" | tee "$OUT.sha256"
+          CP_DEBUG="hd-status-saver-${GITHUB_SHA::7}-debug.apk"
+          CP_RELEASE="hd-status-saver-${GITHUB_SHA::7}-release.apk"
+          cp "$DEBUG_APK" "$CP_DEBUG"
+          cp "$RELEASE_APK" "$CP_RELEASE"
+          echo "APK_DEBUG=$CP_DEBUG" >> "$GITHUB_ENV"
+          echo "APK_RELEASE=$CP_RELEASE" >> "$GITHUB_ENV"
+          sha256sum "$CP_DEBUG" "$CP_RELEASE" | tee SHA256SUMS.txt
 
-      - name: Upload APK artefact
+      - name: Upload APK artefacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: hd-status-saver-debug-apk
+          name: hd-status-saver-apks
           path: |
-            ${{ env.APK_OUT }}
-            ${{ env.APK_OUT }}.sha256
+            ${{ env.APK_DEBUG }}
+            ${{ env.APK_RELEASE }}
+            SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -143,10 +172,19 @@ jobs:
         run: |
           set -euo pipefail
           TAG="$GITHUB_REF_NAME"
+          NOTES=$(cat <<'TEXT'
+          Install-on-device builds.
+
+          * `-release.apk` — minified (R8), non-debuggable, signed with a throwaway CI keystore. This is the build to judge as a product. It installs as `app.hdstatussaver`.
+          * `-debug.apk` — fallback if the release build misbehaves. Installs as `app.hdstatussaver.debug`, alongside the release build, and never shares its data.
+
+          Neither key is the Play upload key, so updates over an existing install may require uninstalling first. If the app closes on launch, reopen it once: it now shows the previous crash with a Share button (docs/BUILD-APK.md).
+          TEXT
+          )
           if ! gh release view "$TAG" > /dev/null 2>&1; then
-            gh release create "$TAG" --title "HD Status Saver $TAG" \
-              --notes "Install-on-device preview build from ${GITHUB_SHA}. Debug APK: applicationId app.hdstatussaver.debug, signed with a throwaway debug key, installs next to a release build. See docs/BUILD-APK.md." \
-              --prerelease
+            gh release create "$TAG" --title "HD Status Saver $TAG" --notes "$NOTES" --prerelease
+          else
+            gh release edit "$TAG" --notes "$NOTES"
           fi
-          gh release upload "$TAG" "$APK_OUT" "$APK_OUT.sha256" --clobber
+          gh release upload "$TAG" "$APK_RELEASE" "$APK_DEBUG" SHA256SUMS.txt --clobber
           gh release view "$TAG" --json url --jq .url

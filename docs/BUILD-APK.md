@@ -7,13 +7,22 @@ Android SDK 35 + Gradle) to produce an `.apk`. Three paths, in order of convenie
 
 ## 1. GitHub Actions (no local setup)
 
-`.github/workflows/android-apk.yml` builds an installable **debug** APK on GitHub's runners.
+`.github/workflows/android-apk.yml` builds **two** installable APKs on GitHub's runners:
+
+| Artefact | What it is | Installs as |
+| --- | --- | --- |
+| `hd-status-saver-<sha>-release.apk` | R8-minified, resource-shrunk, **non-debuggable**, signed with a throwaway keystore generated per run. This is the build to judge as a product. | `app.hdstatussaver` |
+| `hd-status-saver-<sha>-debug.apk` | Unminified fallback, signed with the runner's debug key. | `app.hdstatussaver.debug` |
+
+They coexist: different application ids, separate data, and the debug build can never touch
+a release library. Neither key is the Play upload key, so a build cannot update over one
+signed with a different key — uninstall first if the signature changed.
 
 1. **Actions → "Android APK" → Run workflow** (branch: `main` or the branch you want).
 2. Wait ~10–15 minutes for the first run (Gradle and the Android dependencies are
    downloaded once; later runs are cached).
-3. Open the finished run → **Artifacts → `hd-status-saver-debug-apk`** → download the zip,
-   unzip it, and you have `hd-status-saver-<sha>-debug.apk` plus its SHA-256.
+3. Open the finished run → **Artifacts → `hd-status-saver-apks`** → download the zip, unzip
+   it, and you have both APKs plus `SHA256SUMS.txt`.
 
 Pushing a `v*` tag also attaches the APK to that GitHub Release, which gives you a
 direct link to open on the phone: `Releases → v… → Assets → *.apk`.
@@ -25,15 +34,26 @@ direct link to open on the phone: `Releases → v… → Assets → *.apk`.
 2. Chrome will warn about installing from an unknown source — that is expected for a
    build that is not from Play. Allow *Install unknown apps* for the app you are
    installing from.
-3. The debug build installs as **`app.hdstatussaver.debug`** with a `.debug` version
-   suffix, so it sits next to any release build and can never overwrite a real library.
-   Its icon label is the same; the settings footer shows the version, which ends in
-   `-debug`.
-4. It is signed with a throwaway debug key generated on the runner, so nothing secret
-   is involved — but that also means it cannot be updated in place by a release build
-   later (uninstall and reinstall for that, after exporting anything you want to keep).
+3. The release build installs as **`app.hdstatussaver`**; the debug build as
+   **`app.hdstatussaver.debug`** with a `.debug` version suffix, so it can never overwrite
+   a real library.
+4. Both are signed with throwaway keys generated on the runner, so nothing secret is
+   involved — but that also means they cannot be updated in place by a build signed with a
+   different key (uninstall and reinstall for that, after exporting anything you want to
+   keep).
 
-`adb install -r hd-status-saver-<sha>-debug.apk` works too, if you have `adb`.
+`adb install -r hd-status-saver-<sha>-release.apk` works too, if you have `adb`.
+
+### If the app closes immediately after opening
+
+It now tells you why. `MainActivity` installs an uncaught-exception handler that writes the
+trace (with Android version, manufacturer and model) to app-private storage, and on the next
+launch shows it in a dialog with a **Share** button — so a device-only tester can send the
+reason without a PC or `adb logcat`. The report never leaves the device unless you share it.
+
+That mechanism exists because of a real failure: the first APK built here closed on launch
+because the advertising SDK — linked in but "disabled" — initialises itself before any of our
+code runs and throws when the AdMob id is blank (`SEC-12`). The SDK is now removed.
 
 ### What the workflow checks before it uploads
 
@@ -93,7 +113,7 @@ into the YAML. See `docs/RELEASE.md`.
 
 ## Verified state (2026-12-02)
 
-`assembleDebug` now succeeds on CI and produces a signed 57.8 MB APK. Before that run the
+`assembleDebug` **and** `assembleRelease` succeed on CI and produce signed APKs. Before that run the
 project had never been compiled, and the first compile found **six** defects that static
 review had missed — the duplicate `findDownload` from the audit plus: a non-existent UMP
 coordinate (`user-messaging-platform:3.0.1`; Google Maven has 3.0.0/3.1.0/3.2.0/4.0.0),

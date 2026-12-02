@@ -36,11 +36,7 @@
 -keep class com.google.android.gms.internal.mlkit_** { *; }
 -dontwarn com.google.mlkit.**
 
-# Advertising SDK: compiled in but never initialised while AdsConfig.ENABLED is false.
-# The keep rules exist so the switch can be flipped without a second R8 surprise.
--keep class com.google.android.gms.ads.** { *; }
--keep class com.google.android.ump.** { *; }
--dontwarn com.google.android.gms.**
+# No advertising SDK is linked (SEC-12), so it needs no keep rules.
 
 # AndroidX biometric prompt.
 -keep class androidx.biometric.** { *; }

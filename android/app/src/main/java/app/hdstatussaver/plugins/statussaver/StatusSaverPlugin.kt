@@ -1328,73 +1328,47 @@ class StatusSaverPlugin : Plugin() {
         if (!started) call.resolve(JSObject().put("unlocked", false))
     }
 
-    /* ── Phase 5: advertising (compiled in, switched off) ───────────────── */
+    /* ── Advertising: not linked, always answers "disabled" ────────────── */
+
+    // The Google Mobile Ads SDK used to be compiled in behind `AdsConfig.ENABLED = false`
+    // with an empty AdMob application id. That is not inert: the SDK ships a ContentProvider
+    // that runs before anything else in the process and throws when the id is blank, so the
+    // app closed the instant it was opened (first device test, 2026-12-02). The dependency is
+    // gone; these methods keep the bridge contract and answer "disabled" without touching a
+    // network or a third-party SDK. See docs/SECURITY-AUDIT.md SEC-12.
 
     @PluginMethod
     fun adsState(call: PluginCall) {
-        // Ads are permanently disabled, so no controller is created; report that state
-        // explicitly instead of resolving a nullable call.
-        val state = adsController()?.state() ?: mapOf(
-            "enabled" to false,
-            "configured" to false,
-            "initialised" to false,
-            "consentRequired" to false,
-            "consentObtained" to false,
+        call.resolve(
+            JSObject()
+                .put("enabled", false)
+                .put("configured", false)
+                .put("initialised", false)
+                .put("consentRequired", false)
+                .put("consentObtained", false),
         )
-        val result = JSObject()
-        state.forEach { (key, value) -> result.put(key, value) }
-        call.resolve(result)
     }
 
     @PluginMethod
     fun requestAdConsent(call: PluginCall) {
-        val controller = adsController()
-        if (controller == null) {
-            call.resolve(
-                JSObject().put("required", false).put("obtained", false).put("supported", false),
-            )
-            return
-        }
-        controller.requestConsent { required, obtained, supported ->
-            call.resolve(
-                JSObject().put("required", required).put("obtained", obtained).put("supported", supported),
-            )
-        }
+        call.resolve(
+            JSObject().put("required", false).put("obtained", false).put("supported", false),
+        )
     }
 
     @PluginMethod
     fun initializeAds(call: PluginCall) {
-        val controller = adsController()
-        if (controller == null) {
-            call.resolve(JSObject().put("initialized", false))
-            return
-        }
-        controller.initialize { initialized -> call.resolve(JSObject().put("initialized", initialized)) }
+        call.resolve(JSObject().put("initialized", false))
     }
 
     @PluginMethod
     fun showAdBanner(call: PluginCall) {
-        val placement = call.getString("placement")
-        val unitId = call.getString("unitId")
-        val controller = adsController()
-        if (controller == null || placement.isNullOrBlank() || unitId.isNullOrBlank()) {
-            call.resolve(JSObject().put("shown", false).put("reason", "disabled"))
-            return
-        }
-        val shown = controller.showBanner(placement, unitId)
-        call.resolve(JSObject().put("shown", shown).put("reason", if (shown) "shown" else "unavailable"))
+        call.resolve(JSObject().put("shown", false).put("reason", "disabled"))
     }
 
     @PluginMethod
     fun hideAdBanner(call: PluginCall) {
-        adsController()?.hideBanner()
         call.resolve(JSObject().put("hidden", true))
-    }
-
-    private fun adsController(): AdsController? {
-        val host = activity ?: return null
-        if (adsControllerInstance == null) adsControllerInstance = AdsController(host)
-        return adsControllerInstance
     }
 
     private fun notificationStateObject(): JSObject = JSObject()
@@ -1543,8 +1517,8 @@ class StatusSaverPlugin : Plugin() {
         const val LEGACY_STORAGE_ALIAS = "storageLegacy"
         const val NOTIFICATIONS_ALIAS = "notifications"
         private const val DEFAULT_TRASH_DAYS = 7
-        @Volatile
-        private var adsControllerInstance: AdsController? = null
+        // Upper bounds on work a single call may queue (Phase 7). @Volatile belonged to the
+        // removed ads controller and would be meaningless - and illegal - on a const.
         private const val MAX_BATCH_DOWNLOADS = 50
         private const val MAX_SHARE_ITEMS = 20
         private const val CREATION_VIDEO = "edited-video"
