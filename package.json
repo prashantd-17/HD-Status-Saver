@@ -15,7 +15,8 @@
     "test": "node scripts/test.mjs",
     "smoke": "node scripts/smoke.mjs",
     "sbom": "node scripts/sbom.mjs",
-    "security": "node scripts/test.mjs"
+    "security": "node scripts/test.mjs",
+    "doctor": "node scripts/doctor.mjs"
   },
   "prettier": {
     "printWidth": 100,
