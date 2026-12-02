@@ -261,7 +261,7 @@ export async function runReleaseTests(): Promise<string[]> {
     assert.match(manifest, /android:maxSdkVersion="28"/, 'legacy write permission is capped');
   });
 
-  await test('advertising is not linked at all, and says so on both sides', () => {
+  await test('advertising is compiled in, switched off, and cannot self-initialise', () => {
     const ts = read('src/app/core/ads/ad-config.ts');
     for (const flag of [
       'enabled: false',
@@ -276,22 +276,36 @@ export async function runReleaseTests(): Promise<string[]> {
     assert.match(ts, /appId: ''/, 'no AdMob app id ships');
     assert.match(ts, /bannerUnits: \{ home: '', statuses: '', library: '', tools: '' \}/);
 
-    // SEC-12: the SDK used to be linked behind a false flag, and its initialisation
-    // provider crashed the app on launch. It must not come back.
-    const gradle = read('android/app/build.gradle');
-    for (const coordinate of ['play-services-ads', 'user-messaging-platform']) {
-      assert.doesNotMatch(gradle, new RegExp(`implementation\\([^)]*${coordinate}`), `${coordinate} must not be a dependency`);
+    const controller = read(
+      'android/app/src/main/java/app/hdstatussaver/plugins/statussaver/AdsController.kt',
+    );
+    for (const flag of [
+      'const val ENABLED = false',
+      'const val ANDROID_ENABLED = false',
+      'const val APP_ID = ""',
+    ]) {
+      assert.ok(controller.includes(flag), `AdsConfig must keep ${flag}`);
     }
-    assert.equal(existsSync('android/app/src/main/java/app/hdstatussaver/plugins/statussaver/AdsController.kt'), false, 'AdsController is gone');
-    assert.doesNotMatch(read(MANIFEST), /com\.google\.android\.gms\.ads\.APPLICATION_ID/, 'no AdMob metadata');
-    assert.doesNotMatch(read(MANIFEST), /\$\{admobAppId\}/, 'no AdMob manifest placeholder');
+    // One initialisation call, and only behind the configured() + canRequestAds() guards.
+    assert.equal([...controller.matchAll(/MobileAds\.initialize\(/g)].length, 1, 'one initialisation call');
+    assert.ok(controller.indexOf('if (!AdsConfig.configured())') < controller.indexOf('MobileAds.initialize('), 'initialisation is guarded');
+    assert.match(controller, /if \(!information\.canRequestAds\(\) \|\| !consentObtained\)/, 'initialisation waits for consent');
+    // The correct 3.x UMP order: request info first, then the form, then canRequestAds().
+    assert.match(controller, /requestConsentInfoUpdate\(/);
+    assert.match(controller, /loadAndShowConsentFormIfRequired\(activity\)/);
+    assert.doesNotMatch(controller, /loadAndShowConsentFormIfRequired\([^)]*params/, 'params do not go into the form call');
+    // Banner sizing uses the supported API, and gravity goes on the LayoutParams.
+    assert.match(controller, /getCurrentOrientationAnchoredAdaptiveBannerAdSize\(/);
+    assert.match(controller, /FrameLayout\.LayoutParams\([\s\S]{0,120}gravity = Gravity\.BOTTOM/);
 
-    // The bridge contract stays: the web layer still asks, and is told "disabled".
-    const plugin = read(PLUGIN);
-    for (const method of ['adsState', 'requestAdConsent', 'initializeAds', 'showAdBanner', 'hideAdBanner']) {
-      assert.match(plugin, new RegExp(`fun ${method}\\(call: PluginCall\\)`), `${method} must stay callable`);
-    }
-    assert.match(plugin, /put\("shown", false\)\.put\("reason", "disabled"\)/);
+    // SEC-12: the SDK must not be able to initialise itself before our code runs.
+    const manifest = read(MANIFEST);
+    assert.match(
+      manifest,
+      /<provider[\s\S]*?MobileAdsInitProvider[\s\S]*?tools:node="remove"/,
+      'the ads init provider is stripped from the merged manifest',
+    );
+    assert.match(manifest, /xmlns:tools="http:\/\/schemas\.android\.com\/tools"/, 'tools namespace declared');
   });
 
   await test('no network client or analytics SDK in the shipped code', () => {

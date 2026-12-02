@@ -93,9 +93,12 @@ class DownloadEngine(
     private fun saveThroughMediaStore(request: Request, sourceUri: Uri, expectedSize: Long): Outcome {
         val mimeType = MediaClassifier.mimeTypeOf(request.fileName, request.mimeType)
         val folder = relativePathWithSlash(request.mediaType)
-        val displayName = FileNamePolicy.uniqueName(FileNamePolicy.sanitize(request.fileName)) { candidate ->
-            mediaStoreHasFile(folder, candidate)
-        }
+        // isTaken goes in as the *second argument*: it is not the last parameter of
+        // uniqueName(), so a trailing lambda would bind to maxAttempts instead.
+        val displayName = FileNamePolicy.uniqueName(
+            FileNamePolicy.sanitize(request.fileName),
+            { candidate -> mediaStoreHasFile(folder, candidate) },
+        )
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
@@ -142,9 +145,10 @@ class DownloadEngine(
         if (!folder.exists() && !folder.mkdirs()) {
             throw PluginFailure(ErrorCode.WRITE_FAILED, "Could not create ${folder.absolutePath}")
         }
-        val displayName = FileNamePolicy.uniqueName(FileNamePolicy.sanitize(request.fileName)) { candidate ->
-            File(folder, candidate).exists()
-        }
+        val displayName = FileNamePolicy.uniqueName(
+            FileNamePolicy.sanitize(request.fileName),
+            { candidate -> File(folder, candidate).exists() },
+        )
         val target = File(folder, displayName)
         val copied = try {
             FileOutputStream(target).use { output ->

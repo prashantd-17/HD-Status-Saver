@@ -163,8 +163,9 @@ class VideoStudio(private val context: Context) {
             extractor.setDataSource(context, source, null)
             val videoTrack = trackIndex(extractor, "video/")
                 ?: throw PluginFailure(ErrorCode.UNSUPPORTED_FORMAT, "No video track")
-            // -1 means "no audio track"; trackIndex() returns Int? for a missing one.
-            val audioTrack = if (mute) -1 else (trackIndex(extractor, "audio/") ?: -1)
+            // -1 means "no audio track at all". Muting must not select or mux one, and a
+            // source without audio continues as video-only instead of failing.
+            val audioTrackIndex: Int = if (mute) -1 else (trackIndex(extractor, "audio/") ?: -1)
 
             val videoFormat = extractor.getTrackFormat(videoTrack)
             val width = videoFormat.intOr(MediaFormat.KEY_WIDTH, 0)
@@ -174,10 +175,10 @@ class VideoStudio(private val context: Context) {
             val trackMap = HashMap<Int, Int>()
             extractor.selectTrack(videoTrack)
             trackMap[videoTrack] = muxer.addTrack(videoFormat)
-            if (audioTrack >= 0) {
-                val audioFormat = extractor.getTrackFormat(audioTrack)
-                extractor.selectTrack(audioTrack)
-                trackMap[audioTrack] = muxer.addTrack(audioFormat)
+            if (audioTrackIndex >= 0) {
+                val audioFormat = extractor.getTrackFormat(audioTrackIndex)
+                extractor.selectTrack(audioTrackIndex)
+                trackMap[audioTrackIndex] = muxer.addTrack(audioFormat)
             }
             muxer.start()
 

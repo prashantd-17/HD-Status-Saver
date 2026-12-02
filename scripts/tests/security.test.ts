@@ -51,18 +51,25 @@ export async function runSecurityTests(): Promise<string[]> {
     assert.match(manifest, /android:networkSecurityConfig="@xml\/network_security_config"/);
     assert.match(manifest, /android:usesCleartextTraffic="false"/);
 
-    const provider = /<provider[\s\S]*?<\/provider>/.exec(manifest)?.[0] ?? '';
+    // Anchor on the FileProvider by name: the manifest also declares a stripped ads provider
+    // (SEC-12), and a lazy `<provider ... </provider>` span would read across both.
+    const provider =
+      /<provider\b[^>]*androidx\.core\.content\.FileProvider[\s\S]*?<\/provider>/.exec(manifest)?.[0] ?? '';
+    assert.ok(provider.length > 0, 'FileProvider is declared');
     assert.match(provider, /android:exported="false"/, 'FileProvider must not be exported');
     assert.match(provider, /android:grantUriPermissions="true"/);
     assert.match(provider, /@xml\/file_paths/);
     assert.doesNotMatch(provider, /android:permission="android\.permission\.NONE"/);
 
-    // Only the launcher activity is exported, and it exposes no deep link surface.
-    const exported = [...manifest.matchAll(/<(activity|service|receiver|provider)[\s\S]*?android:exported="(true|false)"/g)];
-    const windable = exported.filter(
-      (match) => match[1] === 'provider' && match[2] === 'true',
+    // Only the launcher activity is exported, and it exposes no deep link surface. Scan single
+    // tags, not spans: a self-closing <provider/> must not inherit the next tag's attributes.
+    const tags = [...manifest.matchAll(/<(activity|service|receiver|provider)\b[^>]*>/g)].map(
+      (match) => match[0],
     );
-    assert.equal(windable.length, 0, 'no exported provider');
+    const windable = tags.filter(
+      (tag) => /^<(provider|service|receiver)\b/.test(tag) && /android:exported="true"/.test(tag),
+    );
+    assert.equal(windable.length, 0, 'no exported provider, service or receiver');
     assert.doesNotMatch(manifest, /<service|<receiver/, 'no services or receivers are declared');
     assert.doesNotMatch(manifest, /android:scheme=/, 'no custom URL scheme');
     assert.doesNotMatch(manifest, /BROWSABLE/, 'no browsable deep link');
@@ -280,20 +287,21 @@ export async function runSecurityTests(): Promise<string[]> {
 
   await test('ads remain unreachable and no tracking SDK is linked', () => {
     const gradle = read('android/app/build.gradle');
-    // SEC-12: presence behind a false flag is not "disabled" - the SDK's initialisation
-    // provider ran at process start and crashed the app. Absence is the control now.
-    assert.doesNotMatch(
-      gradle,
-      /implementation\(?["']com\.google\.android\.(gms:play-services-ads|ump)/,
-      'an advertising SDK is linked',
+    const controller = read(`${KOTLIN}/AdsController.kt`);
+    // SEC-12: linked is fine; *running without being asked* is not. The SDK's init provider is
+    // a ContentProvider, so it executes before Application.onCreate unless it is removed.
+    assert.match(
+      read(MANIFEST),
+      /<provider[\s\S]*?MobileAdsInitProvider[\s\S]*?tools:node="remove"/,
+      'the ads init provider must be stripped from the manifest',
     );
-    assert.doesNotMatch(read(MANIFEST), /gms\.ads\.APPLICATION_ID/, 'AdMob metadata is declared');
-    assert.equal(
-      existsSync(`${KOTLIN}/AdsController.kt`),
-      false,
-      'AdsController must not exist: ads are not linked at all',
-    );
-    assert.match(read(`${KOTLIN}/StatusSaverPlugin.kt`), /put\("reason", "disabled"\)/);
+    assert.match(controller, /const val ENABLED = false/);
+    assert.match(controller, /const val ANDROID_ENABLED = false/);
+    assert.match(controller, /fun configured\(\): Boolean = ENABLED/);
+    // Every SDK entry point sits behind the configured() gate.
+    const gates = [...controller.matchAll(/!AdsConfig\.configured\(\)/g)].length;
+    assert.ok(gates >= 3, `every ads entry point is gated (found ${gates})`);
+    assert.doesNotMatch(controller, /AdView\(activity\)[\s\S]{0,80}loadAd/, 'no ad request without a banner flow');
     for (const sdk of ['firebase', 'crashlytics', 'appsflyer', 'amplitude', 'segment', 'sentry']) {
       assert.doesNotMatch(gradle.toLowerCase(), new RegExp(sdk), `${sdk} linked`);
     }

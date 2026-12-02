@@ -79,6 +79,9 @@ class StatusSaverPlugin : Plugin() {
     }
     private val activeProgress = ConcurrentHashMap<String, Int>()
 
+    @Volatile
+    private var adsControllerInstance: AdsController? = null
+
     /** Retained only for the duration of a permission round-trip (main thread only). */
     private var pendingAfterPermission: (() -> Unit)? = null
 
@@ -1092,10 +1095,12 @@ class StatusSaverPlugin : Plugin() {
             call.rejectWith(PluginFailure(ErrorCode.INVALID_ARGUMENT, "Collection id and name are required"))
             return
         }
-        // JSArray.hasNext()/toList() is generic and gives the compiler nothing to infer;
-        // index it the way the rest of this plugin does.
-        val itemIds = call.getArray("itemIds")?.let { array ->
-            (0 until array.length()).mapNotNull { index -> array.opt(index)?.toString() }
+        // JSArray.toList() is generic (K/E/T) and leaves inference to the call site, which is
+        // what broke here. Index it, keep only real strings, and say the element type out loud.
+        val itemIds: List<String> = call.getArray("itemIds")?.let { array ->
+            (0 until array.length())
+                .mapNotNull { index -> array.opt(index) as? String }
+                .filter { it.isNotBlank() }
         } ?: emptyList()
         io.execute {
             try {
@@ -1328,48 +1333,80 @@ class StatusSaverPlugin : Plugin() {
         if (!started) call.resolve(JSObject().put("unlocked", false))
     }
 
-    /* ── Advertising: not linked, always answers "disabled" ────────────── */
+    /* ── Advertising: compiled in, switched off ────────────────────────── */
 
-    // The Google Mobile Ads SDK used to be compiled in behind `AdsConfig.ENABLED = false`
-    // with an empty AdMob application id. That is not inert: the SDK ships a ContentProvider
-    // that runs before anything else in the process and throws when the id is blank, so the
-    // app closed the instant it was opened (first device test, 2026-12-02). The dependency is
-    // gone; these methods keep the bridge contract and answer "disabled" without touching a
-    // network or a third-party SDK. See docs/SECURITY-AUDIT.md SEC-12.
+    // The controller is created lazily and may legitimately be absent (no activity attached).
+    // Every entry point below handles that case and answers with the disabled contract the web
+    // layer already understands, instead of throwing or force-unwrapping.
+    // See docs/SECURITY-AUDIT.md SEC-12 for why no ad code runs at startup.
 
     @PluginMethod
     fun adsState(call: PluginCall) {
-        call.resolve(
-            JSObject()
-                .put("enabled", false)
-                .put("configured", false)
-                .put("initialised", false)
-                .put("consentRequired", false)
-                .put("consentObtained", false),
-        )
+        val state = adsController()?.state() ?: disabledAdsState()
+        val result = JSObject()
+        state.forEach { (key, value) -> result.put(key, value) }
+        call.resolve(result)
     }
 
     @PluginMethod
     fun requestAdConsent(call: PluginCall) {
-        call.resolve(
-            JSObject().put("required", false).put("obtained", false).put("supported", false),
-        )
+        val controller = adsController()
+        if (controller == null) {
+            call.resolve(disabledConsentOutcome())
+            return
+        }
+        controller.requestConsent { required, obtained, supported ->
+            call.resolve(
+                JSObject().put("required", required).put("obtained", obtained).put("supported", supported),
+            )
+        }
     }
 
     @PluginMethod
     fun initializeAds(call: PluginCall) {
-        call.resolve(JSObject().put("initialized", false))
+        val controller = adsController()
+        if (controller == null) {
+            call.resolve(JSObject().put("initialized", false))
+            return
+        }
+        controller.initialize { initialized -> call.resolve(JSObject().put("initialized", initialized)) }
     }
 
     @PluginMethod
     fun showAdBanner(call: PluginCall) {
-        call.resolve(JSObject().put("shown", false).put("reason", "disabled"))
+        val placement = call.getString("placement")
+        val unitId = call.getString("unitId")
+        val controller = adsController()
+        if (controller == null || placement.isNullOrBlank() || unitId.isNullOrBlank()) {
+            call.resolve(JSObject().put("shown", false).put("reason", "disabled"))
+            return
+        }
+        val shown = controller.showBanner(placement, unitId)
+        call.resolve(JSObject().put("shown", shown).put("reason", if (shown) "shown" else "unavailable"))
     }
 
     @PluginMethod
     fun hideAdBanner(call: PluginCall) {
+        adsController()?.hideBanner()
         call.resolve(JSObject().put("hidden", true))
     }
+
+    private fun adsController(): AdsController? {
+        val host = activity ?: return null
+        if (adsControllerInstance == null) adsControllerInstance = AdsController(host)
+        return adsControllerInstance
+    }
+
+    private fun disabledAdsState(): Map<String, Any> = mapOf(
+        "enabled" to false,
+        "configured" to false,
+        "initialised" to false,
+        "consentRequired" to false,
+        "consentObtained" to false,
+    )
+
+    private fun disabledConsentOutcome(): JSObject =
+        JSObject().put("required", false).put("obtained", false).put("supported", false)
 
     private fun notificationStateObject(): JSObject = JSObject()
         .put("supported", AppNotifications.supported())

@@ -36,7 +36,11 @@
 -keep class com.google.android.gms.internal.mlkit_** { *; }
 -dontwarn com.google.mlkit.**
 
-# No advertising SDK is linked (SEC-12), so it needs no keep rules.
+# Advertising SDK: linked but never initialised while AdsConfig.ENABLED is false. Its
+# automatic init provider is stripped in the manifest, so no ad code runs at startup.
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.android.ump.** { *; }
+-dontwarn com.google.android.gms.**
 
 # AndroidX biometric prompt.
 -keep class androidx.biometric.** { *; }

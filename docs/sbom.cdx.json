@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:0bfd25be-27fc-41bb-992b-548e00f7a9b8",
+  "serialNumber": "urn:uuid:d62ee96e-b536-4c69-83e2-720bc2f2523e",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-02T07:10:54.008Z",
+    "timestamp": "2026-12-02T08:40:30.719Z",
     "tools": [
       {
         "name": "hd-status-saver/scripts/sbom.mjs"
@@ -548,6 +548,46 @@
         {
           "license": {
             "id": "LicenseRef-Google-MLKit-Terms"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "com.google.android.gms:play-services-ads",
+      "version": "23.3.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "LicenseRef-Google-Android-SDK-Terms"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "platform",
+          "value": "android"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "group": "android",
+      "name": "com.google.android.ump:user-messaging-platform",
+      "version": "3.2.0",
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "LicenseRef-Google-Android-SDK-Terms"
           }
         }
       ],

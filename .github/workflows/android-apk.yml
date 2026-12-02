@@ -141,6 +141,21 @@ jobs:
             if "$aapt2" dump xmltree "$apk" --file AndroidManifest.xml 2>/dev/null | grep -q 'debuggable'; then
               echo "::warning::$apk declares debuggable"
             fi
+
+            # SEC-12: the ads SDK's init provider is a ContentProvider, so it runs before
+            # Application.onCreate and threw on a blank app id - the launch crash. The strip in
+            # the manifest must actually survive the merge, in every variant.
+            echo "--- advertising init provider (must be absent): $apk"
+            DUMP=$("$aapt2" dump xmltree "$apk" --file AndroidManifest.xml 2>/dev/null || true)
+            if [ -z "$DUMP" ]; then
+              echo "::error::could not read the merged manifest of $apk"
+              exit 1
+            elif printf '%s' "$DUMP" | grep -q 'MobileAdsInitProvider'; then
+              echo "::error::$apk still declares MobileAdsInitProvider - it will crash on launch (SEC-12)"
+              exit 1
+            else
+              echo "absent: no ads provider in $apk"
+            fi
           done
 
       - name: Name the artefacts
