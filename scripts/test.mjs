@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 const outDir = await mkdtemp(join(tmpdir(), 'hds-tests-'));
 const outFile = join(outDir, 'engine.test.mjs');
 const smartFile = join(outDir, 'smart.test.mjs');
+const releaseFile = join(outDir, 'release.test.mjs');
 
 try {
   await build({
@@ -33,9 +34,26 @@ try {
     logLevel: 'warning',
   });
 
+  await build({
+    entryPoints: ['scripts/tests/release.test.ts'],
+    outfile: releaseFile,
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    target: 'node22',
+    logLevel: 'warning',
+  });
+
   const module = await import(pathToFileURL(outFile).href);
   const smartModule = await import(pathToFileURL(smartFile).href);
-  const failures = [...(await module.runTests()), ...(await smartModule.runSmartTests())];
+  const releaseModule = await import(pathToFileURL(releaseFile).href);
+  const releaseFailures = await releaseModule.runReleaseTests();
+  console.log(`  release gates : ${releaseModule.releaseCheckNames().length} checks`);
+  const failures = [
+    ...(await module.runTests()),
+    ...(await smartModule.runSmartTests()),
+    ...releaseFailures,
+  ];
 
   if (failures.length) {
     console.log(`\n✖ ${failures.length} unit check(s) failed:`);

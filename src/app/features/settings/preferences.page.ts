@@ -7,8 +7,6 @@ import { NotificationsService } from '../../core/services/notifications.service'
 import { ToastService } from '../../core/services/toast.service';
 import type { TranslationKey } from '../../i18n/translations/en';
 import { TranslationService } from '../../i18n/translation.service';
-import { AppIcon } from '../../shared/ui/icon/app-icon';
-import { Button } from '../../shared/ui/button/button';
 import { Dialog } from '../../shared/ui/dialog/dialog';
 import { PageHeader } from '../../shared/ui/page-header/page-header';
 import { SettingRow } from '../../shared/ui/setting-row/setting-row';
@@ -24,7 +22,7 @@ const RETENTIONS: readonly TrashRetention[] = [7, 14, 30];
 @Component({
   selector: 'hds-preferences-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppIcon, Button, Dialog, PageHeader, SettingRow, Toggle],
+  imports: [Dialog, PageHeader, SettingRow, Toggle],
   template: `
     <div class="page">
       <hds-page-header

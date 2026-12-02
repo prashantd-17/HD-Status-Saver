@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 
-import { APP_BRAND, APP_BRAND_SHORT } from '../../core/constants';
+import { APP_BRAND } from '../../core/constants';
 import { NAV_ITEMS } from '../../core/navigation';
 import { TranslationService } from '../../i18n/translation.service';
+import { BrandMark } from '../../shared/ui/brand-mark/brand-mark';
 import { AppIcon } from '../../shared/ui/icon/app-icon';
 import { NavLink } from '../nav-item/nav-item';
 
@@ -15,7 +16,7 @@ export type SideNavMode = 'rail' | 'sidebar';
 @Component({
   selector: 'hds-side-nav',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NavLink, AppIcon],
+  imports: [NavLink, AppIcon, BrandMark],
   template: `
     <nav
       class="side-nav"
@@ -24,7 +25,7 @@ export type SideNavMode = 'rail' | 'sidebar';
       [attr.aria-label]="i18n.t('nav.primary')"
     >
       <div class="side-nav__brand">
-        <span class="side-nav__mark" aria-hidden="true">{{ brandMark }}</span>
+        <hds-brand-mark class="side-nav__mark" [size]="34" />
         @if (expanded()) {
           <span class="side-nav__brandText">
             <span class="side-nav__name">{{ brandName }}</span>
@@ -72,7 +73,6 @@ export class SideNav {
   protected readonly i18n = inject(TranslationService);
   protected readonly items = NAV_ITEMS;
   protected readonly brandName = APP_BRAND;
-  protected readonly brandMark = APP_BRAND_SHORT;
 
   readonly mode = input<SideNavMode>('sidebar');
   readonly expanded = input(true);

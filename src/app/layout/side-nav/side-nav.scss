@@ -39,18 +39,7 @@
 }
 
 .side-nav__mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex: 0 0 auto;
-  inline-size: 34px;
-  block-size: 34px;
-  border-radius: 10px;
-  background: var(--c-primary);
-  color: var(--c-on-primary);
-  font-size: 12.5px;
-  font-weight: var(--fw-bold);
-  letter-spacing: 0.02em;
 }
 
 .side-nav__brandText {

@@ -1,12 +1,13 @@
 {
+  "id": "/",
   "name": "HD Status Saver",
   "short_name": "HD Status",
-  "description": "Save, create and share media from user-accessible WhatsApp statuses.",
+  "description": "Preview and save images and videos from user-accessible WhatsApp statuses, then create and share — entirely on your device.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F4F4EF",
+  "background_color": "#F5F5F0",
   "theme_color": "#183B35",
   "categories": ["photo", "utilities", "productivity"],
   "lang": "en",
@@ -19,6 +20,7 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    }
+    },
+    { "src": "icons/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 512" width="1600" height="512" role="img" aria-label="HD Status Saver — Save. Create. Share.">
+  <g transform="translate(40 96) scale(0.3125)">  <g>
+    <path d="M 846.30 353.42 A 370.00 370.00 0 1 1 670.58 177.70 L 590.45 257.83 A 266.00 266.00 0 1 0 766.17 433.55 Z" fill="#183B35" fill-rule="nonzero" />
+    <path d="M 452.00 394.00 H 572.00 A 24.00 24.00 0 0 1 596.00 418.00 V 614.00 A 24.00 24.00 0 0 1 572.00 638.00 H 564.00 L 512.00 554.00 L 460.00 638.00 H 452.00 A 24.00 24.00 0 0 1 428.00 614.00 V 418.00 A 24.00 24.00 0 0 1 452.00 394.00 Z" fill="#183B35" />
+    <path d="M 736.86 215.14 L 754.54 269.46 L 808.86 287.14 L 754.54 304.82 L 736.86 359.14 L 719.18 304.82 L 664.86 287.14 L 719.18 269.46 Z" fill="#416B55" />
+  </g></g>
+  <text x="392" y="256" font-family="'Noto Sans','Segoe UI',system-ui,sans-serif" font-size="128"
+        font-weight="700" letter-spacing="-2" fill="#183B35">HD Status Saver</text>
+  <text x="396" y="338" font-family="'Noto Sans','Segoe UI',system-ui,sans-serif" font-size="52"
+        font-weight="500" letter-spacing="7" fill="#416B55">SAVE. CREATE. SHARE.</text>
+</svg>
