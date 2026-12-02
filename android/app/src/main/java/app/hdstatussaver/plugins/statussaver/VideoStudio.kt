@@ -719,7 +719,6 @@ class VideoStudio(private val context: Context) {
         private const val MAX_GIF_WIDTH = 960
         private const val MAX_GIF_PIXELS = 24_000_000L
 
-        private const val FRAME_RATE = 30
         private const val SAMPLE_BUFFER_BYTES = 2 * 1024 * 1024
         private const val TIMEOUT_US = 10_000L
         private const val MIN_DURATION_US = 500_000L
